@@ -32,7 +32,7 @@ command.upgrade(cfg,'head')
 command.upgrade(cfg,'head')
 with engine.connect() as db:
     q=db.exec_driver_sql
-    assert q('SELECT version_num FROM alembic_version').scalar()=='0053_unified'
+    assert q('SELECT version_num FROM alembic_version').scalar()=='0054_school'
     assert q("SELECT username FROM users WHERE id='test'").scalar()=='test'
     if sys.argv[1]=='main':
         assert q("SELECT request_key FROM discovery_drafts WHERE id='d'").scalar()=='req'

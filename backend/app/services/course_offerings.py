@@ -69,7 +69,8 @@ LESSONS = """ FROM offering_chapters c JOIN offering_lessons l ON l.chapter_id=c
 
 def visible(user):
     if user["role"] == "student":
-        return """o.status!='draft' AND (o.class_id IS NULL OR (c.status='active' AND EXISTS
+        return """o.status!='draft' AND ((o.class_id IS NULL AND (EXISTS(SELECT 1 FROM school_versions sv WHERE sv.oid=o.id AND sv.selectable=1)
+            OR EXISTS(SELECT 1 FROM offering_enrollments se WHERE se.offering_id=o.id AND se.student_id=:u AND se.active=1))) OR (c.status='active' AND EXISTS
             (SELECT 1 FROM memberships m WHERE m.class_id=c.id AND m.user_id=:u AND m.status='active')))"""
     role(user, "teacher", "admin")
     return "o.owner_id=:u AND " + (

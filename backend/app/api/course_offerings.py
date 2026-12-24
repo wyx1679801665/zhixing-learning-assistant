@@ -55,7 +55,7 @@ def listing(
     if mode:
         where += " AND o.mode=:m"
     if view == "discover":
-        where += " AND o.status='published' AND o.mode!='class_required'"
+        where += " AND o.status='published' AND o.mode!='class_required' AND NOT EXISTS(SELECT 1 FROM school_versions WHERE oid=o.id AND selectable=0)"
     if view == "mine":
         where += """ AND (o.mode='class_required' OR EXISTS(SELECT 1 FROM offering_enrollments e
             WHERE e.offering_id=o.id AND e.student_id=:u AND e.active=1))"""
@@ -137,6 +137,9 @@ def transition(oid, user, revision, publish):
         check(obj, revision, "draft" if publish else "published")
         if publish:
             svc.validate(db, user, svc.Draft.model_validate(svc.detail(db, obj, user)), True)
+        if publish and not obj["class_id"]:
+            from app.api.school import supersede
+            supersede(db, obj, user)
         status = "published" if publish else "archived"
         run(
             db,
@@ -163,6 +166,8 @@ def enroll(oid, user, active):
     role(user, "student")
     with transaction() as db:
         obj = svc.get(db, user, oid)
+        if active and one(db, "SELECT 1 FROM school_versions WHERE oid=:o AND selectable=0", o=oid):
+            fail(409, "该课程已停招")
         if obj["mode"] == "class_required":
             fail(403, "班级必修由班级名单管理")
         if obj["status"] != "published":
@@ -327,7 +332,7 @@ def report(oid: str, lesson_id: str = "", page: int = Query(1, ge=1), user=authe
             s.update(
                 started=s["id"] in started, completed_required_count=len(required & done[s["id"]])
             )
-        filtered = [s for s in students if lesson_id not in done[s["id"]]]
+        filtered = [] if user["role"] == "admin" else [s for s in students if lesson_id not in done[s["id"]]]
         return {
             "videos": video.stats(db, args, roster),
             "learner_count": len(students),

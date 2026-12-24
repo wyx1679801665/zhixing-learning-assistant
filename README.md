@@ -1,6 +1,16 @@
+# 知行 · 智能学习规划助手
+
+## 当前版本 0054_school
+
+[全校课程库使用与升级指南](docs/school-library/README.md) · [接口说明](docs/school-library/API.md) · [测试报告](docs/school-library/TESTS.md) · [离线增量包](delivery/school-library/README.md)
+
+已在 0053 的队友请先停止服务、备份整个数据目录并保存本地改动。在干净的 main 分支执行 `git pull --ff-only origin main`，按指南重建前端，执行 `scripts/run.py --check` 完成数据库升级，再重新启动。已同步 main 无需叠加增量包。管理员从「课程与资源 → 全校课程库」进入。
+
+## 历史版本说明
+
 > **统一升级至 0053_unified**　请先看 [备份、更新及回滚](docs/upgrade-0031/README.md)、[接口变更](docs/upgrade-0031/API.md) 和 [合并包](delivery/upgrade-0031/README.md)。包含 0032–0049 前置功能、课程 1–7 阶段及公开课。以下历史版本信息以升级指南为准。
 
-# 知行 · 智能学习规划助手
+
 
 基于 `docs/superpowers/specs/zhixing-prototype_1.1.html` 的可运行前后端，原型文件保留不改。React/TypeScript/Vite、FastAPI、SQLAlchemy/SQLite、Alembic 与 LangGraph。
 

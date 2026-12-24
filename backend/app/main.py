@@ -37,6 +37,8 @@ async def lifespan(app):
         await asyncio.gather(*workers)
 
 app=FastAPI(title='知行智能学习平台',version='0.1.0',lifespan=lifespan)
+from app.api.school import router as school_router
+app.include_router(school_router,prefix='/api/v1')
 from app.api.course_offerings import router as offerings_router
 app.include_router(offerings_router,prefix='/api/v1')
 from app.api.diagnostic_preparations import router as diagnostic_preparations_router

@@ -303,7 +303,7 @@ export function CourseEditor({
       action === 'publish' &&
       !confirm(
         '确认发布至' +
-          (classes.find((c) => c.id === d.class_id)?.name || '全校') +
+          (classes.find((c) => c.id === d.class_id)?.name || '校级课程库（按已保存范围开放，新版会停止旧版选课和引用）') +
           '？发布后结构锁定，修改需复制开课。',
       )
     )

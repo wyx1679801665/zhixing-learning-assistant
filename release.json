@@ -1,6 +1,6 @@
 {
-  "version": "course-learning-1-7-integrated",
-  "schema_revision": "0053_unified",
+  "version": "school-library-0054",
+  "schema_revision": "0054_school",
   "source_manifest": "docs/upgrade-0031/README.md",
   "base_github_commit": "0c29d336c68e56d7baf6ba919d77d3e96dd299e3",
   "status": "integration"

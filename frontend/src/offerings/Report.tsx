@@ -100,7 +100,7 @@ export function Report({ course, back }: { course: Course; back: () => void }) {
             <>
               <section className="card">
                 <h3>课时完成率</h3>
-                <p>点击课时查看未完成名单</p>
+                <p>{course.mode==='school_optional'?'仅显示校级汇总':'点击课时查看未完成名单'}</p>
                 {stats.lessons.map((l) => (
                   <button
                     className="oc-line"
@@ -118,7 +118,7 @@ export function Report({ course, back }: { course: Course; back: () => void }) {
                   </button>
                 ))}
               </section>
-              <section className="card">
+              {course.mode!=='school_optional' && <section className="card">
                 <div className="oc-row">
                   <h3>
                     {id
@@ -168,7 +168,7 @@ export function Report({ course, back }: { course: Course; back: () => void }) {
                   </table>
                 </div>
                 <Pages page={page} total={stats.total} change={change} />
-              </section>
+              </section>}
             </>
           )}
         </>

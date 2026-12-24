@@ -69,8 +69,8 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=["import", "verify", "remove"])
     args = parser.parse_args()
     with transaction() as db:
-        if one(db, "SELECT version_num FROM alembic_version")["version_num"] != "0053_unified":
-            raise SystemExit("请先升级到 0053_unified")
+        if one(db, "SELECT version_num FROM alembic_version")["version_num"] != "0054_school":
+            raise SystemExit("请先升级到 0054_school")
     if args.action != "verify":
         backup()
     with transaction() as db:

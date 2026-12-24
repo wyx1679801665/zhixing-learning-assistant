@@ -75,7 +75,7 @@ def main():
                 subprocess.run(
                     [
                         "node",
-                        "tests/course-video.mjs"
+                        "tests/school-library.mjs" if "--school" in sys.argv else "tests/course-video.mjs"
                         if "--video" in sys.argv
                         else "tests/offering-guide.mjs"
                         if guide

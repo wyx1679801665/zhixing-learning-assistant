@@ -1,3 +1,4 @@
+import { SchoolLibrary } from './SchoolLibrary';
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { Course, Named, Draft, root, modes, states, duration, copyDraft } from './model';
@@ -125,6 +126,8 @@ export default function CourseCenter({ role, initialClass }: { role: string; ini
         </>
       ) : (
         <>
+          {!student && <SchoolLibrary teacher={teacher} classes={active} refresh={refresh}
+            reload={back} edit={id=>load(id,edit)}/>}
           <div className="oc-row oc-tabs">
             {student ? (
               <>
@@ -137,7 +140,7 @@ export default function CourseCenter({ role, initialClass }: { role: string; ini
               </>
             ) : (
               <>
-                <h2>{teacher ? '我开设的课程' : '校级公共课程'}</h2>
+                <h2>{teacher ? '我开设的课程' : '我负责的校级课程'}</h2>
                 <button
                   className="primary"
                   disabled={teacher && !active.length}
@@ -324,6 +327,13 @@ export default function CourseCenter({ role, initialClass }: { role: string; ini
                           )
                         ) : (
                           <>
+                            {teacher && !archived && <button disabled={busy} onClick={()=>{
+                              const note=prompt('仅限已授权的全校资料，提交后冻结当前大纲。填写入库说明');
+                              if(note!==null) void act(async()=>{
+                                await api('/school-courses/submissions','POST',{offering_id:c.id,revision:c.revision,note});
+                                back();alert('已提交，请在我的申请查看进度');
+                              });
+                            }}>提交入库</button>}
                             {c.status === 'draft' ? (
                               <button
                                 className="primary"

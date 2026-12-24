@@ -163,11 +163,11 @@ if __name__ == "__main__":
         raise SystemExit("找不到数据库")
     with transaction() as db:
         rev = one(db, "SELECT version_num FROM alembic_version")["version_num"]
-    if rev not in ("0050_offerings", "0051_public_study", "0052_course_video", "0053_unified"):
+    if rev not in ("0050_offerings", "0051_public_study", "0052_course_video", "0053_unified", "0054_school"):
         raise SystemExit("请核对迁移版本")
     if args.action != "verify":
         backup()
-    if args.action == "import" and rev != "0053_unified":
+    if args.action == "import" and rev != "0054_school":
         migrate()
     with transaction() as db:
         execute(db, args.action, args.teacher, args.admin)

@@ -1,0 +1,2360 @@
+diff --git a/backend/app/api/course_offerings.py b/backend/app/api/course_offerings.py
+index 712a40e827bc3a13206a93aa0e996b9bd95dedcd..cbe279b3df1bac1cbf7863709d379210aa364f9b 100644
+--- a/backend/app/api/course_offerings.py
++++ b/backend/app/api/course_offerings.py
+@@ -1,6 +1,7 @@
+ """Class courses and student self-enrolment."""
+ 
+ from typing import Literal
++from app.services import course_video as video
+ 
+ from fastapi import APIRouter, Depends, Query
+ from fastapi.responses import FileResponse
+@@ -215,7 +216,15 @@ def asset(oid: str, lid: str, vid: str, read: bool = False, user=authenticated):
+             if r["kind"] != "text":
+                 fail(422, "仅讲义支持正文阅读")
+             return one(db, "SELECT body FROM resource_versions WHERE id=:v", v=vid)
+-        inline = r["mime"] in ("video/mp4", "video/webm", "video/quicktime", "application/pdf")
++        if r["filename"].lower().endswith(".vtt"):
++            r["mime"] = "text/vtt"
++        inline = r["mime"] in (
++            "video/mp4",
++            "video/webm",
++            "video/quicktime",
++            "application/pdf",
++            "text/vtt",
++        )
+         return FileResponse(
+             DATA / "files" / r["storage_key"],
+             media_type=r["mime"],
+@@ -229,10 +238,14 @@ def progress(oid: str, lid: str, body: svc.Progress, user=authenticated):
+     role(user, "student")
+     with transaction() as db:
+         obj = lesson_access(db, user, oid, lid)
+-        ref = one(
+-            db, "SELECT * FROM offering_lesson_resources WHERE lesson_id=:l AND position=0", l=lid
++        refs = rows(
++            db,
++            """SELECT x.* FROM offering_lesson_resources x JOIN resources r ON x.resource_id=r.id
++            WHERE x.lesson_id=:l AND (x.position=0 OR r.kind in ('video','text')) ORDER BY x.position""",
++            l=lid,
+         )
+-        if not ref or not svc.material(db, obj, ref["resource_id"], ref["version_id"]):
++        live = any(svc.material(db, obj, r["resource_id"], r["version_id"]) for r in refs)
++        if not live and not any(v["source_type"] != "local" for v in video.items(db, lid)):
+             fail(409, "主资料不可用，请联系教师")
+         s = user["id"]
+         old = (
+@@ -316,6 +329,7 @@ def report(oid: str, lesson_id: str = "", page: int = Query(1, ge=1), user=authe
+             )
+         filtered = [s for s in students if lesson_id not in done[s["id"]]]
+         return {
++            "videos": video.stats(db, args, roster),
+             "learner_count": len(students),
+             "not_started_count": len(students) - len(started),
+             "required_count": len(required),
+@@ -369,3 +383,79 @@ def visit(oid: str, lid: str, key: str, state: Literal["visited", "finished"], u
+             "SELECT visited_at,finished_at FROM extension_visits WHERE lesson_id=:l AND link_key=:k AND student_id=:s",
+             **args,
+         )
++
++
++@router.post("/video-preview")
++def video_preview(body: video.Video, user=authenticated):
++    role(user, "teacher", "admin")
++    return video.preview(body)
++
++
++tracks = "/{oid}/lessons/{lid}/videos"
++
++
++@router.get(tracks)
++def videos(oid: str, lid: str, user=authenticated):
++    with transaction() as db:
++        lesson_access(db, user, oid, lid)
++        return video.items(db, lid, user["id"] if user["role"] == "student" else None)
++
++
++@router.put(tracks)
++def configure(oid: str, lid: str, revision: int, body: list[video.Video], user=authenticated):
++    with transaction() as db:
++        obj = svc.get(db, user, oid, True)
++        check(obj, revision, "draft")
++        draft = svc.Draft.model_validate(svc.detail(db, obj, user))
++        lesson = next((l for c in draft.chapters for l in c.lessons if l.id == lid), None)
++        if not lesson:
++            fail(404, "找不到课时")
++        lesson.videos = body
++        svc.validate(db, user, draft)
++        run(db, "DELETE FROM offering_lesson_videos WHERE lesson_id=:l", l=lid)
++        video.store(db, lid, lesson.videos)
++        run(
++            db,
++            "UPDATE course_offerings SET revision=revision+1,updated_at=:t WHERE id=:o",
++            t=now(),
++            o=oid,
++        )
++        audit(db, user["id"], "course_video_updated", lid)
++        return {"revision": revision + 1, "videos": video.items(db, lid)}
++
++
++@router.get(tracks + "/{vid}/progress")
++def read_checkpoint(oid: str, lid: str, vid: str, user=authenticated):
++    role(user, "student")
++    with transaction() as db:
++        lesson_access(db, user, oid, lid)
++        if not one(
++            db, "SELECT 1 FROM offering_lesson_videos WHERE id=:v AND lesson_id=:l", v=vid, l=lid
++        ):
++            fail(404, "找不到视频")
++        return video.progress(db, vid, user["id"])
++
++
++@router.put(tracks + "/{vid}/progress")
++def update_checkpoint(oid: str, lid: str, vid: str, body: video.Checkpoint, user=authenticated):
++    role(user, "student")
++    with transaction() as db:
++        obj = lesson_access(db, user, oid, lid)
++        item = next((v for v in video.items(db, lid) if v["id"] == vid), None)
++        if not item:
++            fail(404, "找不到视频")
++        if item["source_type"] == "local":
++            ref = one(
++                db,
++                "SELECT resource_id FROM offering_lesson_resources WHERE lesson_id=:l AND version_id=:v",
++                l=lid,
++                v=item["version_id"],
++            )
++            if not ref or not svc.material(db, obj, ref["resource_id"], item["version_id"]):
++                fail(404, "视频已撤回")
++        return video.checkpoint(db, vid, user["id"], item, body)
++
++
++@router.get("/{oid}/video-report")
++def video_report(oid: str, user=authenticated):
++    return report(oid, "", 1, user)["videos"]
+diff --git a/backend/app/services/course_offerings.py b/backend/app/services/course_offerings.py
+index 53c32e7b511a76bba240eced5c6c8bcfd8f17c7d..d15cd017dc0d4743c14109efb41dda09b6668433 100644
+--- a/backend/app/services/course_offerings.py
++++ b/backend/app/services/course_offerings.py
+@@ -1,6 +1,7 @@
+ """Access, ordered outline persistence and reporting for teaching instances."""
+ 
+ import json
++from app.services import course_video as video
+ from pathlib import Path
+ from typing import Literal
+ 
+@@ -37,6 +38,7 @@ class Node(BaseModel):
+ 
+ 
+ class Lesson(Node):
++    videos: list[video.Video] = Field(default_factory=list, max_length=20)
+     extensions: list[str] = Field(default_factory=list, max_length=10)
+     required: StrictBool = True
+     skill_ids: list[str] = Field(default_factory=list, max_length=50)
+@@ -112,6 +114,17 @@ def summary(db, obj, user):
+             s=user["id"],
+         )
+     )
++    obj.update(
++        one(
++            db,
++            """SELECT count(*) video_count,coalesce(sum(json_extract(v.config,'$.duration_seconds')),0) video_seconds,
++    count(nullif(json_extract(v.config,'$.duration_seconds'),0)) timed_count,
++    sum(case when json_extract(v.config,'$.source_type')='external' then 1 else 0 end) external_count
++    FROM offering_lesson_videos v JOIN offering_lessons l ON v.lesson_id=l.id
++    JOIN offering_chapters c ON c.id=l.chapter_id WHERE c.offering_id=:o""",
++            o=obj["id"],
++        )
++    )
+     obj["last_lesson_id"] = None
+     if obj["last_at"]:
+         last = one(
+@@ -168,6 +181,7 @@ def detail(db, obj, user):
+             if student and not obj["enrolled"]:
+                 continue
+             lid = lesson["id"]
++            lesson["videos"] = video.items(db, lid, user["id"] if student else None)
+             refs = rows(
+                 db,
+                 """SELECT x.link_key,v.visited_at,v.finished_at
+@@ -231,7 +245,7 @@ def validate(db, user, body, publishing=False):
+                 or not set(lesson.extensions) <= PUBLIC.keys()
+             ):
+                 fail(422, "请使用不重复的公开课程目录项")
+-            if publishing and not lesson.resources:
++            if publishing and not lesson.resources and not lesson.videos:
+                 fail(422, lesson.title + " 缺少主资料")
+             if len({r.resource_id for r in lesson.resources}) != len(lesson.resources):
+                 fail(422, "同一课时不能重复绑定资料")
+@@ -243,14 +257,21 @@ def validate(db, user, body, publishing=False):
+                     s=sid,
+                 ):
+                     fail(422, "知识点不属于当前基础课程")
++            local = {}
++            captions = set()
+             for i, ref in enumerate(lesson.resources):
+                 r = material(db, {"class_id": body.class_id}, ref.resource_id, ref.version_id)
+                 if not r:
+                     fail(422, lesson.title + " 的资料不可用，请检查班级、发布状态和版本")
++                if r["filename"].lower().endswith(".vtt"):
++                    captions.add(ref.version_id)
++                if r["kind"] == "video":
++                    local[ref.version_id] = r["title"]
+                 if i == 0 and not (
+                     r["kind"] == "video" or (r["kind"] == "text" and r["parse_status"] == "ready")
+                 ):
+                     fail(422, "主资料须为视频或已解析的讲义")
++            video.validate(lesson, local, captions)
+ 
+ 
+ def replace_outline(db, oid, body):
+@@ -284,6 +305,7 @@ def replace_outline(db, oid, body):
+                 required=l.required,
+                 skill_ids=dump(l.skill_ids),
+             )
++            video.store(db, lid, l.videos)
+             for k, key in enumerate(l.extensions):
+                 insert(db, "lesson_extensions", lesson_id=lid, link_key=key, position=k)
+             for k, r in enumerate(l.resources):
+diff --git a/backend/app/services/course_video.py b/backend/app/services/course_video.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..cee721b0f92ab79da2444a493964a06817e4e51a
+--- /dev/null
++++ b/backend/app/services/course_video.py
+@@ -0,0 +1,226 @@
++"""Video sources are never fetched server-side. Only a fixed player may be framed."""
++
++import json
++import re
++from datetime import date
++from typing import Literal
++from urllib.parse import urlsplit, parse_qs
++
++from pydantic import BaseModel, Field, ConfigDict
++from app.core.db import dump, insert, one, rows, run, uid, now
++from app.core.security import fail
++
++
++class Video(BaseModel):
++    model_config = ConfigDict(str_strip_whitespace=True)
++    source_type: Literal["local", "bilibili", "direct", "external"]
++    title: str = Field(min_length=1, max_length=200)
++    source_license: str = Field(min_length=1, max_length=1000)
++    source_url: str = Field(default="", max_length=2048)
++    version_id: str = ""
++    caption_id: str = ""
++    description: str = Field(default="", max_length=500)
++    cover_url: str = Field(default="", max_length=2048)
++    duration_seconds: int = Field(default=0, ge=0, le=604800)
++    required: bool = False
++
++
++def https(url):
++    try:
++        u = urlsplit(url)
++        if (
++            u.scheme == "https"
++            and u.hostname
++            and not u.username
++            and not u.password
++            and u.port in (None, 443)
++            and "\\" not in url
++            and not re.search(r"\s", url)
++            and re.fullmatch(r"[a-z0-9.-]+\.[a-z]{2,}", u.hostname)
++        ):
++            return u
++    except ValueError:
++        pass
++    fail(422, "请使用有效的 HTTPS 域名地址")
++
++
++def preview(v):
++    data = v.model_dump()
++    if v.cover_url:
++        https(v.cover_url)
++    if v.source_type == "local":
++        if not v.version_id or v.source_url:
++            fail(422, "本地视频须绑定资料版本")
++        return data
++    if v.version_id:
++        fail(422, "外部视频不能绑定本地版本")
++    u = https(v.source_url)
++    if v.source_type == "bilibili":
++        match = re.fullmatch(r"/video/(BV[A-Za-z0-9]{10})/?", u.path)
++        p = parse_qs(u.query).get("p", ["1"])[0]
++        if (
++            u.hostname not in ("www.bilibili.com", "bilibili.com", "m.bilibili.com")
++            or not match
++            or not re.fullmatch("[1-9][0-9]{0,3}", p)
++        ):
++            fail(422, "请输入 B 站 BV 视频页地址，分集可带 ?p=序号")
++        bv = match[1]
++        data.update(
++            source_url=f"https://www.bilibili.com/video/{bv}/?p={p}",
++            embed_url=f"https://player.bilibili.com/player.html?bvid={bv}&page={p}&autoplay=0",
++        )
++    return data
++
++
++def validate(lesson, local, captions):
++    known = set()
++    for v in lesson.videos:
++        d = preview(v)
++        if v.caption_id and (
++            v.caption_id not in captions or v.source_type not in ("local", "direct")
++        ):
++            fail(422, "请关联本课时的 WebVTT 字幕文件")
++        if v.source_type == "local" and v.version_id not in local:
++            fail(422, "本地视频未关联或不可用")
++        key = v.version_id or d["source_url"]
++        if key in known:
++            fail(422, "请勿重复添加同一视频")
++        known.add(key)
++    for vid, title in local.items():
++        if vid not in known:
++            lesson.videos.append(
++                Video(
++                    source_type="local",
++                    title=title,
++                    version_id=vid,
++                    source_license="见资料库来源及许可",
++                )
++            )
++    if len(lesson.videos) > 20:
++        fail(422, "每课时最多 20 个视频")
++
++
++def store(db, lid, videos):
++    for i, v in enumerate(videos):
++        insert(
++            db,
++            "offering_lesson_videos",
++            id=uid(),
++            lesson_id=lid,
++            position=i,
++            config=dump(v.model_dump()),
++        )
++
++
++def progress(db, vid, s):
++    p = one(
++        db, "SELECT * FROM offering_video_progress WHERE video_id=:v AND student_id=:s", v=vid, s=s
++    )
++    if not p:
++        return dict(revision=0, position_seconds=0, watched_seconds=0, started=False)
++    p.pop("student_id")
++    p.pop("watched_ranges")
++    return p
++
++
++def items(db, lid, s=None):
++    result = []
++    for row in rows(
++        db, "SELECT * FROM offering_lesson_videos WHERE lesson_id=:l ORDER BY position", l=lid
++    ):
++        v = preview(Video.model_validate_json(row["config"]))
++        v["id"] = row["id"]
++        if s:
++            v["progress"] = progress(db, row["id"], s)
++        result.append(v)
++    return result
++
++
++class Checkpoint(BaseModel):
++    model_config = ConfigDict(allow_inf_nan=False)
++    revision: int = Field(ge=0)
++    action: Literal["play", "visit", "finish", "plan"]
++    planned_date: date | None = None
++    position_seconds: float = Field(default=0, ge=0, le=604800)
++    duration_seconds: float = Field(default=0, ge=0, le=604800)
++    ranges: list[tuple[float, float]] = Field(default_factory=list, max_length=100)
++
++
++def checkpoint(db, vid, s, config, body):
++    old = (
++        one(
++            db,
++            "SELECT * FROM offering_video_progress WHERE video_id=:v AND student_id=:s",
++            v=vid,
++            s=s,
++        )
++        or {}
++    )
++    if old.get("revision", 0) != body.revision:
++        fail(409, "视频进度已变化，请刷新后继续")
++    planned = old.get("planned_date")
++    pos = old.get("position_seconds", 0)
++    spans = json.loads(old.get("watched_ranges", "[]"))
++    done = old.get("completion_type")
++    started = old.get("started", 0)
++    if body.action == "plan":
++        planned = body.planned_date.isoformat() if body.planned_date else None
++    elif body.action == "play":
++        if config["source_type"] not in ("direct", "local"):
++            fail(422, "外站无法获取真实播放数据")
++        pos = body.position_seconds
++        started = 1
++        merged = []
++        for a, b in sorted(spans + list(map(list, body.ranges))):
++            if not 0 <= a < b <= 604800:
++                fail(422, "无效观看区间")
++            if merged and a <= merged[-1][1] + 0.05:
++                merged[-1][1] = max(merged[-1][1], b)
++            else:
++                merged.append([a, b])
++        spans = merged[:1000]
++        length = body.duration_seconds
++        if length and sum(max(0, min(b, length) - a) for a, b in spans) >= length * 0.9:
++            done = "coverage"
++    elif body.action == "visit":
++        if config["source_type"] in ("direct", "local"):
++            fail(422, "请先播放")
++        started = 1
++    elif not started:
++        fail(409, "请先打开视频")
++    else:
++        done = done or "manual"
++    run(
++        db,
++        """INSERT INTO offering_video_progress VALUES(:v,:s,:p,:r,:w,:d,:plan,:started,:rev,:t)
++        ON CONFLICT(video_id,student_id) DO UPDATE SET position_seconds=:p,watched_ranges=:r,
++        watched_seconds=:w,completion_type=:d,planned_date=:plan,started=:started,revision=:rev,updated_at=:t""",
++        v=vid,
++        s=s,
++        p=pos,
++        r=dump(spans),
++        w=sum(b - a for a, b in spans),
++        d=done,
++        plan=planned,
++        started=started,
++        rev=body.revision + 1,
++        t=now(),
++    )
++    return progress(db, vid, s)
++
++
++def stats(db, args, roster):
++    return rows(
++        db,
++        """WITH roster AS ("""
++        + roster
++        + """)
++      SELECT l.title lesson,json_extract(v.config,'$.title') title,
++      sum(coalesce(p.started,0)) started,count(p.completion_type) completed,
++      sum(case when p.completion_type='manual' then 1 else 0 end) manual,
++      coalesce(sum(p.watched_seconds),0) seconds FROM offering_lesson_videos v
++      JOIN offering_lessons l ON v.lesson_id=l.id JOIN offering_chapters c ON c.id=l.chapter_id
++      LEFT JOIN offering_video_progress p ON p.video_id=v.id AND p.student_id IN (SELECT id FROM roster)
++      WHERE c.offering_id=:o GROUP BY v.id ORDER BY c.position,l.position,v.position""",
++        **args,
++    )
+diff --git a/backend/migrations/versions/0052_course_video.py b/backend/migrations/versions/0052_course_video.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..cc2d2ffae1df47311d5b78925350088dbbe648a0
+--- /dev/null
++++ b/backend/migrations/versions/0052_course_video.py
+@@ -0,0 +1,29 @@
++"""Ordered video tracks and independent student checkpoints."""
++
++from alembic import op
++
++revision = "0052_course_video"
++down_revision = "0051_public_study"
++
++
++def upgrade():
++    op.execute("""CREATE TABLE offering_lesson_videos(
++        id TEXT PRIMARY KEY, lesson_id TEXT NOT NULL REFERENCES offering_lessons(id) ON DELETE CASCADE,
++        position INTEGER NOT NULL, config TEXT NOT NULL, UNIQUE(lesson_id,position))""")
++    op.execute("""CREATE TABLE offering_video_progress(
++        video_id TEXT NOT NULL REFERENCES offering_lesson_videos(id) ON DELETE CASCADE,
++        student_id TEXT NOT NULL REFERENCES users(id), position_seconds REAL NOT NULL DEFAULT 0,
++        watched_ranges TEXT NOT NULL DEFAULT '[]', watched_seconds REAL NOT NULL DEFAULT 0,
++        completion_type TEXT, planned_date TEXT, started INTEGER NOT NULL DEFAULT 0,
++        revision INTEGER NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY(video_id,student_id))""")
++    op.execute("""INSERT INTO offering_lesson_videos SELECT lower(hex(randomblob(16))),x.lesson_id,x.position,
++        json_object('source_type','local','version_id',x.version_id,'title',r.title,'source_license',coalesce(nullif(r.source_license,''),'资料库'))
++        FROM offering_lesson_resources x JOIN resources r ON x.resource_id=r.id WHERE r.kind='video'""")
++    op.execute("""INSERT INTO offering_video_progress(video_id,student_id,position_seconds,started,revision,updated_at)
++        SELECT v.id,p.student_id,p.position_seconds,1,1,p.updated_at FROM offering_progress p
++        JOIN offering_lesson_videos v ON p.lesson_id=v.lesson_id WHERE v.position=0 AND p.position_seconds>0""")
++
++
++def downgrade():
++    op.execute("DROP TABLE offering_video_progress")
++    op.execute("DROP TABLE offering_lesson_videos")
+diff --git a/backend/tests/run_offerings_browser.py b/backend/tests/run_offerings_browser.py
+index 6ae7cbbdb1c77b544581724da2160a0fdcbbb1ce..06cac45900985e826597a59ef36d3e0bb04681f5 100644
+--- a/backend/tests/run_offerings_browser.py
++++ b/backend/tests/run_offerings_browser.py
+@@ -75,7 +75,11 @@ def main():
+                 subprocess.run(
+                     [
+                         "node",
+-                        "tests/offering-guide.mjs" if guide else "tests/offerings-browser.mjs",
++                        "tests/course-video.mjs"
++                        if "--video" in sys.argv
++                        else "tests/offering-guide.mjs"
++                        if guide
++                        else "tests/offerings-browser.mjs",
+                         url,
+                     ],
+                     cwd=frontend,
+diff --git a/backend/tests/test_course_video.py b/backend/tests/test_course_video.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..67b5e0fd4a1a260f929ff87e9b96c37da64a4b58
+--- /dev/null
++++ b/backend/tests/test_course_video.py
+@@ -0,0 +1,82 @@
++from test_course_offerings import ROOT, draft, publish
++from test_platform import classroom, resource
++
++BV = dict(
++    title="算法分析",
++    source_license="公开分享",
++    source_type="bilibili",
++    source_url="https://www.bilibili.com/video/BV1nJ411V7bd/?p=6",
++)
++DIRECT = dict(
++    title="授权视频",
++    source_license="测试",
++    source_type="direct",
++    source_url="https://example.org/test.mp4",
++)
++
++
++def test_video_permissions_coverage_and_report(clients):
++    t, s = clients["teacher"], clients["student"]
++    cid, _ = classroom(clients)
++    body = draft(t, cid, resource(clients, cid))
++    body["chapters"][0]["lessons"][0].update(videos=[BV, DIRECT], resources=[])
++    url, lessons = publish(t, body)
++    path = url + "/lessons/" + lessons[0]["id"]
++    tracks = path + "/videos"
++    assert clients["student2"].get(tracks).status_code == 404
++    assert s.get(url).json()["video_count"] == 2
++    assert s.put(path + "/progress", json=dict(revision=0)).status_code == 200
++    a, b = s.get(tracks).json()
++    assert "page=6&" in a["embed_url"]
++    ext = tracks + "/" + a["id"] + "/progress"
++    direct = tracks + "/" + b["id"] + "/progress"
++
++    def send(p, action, r, **kw):
++        return s.put(p, json=dict(action=action, revision=r, **kw))
++
++    assert send(ext, "play", 0).status_code == 422
++    assert send(ext, "finish", 0).status_code == 409
++    assert send(ext, "visit", 0).json()["started"]
++    assert send(ext, "finish", 1).json()["completion_type"] == "manual"
++    assert send(ext, "plan", 2, planned_date="2027-01-15").json()["planned_date"] == "2027-01-15"
++    assert (
++        send(
++            direct, "play", 0, ranges=[[0, 10], [70, 80]], position_seconds=99, duration_seconds=100
++        ).json()["watched_seconds"]
++        == 20
++    )
++    assert send(direct, "play", 0).status_code == 409
++    assert (
++        send(direct, "play", 1, ranges=[[5, 75], [70, 90]], duration_seconds=100).json()[
++            "completion_type"
++        ]
++        == "coverage"
++    )
++    assert s.get(direct).json()["watched_seconds"] == 90
++    assert s.get(url + "/video-report").status_code == 403
++    report = t.get(url + "/video-report").json()
++    assert report[0]["manual"] == 1 and report[1]["seconds"] == 90
++    assert t.put(tracks + "?revision=2", json=[]).status_code == 409
++
++
++def test_video_draft_preview(clients):
++    t = clients["teacher"]
++    cid, _ = classroom(clients)
++    for url in [
++        "javascript:alert(1)",
++        "https://www.bilibili.com.evil.org/video/BV1nJ411V7bd/",
++        "https://www.bilibili.com/video/BV1nJ411V7bd/?p=-1",
++    ]:
++        assert t.post(ROOT + "/video-preview", json=dict(BV, source_url=url)).status_code == 422
++    obj = t.post(ROOT, json=draft(t, cid, resource(clients, cid))).json()
++    path = (
++        ROOT
++        + "/"
++        + obj["id"]
++        + "/lessons/"
++        + obj["chapters"][0]["lessons"][0]["id"]
++        + "/videos?revision=1"
++    )
++    assert t.put(path, json=[BV, BV]).status_code == 422
++    assert t.put(path, json=[BV]).json()["revision"] == 2
++    assert t.put(path, json=[]).status_code == 409
+diff --git a/frontend/src/LearningTutor.tsx b/frontend/src/LearningTutor.tsx
+index 63770c1c64074bbb5c439fcde7755a224e8609ca..739af2a41730cd2498cebfffdbb580efeeec4d47 100644
+--- a/frontend/src/LearningTutor.tsx
++++ b/frontend/src/LearningTutor.tsx
+@@ -1,7 +1,7 @@
+ import {useEffect,useRef,useState} from 'react';
+ import {api} from './api';
+ type Target={skill_id:string;item_id:string;prompt:string}|null;
+-export function LearningTutor({courseId,skills,target,onClear,assessmentPending}:{courseId:string;skills:any[];target:Target;onClear:()=>void;assessmentPending:boolean}){
++export function LearningTutor({videoPoint,courseId,skills,target,onClear,assessmentPending}:{videoPoint?:string;courseId:string;skills:any[];target:Target;onClear:()=>void;assessmentPending:boolean}){
+  const [skillId,setSkillId]=useState(skills[0]?.id||''),[question,setQuestion]=useState(''),[mode,setMode]=useState('local'),[level,setLevel]=useState(1),[consent,setConsent]=useState(false);
+  const [result,setResult]=useState<any>(null),[history,setHistory]=useState<any[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+  const panel=useRef<HTMLElement>(null);
+@@ -12,7 +12,9 @@ export function LearningTutor({courseId,skills,target,onClear,assessmentPending}
+  {target&&<p>题目辅导：{target.prompt}<button type="button" disabled={busy} onClick={()=>{onClear();setQuestion('');setResult(null)}}>返回知识点提问</button></p>}
+  <form onSubmit={e=>{e.preventDefault();setBusy(true);setError('');setResult(null);void api('/learning/courses/'+courseId+'/tutor','POST',{skill_id:skillId,question,mode,level,cloud_consent:consent,assessment_item_id:target?.item_id||null}).then(setResult).catch(e=>setError(e.message)).finally(()=>setBusy(false))}}>
+  <label>辅导知识点<select aria-label="辅导知识点" value={skillId} disabled={busy||!!target} onChange={e=>{setSkillId(e.target.value);setResult(null)}} required>{skills.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+- <label>我的学习问题<textarea aria-label="我的学习问题" value={question} disabled={busy} onChange={e=>setQuestion(e.target.value)} required maxLength={2000} rows={4}/></label>
++   {videoPoint&&!target&&<><p>当前位置 · {videoPoint}。仅引用你确认的位置与问题，不自动读取视频画面或声音。</p>
++  <button type="button" disabled={busy} onClick={()=>setQuestion(('视频学习位置【'+videoPoint+'】请结合已有讲义解释我的问题：'+question).slice(0,2000))}>引用视频时间点</button></>}
++  <label>我的学习问题<textarea aria-label="我的学习问题" value={question} disabled={busy} onChange={e=>setQuestion(e.target.value)} required maxLength={2000} rows={4}/></label>
+  <label>辅导方式<select aria-label="辅导方式" value={mode} disabled={busy} onChange={e=>{setMode(e.target.value);setResult(null);setConsent(false)}}><option value="local">本地阅读引导（不调用模型）</option><option value="cloud">云端学习辅导（需已激活模型）</option></select></label>
+  <label>提示程度<select aria-label="提示程度" value={level} disabled={busy} onChange={e=>setLevel(Number(e.target.value))}><option value={1}>一级：启发提示</option><option value={2}>二级：分步思路</option><option value={3}>三级：详细讲解</option></select></label>
+  {mode==='cloud'&&<label className="choice"><input type="checkbox" checked={consent} disabled={busy} onChange={e=>setConsent(e.target.checked)}/>同意将本次问题、所选已交卷题目的作答上下文及必要的已授权正文片段发送至已配置的模型</label>}
+diff --git a/frontend/src/offerings/CourseCenter.tsx b/frontend/src/offerings/CourseCenter.tsx
+index 97e50edfc85f181b57deead705b27a4580890850..cfaf26a55395de1f1c9a61b40f215bff1c7622b0 100644
+--- a/frontend/src/offerings/CourseCenter.tsx
++++ b/frontend/src/offerings/CourseCenter.tsx
+@@ -266,6 +266,18 @@ export default function CourseCenter({ role, initialClass }: { role: string; ini
+                       <div>
+                         {c.teacher_name} · {c.class_name || '全校'}
+                       </div>
++                      {c.video_count > 0 && (
++                        <div>
++                          <span className="oc-tag">▶ {c.video_count} 个视频</span>{' '}
++                          {c.timed_count > 0 && (
++                            <small>
++                              {c.timed_count < c.video_count ? '已知时长' : '预计'}约{' '}
++                              {Math.ceil(c.video_seconds / 60)} 分钟
++                            </small>
++                          )}{' '}
++                          {!!c.external_count && <small> · 含 {c.external_count} 个原站链接</small>}
++                        </div>
++                      )}
+                       <p>{c.description || '暂无简介'}</p>
+                       <div>
+                         {c.lesson_count} 课时 · 必学 {c.required_count} 节
+diff --git a/frontend/src/offerings/CourseEditor.tsx b/frontend/src/offerings/CourseEditor.tsx
+index bb66a9d01022201d8d0863dea7189bebb9f199d0..13934fb002b1f3c554bc6ca1ce3fcc823b79c76b 100644
+--- a/frontend/src/offerings/CourseEditor.tsx
++++ b/frontend/src/offerings/CourseEditor.tsx
+@@ -1,5 +1,6 @@
++import { VideoEditor } from './VideoDesk';
+ import { LinkPicker } from './PublicLinks';
+-import { useEffect, useState } from 'react';
++import { useEffect, useRef, useState } from 'react';
+ import { api } from '../api';
+ import { Asset, Course, Draft, Named, root, Lesson } from './model';
+ import { Player } from './Player';
+@@ -44,6 +45,7 @@ function Picker({
+   add: (r: Asset) => void;
+   lock: (busy: boolean) => void;
+ }) {
++  const uploadPanel = useRef<HTMLDetailsElement>(null);
+   const [query, search] = useState(''),
+     [page, setPage] = useState(1),
+     [version, refresh] = useState(0);
+@@ -133,6 +135,22 @@ function Picker({
+   }
+   return (
+     <div className="oc-picker">
++      <button
++        type="button"
++        className="primary"
++        onClick={() => {
++          const panel = uploadPanel.current!;
++          panel.open = true;
++          const file = panel.querySelector('input[type=file]')!;
++          file.setAttribute('accept', '.mp4,.webm,.mov');
++          (file as HTMLInputElement).click();
++          file.removeAttribute('accept');
++          panel.scrollIntoView({ block: 'nearest' });
++        }}
++      >
++        上传课程视频
++      </button>
++      <small> MP4 / WebM / MOV，单个不超过 200 MiB</small>
+       <h4>从已发布资料中添加</h4>
+       <div className="oc-row">
+         <input
+@@ -165,7 +183,7 @@ function Picker({
+           </button>
+         </div>
+       )}
+-      <details>
++      <details ref={uploadPanel}>
+         <summary>上传并发布新资料</summary>
+         <form
+           onSubmit={(e) => {
+@@ -572,9 +590,13 @@ export function CourseEditor({
+                   ))}
+                 </details>
+               )}
+-              <LinkPicker selected={current.extensions||[]} change={keys=>update(l=>l.extensions=keys)}/>
++              <VideoEditor key={ci + '-' + li} lesson={current} update={update} />
++              <LinkPicker
++                selected={current.extensions || []}
++                change={(keys) => update((l) => (l.extensions = keys))}
++              />
+               <h4>课时资料</h4>
+-              <p>首项为主视频或讲义，其余作为配套资料。</p>
++              <p>可添加视频与讲义。首份讲义在播放器下方展示。</p>
+               {current.resources.map((r, k) => (
+                 <div className="oc-row" key={r.resource_id}>
+                   <b>
+@@ -584,7 +606,15 @@ export function CourseEditor({
+                     index={k}
+                     size={current.resources.length}
+                     move={(to) => update((l) => l.resources.splice(to, 0, ...l.resources.splice(k, 1)))}
+-                    remove={() => update((l) => l.resources.splice(k, 1))}
++                    remove={() =>
++                      update((l) => {
++                        l.resources.splice(k, 1);
++                        l.videos = l.videos?.filter((v) => v.version_id !== r.version_id);
++                        l.videos?.forEach((v) => {
++                          if (v.caption_id === r.version_id) v.caption_id = '';
++                        });
++                      })
++                    }
+                   />
+                 </div>
+               ))}
+@@ -594,7 +624,19 @@ export function CourseEditor({
+                 draft={d}
+                 add={(r) =>
+                   update((l) => {
+-                    if (!l.resources.some((a) => a.resource_id === r.resource_id)) l.resources.push(r);
++                    if (!l.resources.some((a) => a.resource_id === r.resource_id)) {
++                      l.resources.push(r);
++                      if (r.kind === 'video')
++                        (l.videos ??= []).push({
++                          source_type: 'local',
++                          version_id: r.version_id,
++                          title: r.title,
++                          source_url: '',
++                          source_license: '见资料库来源及许可',
++                          duration_seconds: 0,
++                          required: false,
++                        });
++                    }
+                   })
+                 }
+               />
+diff --git a/frontend/src/offerings/Player.tsx b/frontend/src/offerings/Player.tsx
+index efab3c6d03fa93455e84accb1d5a3498caa47f34..ef8ab60380bb31bf599a9fad4b689bdfbf14ff86 100644
+--- a/frontend/src/offerings/Player.tsx
++++ b/frontend/src/offerings/Player.tsx
+@@ -1,3 +1,4 @@
++import { VideoDesk, Video } from './VideoDesk';
+ import { PublicLinks } from './PublicLinks';
+ import { useEffect, useRef, useState } from 'react';
+ import { StudyGuide } from './StudyGuide';
+@@ -24,18 +25,32 @@ export function Player({ course, student }: { course: Course; student: boolean }
+     [status, msg] = useState(''),
+     [busy, wait] = useState(false);
+   const quizDirty = useRef(false);
+-  const video = useRef<HTMLVideoElement>(null);
++
+   const lesson = lessons[index];
+-  const primary = lesson?.resources[0];
++  const [point, context] = useState('');
++  const [states, patch] = useState<Record<string, Video['progress']>>({});
++  const videos = (lesson?.videos || []).map((v) => ({ ...v, progress: states[v.id!] || v.progress }));
++  const primary =
++    lesson?.resources.find(
++      (r) => r.kind === 'text' && r.mime !== 'text/vtt' && !r.title.endsWith('.vtt') && !r.unavailable,
++    ) || lesson?.resources[0];
++  const usable = (l: Lesson) =>
++    !!l?.resources.some((r) => !r.unavailable) || !!l?.videos?.some((v) => v.source_type !== 'local');
++  const agenda = lessons
++    .flatMap((l) =>
++      (l.videos || []).map((v) => ({ ...v, progress: states[v.id!] || v.progress, lid: l.id! })),
++    )
++    .filter((v) => v.progress?.planned_date)
++    .sort((a, b) => a.progress!.planned_date!.localeCompare(b.progress!.planned_date!));
++
+   const url = (l: Lesson) => root + '/' + course.id + '/lessons/' + l.id;
+   const asset = (v: string) => url(lesson) + '/assets/' + v;
+   const done = lessons.filter((l) => l.required && records[l.id!]?.completed).length;
+   const total = lessons.filter((l) => l.required).length;
+-  const pos = records[lesson?.id!]?.position_seconds || 0;
+ 
+   // Serialize pause, timer and manual writes so each uses the last acknowledged revision.
+   function save(l: Lesson, seconds?: number, completed = false, opened = false) {
+-    if (!canStudy || !l?.resources[0] || l.resources[0].unavailable) return Promise.resolve(true);
++    if (!canStudy || !usable(l)) return Promise.resolve(true);
+     const id = l.id!;
+     queue.current = queue.current.then(async () => {
+       const old = latest.current[id];
+@@ -61,10 +76,14 @@ export function Player({ course, student }: { course: Course; student: boolean }
+     return queue.current;
+   }
+   useEffect(() => {
++    if (!lesson?.videos?.length) context('');
+     read('');
+     fail('');
+     msg('');
+-    if (!primary || primary.unavailable) return;
++    if (!primary || primary.unavailable) {
++      if (usable(lesson)) void save(lesson, undefined, false, true);
++      return;
++    }
+     let live = true;
+     if (primary.kind === 'text') {
+       api(asset(primary.version_id) + '?read=true')
+@@ -78,19 +97,8 @@ export function Player({ course, student }: { course: Course; student: boolean }
+           if (live) fail(e.message);
+         });
+     }
+-    const el = video.current;
+-    const flush = () => {
+-      if (el && el.readyState >= 1 && el.currentTime > 0) void save(lesson, el.currentTime);
+-    };
+-    const timer = setInterval(() => {
+-      if (el && !el.paused) flush();
+-    }, 15000);
+-    window.addEventListener('pagehide', flush);
+     return () => {
+       live = false;
+-      clearInterval(timer);
+-      window.removeEventListener('pagehide', flush);
+-      flush();
+     };
+   }, [index, retry]);
+   async function move(to: number, complete = false) {
+@@ -102,9 +110,7 @@ export function Player({ course, student }: { course: Course; student: boolean }
+     )
+       return;
+     wait(true);
+-    const el = video.current;
+-    el?.pause();
+-    const ok = await save(lesson, el?.readyState ? el.currentTime : undefined, complete);
++    const ok = await save(lesson, undefined, complete);
+     if (ok) {
+       if (to < lessons.length && to !== index) {
+         quizDirty.current = false;
+@@ -141,6 +147,15 @@ export function Player({ course, student }: { course: Course; student: boolean }
+               >
+                 {records[l.id!]?.completed ? '✓ ' : ''}
+                 {i + 1}.{j + 1} {l.title}
++                {!!l.videos?.length && (
++                  <small>
++                    {' '}
++                    · ▶ {l.videos.length}{' '}
++                    {l.videos.every((v) => v.duration_seconds)
++                      ? duration(l.videos.reduce((a, v) => a + v.duration_seconds, 0))
++                      : ''}
++                  </small>
++                )}
+                 {!l.required && ' · 选学'}
+               </button>
+             ))}
+@@ -157,53 +172,26 @@ export function Player({ course, student }: { course: Course; student: boolean }
+               <p className="error" role="alert">
+                 {error}{' '}
+                 {status === '进度未同步' ? (
+-                  <button onClick={() => save(lesson, video.current?.currentTime, false, true)}>
+-                    重试同步
+-                  </button>
++                  <button onClick={() => save(lesson, undefined, false, true)}>重试同步</button>
+                 ) : (
+                   <button onClick={() => refresh(retry + 1)}>重新加载</button>
+                 )}
+               </p>
+             )}
+-            {!primary || primary.unavailable ? (
++            {videos.length > 0 && (
++              <VideoDesk
++                key={'video-' + lesson.id}
++                videos={videos}
++                path={url(lesson)}
++                student={canStudy}
++                change={(v, p) => patch((prev) => ({ ...prev, [v.id!]: p }))}
++                context={context}
++                opened={() => void save(lesson, undefined, false, true)}
++              />
++            )}
++            {videos.length > 0 && (!primary || primary.kind === 'video') ? null : !primary ||
++              primary.unavailable ? (
+               <p role="alert">主资料不可用，请联系教师。</p>
+-            ) : primary.kind === 'video' ? (
+-              <>
+-                <video
+-                  key={primary.version_id + lesson.id + retry}
+-                  ref={video}
+-                  controls
+-                  playsInline
+-                  preload="metadata"
+-                  src={'/api/v1' + asset(primary.version_id)}
+-                  onLoadedMetadata={(e) => {
+-                    const el = e.currentTarget;
+-                    if (pos > 0 && pos < el.duration) el.currentTime = pos;
+-                  }}
+-                  onPlay={() => save(lesson, video.current?.currentTime, false, true)}
+-                  onPause={(e) => {
+-                    if (e.currentTarget.readyState) void save(lesson, e.currentTarget.currentTime);
+-                  }}
+-                  onError={() => fail('无法播放，请核对资料权限或视频编码')}
+-                />
+-                <div className="oc-row">
+-                  <small>已保存至 {duration(pos)}</small>
+-                  <select
+-                    aria-label="播放速度"
+-                    key={lesson.id}
+-                    defaultValue="1"
+-                    onChange={(e) => {
+-                      if (video.current) video.current.playbackRate = Number(e.target.value);
+-                    }}
+-                  >
+-                    {[0.75, 1, 1.25, 1.5, 2].map((v) => (
+-                      <option key={v} value={v}>
+-                        {v} 倍速
+-                      </option>
+-                    ))}
+-                  </select>
+-                </div>
+-              </>
+             ) : (
+               <div className="oc-reading">{text || '正在加载讲义…'}</div>
+             )}
+@@ -214,7 +202,7 @@ export function Player({ course, student }: { course: Course; student: boolean }
+               {canStudy && (
+                 <button
+                   className="primary"
+-                  disabled={busy || !primary || primary.unavailable}
++                  disabled={busy || !usable(lesson)}
+                   onClick={() => move(index + 1, true)}
+                 >
+                   {records[lesson.id!]?.completed
+@@ -229,8 +217,13 @@ export function Player({ course, student }: { course: Course; student: boolean }
+               </button>
+               <small role="status">{status}</small>
+             </div>
+-            <PublicLinks key={lesson.id} links={lesson.public_links||[]} path={url(lesson)} student={canStudy}/>
+-            <h3>课时资料</h3>
++            <PublicLinks
++              key={lesson.id}
++              links={lesson.public_links || []}
++              path={url(lesson)}
++              student={canStudy}
++            />
++            {!!lesson.resources.length && <h3>课时资料</h3>}
+             {lesson.resources.map((r, i) => (
+               <p key={r.version_id}>
+                 {i ? '配套资料' : '主资料'} ·{' '}
+@@ -251,6 +244,8 @@ export function Player({ course, student }: { course: Course; student: boolean }
+           key={lesson.id}
+           oid={course.id}
+           lid={lesson.id}
++          videoPoint={point}
++          agenda={agenda}
+           title={lesson.title}
+           completed={Object.values(records).filter((p) => p.completed).length}
+           markDirty={(dirty) => {
+diff --git a/frontend/src/offerings/Report.tsx b/frontend/src/offerings/Report.tsx
+index 7fbf0c8323e0d139c7759270c902230b86b9bd49..604fd0542e39a4a53a204c99ce80421c13afcd44 100644
+--- a/frontend/src/offerings/Report.tsx
++++ b/frontend/src/offerings/Report.tsx
+@@ -4,6 +4,14 @@ import { Course, root } from './model';
+ import { Pages } from './Pages';
+ 
+ type Stats = {
++  videos: {
++    lesson: string;
++    title: string;
++    started: number;
++    completed: number;
++    manual: number;
++    seconds: number;
++  }[];
+   learner_count: number;
+   completed_count: number;
+   not_started_count: number;
+@@ -50,6 +58,22 @@ export function Report({ course, back }: { course: Course; back: () => void }) {
+         {course.class_name || '全校'} · 按当前
+         {course.mode === 'class_required' ? '有效班级名单' : '在选学生'}统计，完成由学生标记。
+       </p>
++      {!!stats?.videos?.length && (
++        <details className="card">
++          <summary>视频学情 · {stats.videos.length} 项</summary>
++          <p>覆盖为当前学生各自去重的播放区间之和，第三方仅记录打开与手动完成。</p>
++          {stats.videos.map((v, i) => (
++            <p key={i}>
++              <strong>
++                {v.lesson} / {v.title}
++              </strong>
++              <br />
++              打开 {v.started}/{n} · 完成 {v.completed}（手动 {v.manual}） · 累计覆盖{' '}
++              {Math.round(v.seconds)} 秒
++            </p>
++          ))}
++        </details>
++      )}
+       {error && (
+         <p className="error" role="alert">
+           {error}
+diff --git a/frontend/src/offerings/StudyGuide.tsx b/frontend/src/offerings/StudyGuide.tsx
+index edeb07786d3b95f0c28e2a575ce1e934efa66484..3fd86062ac463b928eb1af695235ffdfe4d5a3de 100644
+--- a/frontend/src/offerings/StudyGuide.tsx
++++ b/frontend/src/offerings/StudyGuide.tsx
+@@ -14,6 +14,8 @@ export function StudyGuide({
+   oid,
+   lid,
+   title,
++  videoPoint,
++  agenda,
+   completed,
+   onMove,
+   markDirty,
+@@ -21,6 +23,8 @@ export function StudyGuide({
+   oid: string;
+   lid: string;
+   title: string;
++  videoPoint: string;
++  agenda: (import('./VideoDesk').Video & { lid: string })[];
+   completed: number;
+   markDirty: (value: boolean) => void;
+   onMove: (id: string) => void;
+@@ -249,6 +253,7 @@ export function StudyGuide({
+               ) : tutorSkills.length ? (
+                 <LearningTutor
+                   key={tutorSkills.map((s) => s.id).join(',') + ':' + (target?.id || '')}
++                  videoPoint={videoPoint ? title + ' / ' + videoPoint : ''}
+                   courseId={data.course_id}
+                   skills={tutorSkills}
+                   target={
+@@ -266,6 +271,26 @@ export function StudyGuide({
+           )}
+           {tab === 'plan' && (
+             <>
++              {!!agenda.length && (
++                <>
++                  <h4>本课程视频计划</h4>
++                  {agenda.map((v) => (
++                    <p key={v.id}>
++                      {v.progress?.planned_date} ·{' '}
++                      {v.progress?.completion_type
++                        ? '✓ 已学'
++                        : v.progress?.started
++                          ? '学习中'
++                          : '待观看'}{' '}
++                      · {v.title}{' '}
++                      {v.duration_seconds > 0
++                        ? '约 ' + Math.ceil(v.duration_seconds / 60) + ' 分钟'
++                        : ''}{' '}
++                      <button onClick={() => onMove(v.lid)}>进入课时</button>
++                    </p>
++                  ))}
++                </>
++              )}
+               <h4>本课下一步</h4>
+               <p>
+                 优先复习最近一次测验中有错题的知识点，再学习未完成的必学课时。课时完成和知识掌握分别记录。
+diff --git a/frontend/src/offerings/VideoDesk.tsx b/frontend/src/offerings/VideoDesk.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..003d97563869269a47d7185f41e0690237b14349
+--- /dev/null
++++ b/frontend/src/offerings/VideoDesk.tsx
+@@ -0,0 +1,502 @@
++import { useEffect, useRef, useState } from 'react';
++import { api } from '../api';
++import { duration, root, Lesson } from './model';
++import './video-desk.css';
++
++type State = {
++  revision: number;
++  position_seconds: number;
++  watched_seconds: number;
++  started?: boolean;
++  completion_type?: string;
++  planned_date?: string;
++  updated_at?: string;
++};
++export type Video = {
++  id?: string;
++  title: string;
++  source_type: 'local' | 'external' | 'direct' | 'bilibili';
++  source_url: string;
++  version_id?: string;
++  embed_url?: string;
++  duration_seconds: number;
++  required: boolean;
++  cover_url?: string;
++  description?: string;
++  source_license: string;
++  caption_id?: string;
++  progress?: State;
++};
++const labels = { local: '课程视频', bilibili: 'B 站播放器', external: '原站观看', direct: '授权直链' };
++const blank: Video = {
++  title: '',
++  source_type: 'bilibili',
++  source_url: '',
++  duration_seconds: 0,
++  required: false,
++  source_license: '',
++};
++export function VideoEditor({
++  lesson,
++  update,
++}: {
++  lesson: Lesson;
++  update: (fn: (l: Lesson) => void) => void;
++}) {
++  const list = lesson.videos || [];
++  const [editing, edit] = useState(-1),
++    [draft, set] = useState(blank),
++    [error, fail] = useState('');
++  function reset() {
++    edit(-1);
++    set(blank);
++    fail('');
++  }
++  async function add() {
++    try {
++      const v = await api<Video>(root + '/video-preview', 'POST', draft);
++      update((l) => {
++        const a = (l.videos ??= []);
++        a.splice(editing < 0 ? a.length : editing, editing < 0 ? 0 : 1, v);
++      });
++      reset();
++    } catch (e) {
++      fail((e as Error).message);
++    }
++  }
++  return (
++    <div className="vd-editor">
++      <h3>课程视频 · {list.length}/20</h3>
++      <p>可单独发布，也可与下方讲义一起学习。保存并预览可检查实际播放。</p>
++      {list.map((v, i) => (
++        <div key={i} className="oc-row vd-item">
++          <b>
++            {i + 1}. {v.title}
++          </b>
++          <small>
++            {labels[v.source_type]} · {v.required ? '必学' : '选学'}
++          </small>
++          <button
++            type="button"
++            onClick={() => {
++              edit(i);
++              set(v);
++              fail('');
++            }}
++          >
++            编辑视频
++          </button>
++          <button
++            disabled={!i}
++            onClick={() => {
++              update((l) => {
++                const a = l.videos!;
++                a.splice(i - 1, 0, ...a.splice(i, 1));
++              });
++              reset();
++            }}
++          >
++            上移视频
++          </button>
++          <button
++            onClick={() => {
++              if (confirm('移除本课时视频？')) {
++                update((l) => {
++                  l.videos!.splice(i, 1);
++                  if (v.version_id)
++                    l.resources = l.resources.filter((x) => x.version_id !== v.version_id);
++                });
++                reset();
++              }
++            }}
++          >
++            移除视频
++          </button>
++        </div>
++      ))}
++      <details open={editing >= 0 || undefined}>
++        <summary>{editing < 0 ? '＋ 添加外部视频' : '修改视频信息'}</summary>
++        <label>
++          视频名称
++          <input value={draft.title} onChange={(e) => set({ ...draft, title: e.target.value })} />
++        </label>
++        {draft.source_type !== 'local' && (
++          <>
++            <label>
++              视频来源
++              <select
++                value={draft.source_type}
++                onChange={(e) =>
++                  set({ ...draft, caption_id: '', source_type: e.target.value as Video['source_type'] })
++                }
++              >
++                <option value="bilibili">B 站官方播放器</option>
++                <option value="direct">授权 HTTPS 视频直链</option>
++                <option value="external">仅原站观看（如 MOOC）</option>
++              </select>
++            </label>
++            <label>
++              视频地址
++              <input
++                value={draft.source_url}
++                placeholder={
++                  draft.source_type === 'bilibili'
++                    ? 'https://www.bilibili.com/video/BV…/?p=1'
++                    : 'https://…'
++                }
++                onChange={(e) => set({ ...draft, source_url: e.target.value })}
++              />
++            </label>
++          </>
++        )}
++        <label>
++          视频来源与许可
++          <input
++            value={draft.source_license}
++            onChange={(e) => set({ ...draft, source_license: e.target.value })}
++          />
++        </label>
++        <label>
++          预计时长（秒，0 表示未知）
++          <input
++            type="number"
++            min="0"
++            max="604800"
++            value={draft.duration_seconds}
++            onChange={(e) => set({ ...draft, duration_seconds: Number(e.target.value) })}
++          />
++        </label>
++        {(draft.source_type === 'local' || draft.source_type === 'direct') && (
++          <label>
++            字幕（从课时资料添加 .vtt 文件后选择）
++            <select
++              value={draft.caption_id || ''}
++              onChange={(e) => set({ ...draft, caption_id: e.target.value })}
++            >
++              <option value="">无字幕</option>
++              {lesson.resources
++                .filter((r) => r.mime === 'text/vtt' || r.title.endsWith('.vtt'))
++                .map((r) => (
++                  <option key={r.version_id} value={r.version_id}>
++                    {r.title}
++                  </option>
++                ))}
++            </select>
++          </label>
++        )}
++        <label>
++          封面地址（可选 HTTPS）
++          <input
++            value={draft.cover_url || ''}
++            onChange={(e) => set({ ...draft, cover_url: e.target.value })}
++          />
++        </label>
++        <label>
++          视频简介
++          <input
++            value={draft.description || ''}
++            onChange={(e) => set({ ...draft, description: e.target.value })}
++          />
++        </label>
++        <label className="oc-check">
++          <input
++            type="checkbox"
++            checked={draft.required}
++            onChange={(e) => set({ ...draft, required: e.target.checked })}
++          />
++          必学视频（单独标记，不影响课时进度）
++        </label>
++        {error && <p role="alert">{error}</p>}
++        <button type="button" onClick={add}>
++          {editing < 0 ? '添加到课时' : '应用修改'}
++        </button>
++        <button onClick={reset}>重置</button>
++      </details>
++    </div>
++  );
++}
++
++const initial: State = { revision: 0, position_seconds: 0, watched_seconds: 0 };
++export function VideoDesk({
++  videos,
++  path,
++  student,
++  context,
++  change,
++  opened,
++}: {
++  videos: Video[];
++  path: string;
++  student: boolean;
++  context: (s: string) => void;
++  change: (v: Video, p: State) => void;
++  opened: () => void;
++}) {
++  const [selected, choose] = useState(() => {
++    const resume = videos
++      .filter((v) => v.progress?.position_seconds && !v.progress.completion_type)
++      .sort((a, b) => (b.progress?.updated_at || '').localeCompare(a.progress?.updated_at || ''))[0];
++    return resume ? videos.indexOf(resume) : 0;
++  });
++  const v = videos[selected];
++  return (
++    <section className="vd" aria-label="课程视频">
++      <div className="oc-row">
++        <strong>课程视频</strong>
++        <small>
++          {selected + 1} / {videos.length}
++        </small>
++      </div>
++      {videos.length > 1 && (
++        <div className="vd-list">
++          {videos.map((x, i) => (
++            <button key={x.id} aria-pressed={i === selected} onClick={() => choose(i)}>
++              {x.progress?.completion_type ? '✓' : '▶'} {x.title}
++            </button>
++          ))}
++        </div>
++      )}
++      <Track key={v.id} {...{ v, path, student, context, change, opened }} />
++    </section>
++  );
++}
++
++function Track({
++  v,
++  path,
++  student,
++  context,
++  change,
++  opened,
++}: {
++  v: Video;
++  path: string;
++  student: boolean;
++  context: (s: string) => void;
++  change: (v: Video, p: State) => void;
++  opened: () => void;
++}) {
++  const el = useRef<HTMLVideoElement>(null);
++  const [error, fail] = useState(''),
++    [retry, reload] = useState(0),
++    [time, stamp] = useState(''),
++    [broken, unavailable] = useState(false);
++  const current = useRef(v.progress || initial),
++    queue = useRef(Promise.resolve()),
++    active = useRef(false);
++  const state = v.progress || initial;
++  const native = v.source_type === 'direct' || v.source_type === 'local';
++  const endpoint = path + '/videos/' + v.id + '/progress';
++  function write(action: string, body: object = {}) {
++    if (!student) return;
++    queue.current = queue.current.then(async () => {
++      try {
++        const data = { action, ...body, revision: current.current.revision };
++        const response = await fetch('/api/v1' + endpoint, {
++          method: 'PUT',
++          headers: { 'Content-Type': 'application/json' },
++          body: JSON.stringify(data),
++          keepalive: true,
++        });
++        const next = await response.json();
++        if (!response.ok) throw Error(next.message || next.detail?.message || '进度未同步，请刷新');
++        current.current = next;
++        change(v, next);
++        fail('');
++      } catch (e) {
++        fail((e as Error).message);
++      }
++    });
++  }
++  function visit() {
++    if (!active.current) {
++      active.current = true;
++      opened();
++      write('visit');
++    }
++  }
++  useEffect(() => {
++    const node = el.current;
++    if (!node || !student) return;
++
++    const flush = () => {
++      if (!active.current || !node.readyState) return;
++      const ranges = Array.from({ length: node.played.length }, (_, i) => [
++        node.played.start(i),
++        node.played.end(i),
++      ])
++        .filter(([a, b]) => a < b)
++        .slice(-100);
++
++      write('play', {
++        position_seconds: node.currentTime,
++        duration_seconds: Number.isFinite(node.duration) ? node.duration : 0,
++        ranges,
++      });
++    };
++    const timer = setInterval(() => {
++      if (!node.paused) flush();
++    }, 10000);
++    node.addEventListener('pause', flush);
++    window.addEventListener('pagehide', flush);
++    return () => {
++      clearInterval(timer);
++      node.removeEventListener('pause', flush);
++      window.removeEventListener('pagehide', flush);
++      flush();
++    };
++  }, [retry]);
++  useEffect(() => {
++    context(v.title);
++  }, [v.id]);
++  return (
++    <>
++      <h3>{v.title}</h3>
++      <small>
++        {labels[v.source_type]} · {v.required ? '必学' : '选学'}{' '}
++        {v.duration_seconds > 0 ? ' · ' + duration(v.duration_seconds) : ''} · {v.source_license}
++      </small>
++      {v.description && <p>{v.description}</p>}
++      {native ? (
++        <>
++          <video
++            key={retry}
++            ref={el}
++            playsInline
++            controls
++            preload="metadata"
++            poster={v.cover_url || undefined}
++            src={v.version_id ? '/api/v1' + path + '/assets/' + v.version_id : v.source_url}
++            onLoadedMetadata={(e) => {
++              const node = e.currentTarget;
++              const pos = current.current.position_seconds;
++              if (pos > 0 && (!Number.isFinite(node.duration) || pos < node.duration))
++                node.currentTime = pos;
++            }}
++            onPlay={() => {
++              if (!active.current) {
++                active.current = true;
++                opened();
++                write('play', { position_seconds: el.current?.currentTime || 0 });
++              }
++            }}
++            onTimeUpdate={(e) => context(v.title + ' · ' + duration(e.currentTarget.currentTime))}
++            onError={() => unavailable(true)}
++          >
++            {v.caption_id && (
++              <track
++                default
++                kind="subtitles"
++                srcLang="zh"
++                label="中文字幕"
++                src={'/api/v1' + path + '/assets/' + v.caption_id}
++              />
++            )}
++          </video>
++          <div className="oc-row">
++            <select
++              aria-label="播放速度"
++              key={retry}
++              defaultValue="1"
++              onChange={(e) => {
++                if (el.current) el.current.playbackRate = Number(e.target.value);
++              }}
++            >
++              {[0.5, 0.75, 1, 1.25, 1.5, 2].map((x) => (
++                <option key={x} value={x}>
++                  {x} 倍速
++                </option>
++              ))}
++            </select>
++            {student && (
++              <small>
++                已保存至 {duration(state.position_seconds)} · 已覆盖 {duration(state.watched_seconds)}
++              </small>
++            )}
++          </div>
++          {broken && <p role="alert">无法播放，请检查权限或编码。可继续阅读下方讲义。</p>}
++        </>
++      ) : (
++        <>
++          {v.embed_url ? (
++            <iframe
++              key={retry}
++              title={v.title}
++              src={v.embed_url}
++              loading="eager"
++              allowFullScreen
++              allow="fullscreen; picture-in-picture"
++              referrerPolicy="strict-origin-when-cross-origin"
++              onLoad={() => {
++                if (student) visit();
++              }}
++            />
++          ) : v.cover_url ? (
++            <img src={v.cover_url} alt={v.title} />
++          ) : null}
++          <p>第三方视频由原站提供，知行只记录打开与手动完成。若无法播放，请在原站观看。</p>
++        </>
++      )}
++      <div className="oc-row">
++        {v.source_url && (
++          <a
++            href={v.source_url}
++            target="_blank"
++            rel="noreferrer"
++            onClick={() => {
++              if (!native) visit();
++            }}
++          >
++            前往原站观看 ↗
++          </a>
++        )}
++        {v.source_type !== 'external' && (
++          <button
++            onClick={() => {
++              unavailable(false);
++              reload(retry + 1);
++            }}
++          >
++            重新加载视频
++          </button>
++        )}
++        {student &&
++          (state.completion_type ? (
++            <b>✓ {state.completion_type === 'manual' ? '手动完成' : '已覆盖 90%'}</b>
++          ) : (
++            <button disabled={!state.started} onClick={() => write('finish')}>
++              标记视频已学
++            </button>
++          ))}
++      </div>
++      {student && (
++        <div className="oc-row vd-plan">
++          <label>
++            计划观看日期{' '}
++            <input
++              type="date"
++              value={state.planned_date || ''}
++              onChange={(e) => write('plan', { planned_date: e.target.value || null })}
++            />
++          </label>
++          {!native && (
++            <label>
++              答疑时间点{' '}
++              <input
++                placeholder="如 08:35"
++                maxLength={12}
++                value={time}
++                onChange={(e) => {
++                  stamp(e.target.value);
++                  context(v.title + ' · ' + e.target.value);
++                }}
++              />
++            </label>
++          )}
++          <small>下方可按视频位置提问、参加测验或查看学习规划。</small>
++        </div>
++      )}
++      {error && <p role="alert">{error}</p>}
++    </>
++  );
++}
+diff --git a/frontend/src/offerings/model.ts b/frontend/src/offerings/model.ts
+index c84d1c90548c8b93457a1d8cba207731d1ff00c8..b961e49aa9c7749ac1312b9cc5e4d104bfb1582a 100644
+--- a/frontend/src/offerings/model.ts
++++ b/frontend/src/offerings/model.ts
+@@ -16,6 +16,7 @@ export type Asset = {
+ };
+ export type Progress = { revision: number; completed: boolean; position_seconds: number };
+ export type Lesson = {
++  videos?: import('./VideoDesk').Video[];
+   extensions?: string[];
+   public_links?: import('./PublicLinks').PublicLink[];
+   id?: string;
+@@ -46,6 +47,10 @@ export type Course = Draft & {
+   enrolled: boolean;
+   required_count: number;
+   completed_required_count: number;
++  video_count: number;
++  video_seconds: number;
++  timed_count: number;
++  external_count: number;
+   lesson_count: number;
+   last_lesson_id?: string;
+   last_title?: string;
+diff --git a/frontend/src/offerings/video-desk.css b/frontend/src/offerings/video-desk.css
+new file mode 100644
+index 0000000000000000000000000000000000000000..833382eb5ae4facaacc79e2d0770c7542020db12
+--- /dev/null
++++ b/frontend/src/offerings/video-desk.css
+@@ -0,0 +1,79 @@
++.offerings .vd,
++.offerings .vd-editor {
++  background: #f5faf8;
++  border: 1px solid #cfe3da;
++  border-radius: 16px;
++  padding: clamp(12px, 2vw, 22px);
++  margin: 16px 0;
++  min-width: 0;
++  color: #173e36;
++}
++.offerings .vd iframe,
++.offerings .vd video,
++.offerings .vd img {
++  display: block;
++  width: 100%;
++  aspect-ratio: 16/9;
++  border: 0;
++  border-radius: 12px;
++  margin: 14px 0;
++  background: #102521;
++  object-fit: contain;
++}
++.offerings .vd h3 {
++  margin: 12px 0 4px;
++  font-size: 1.08rem;
++}
++.offerings .vd small,
++.offerings .vd p,
++.offerings .vd-editor p {
++  color: #49685f;
++  font-size: 13px;
++  line-height: 1.65;
++}
++.offerings .vd-list {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 6px;
++  margin: 12px 0;
++}
++.offerings .vd-list button {
++  white-space: normal;
++  text-align: left;
++  overflow-wrap: anywhere;
++  max-width: 100%;
++}
++.offerings .vd-list button[aria-pressed='true'] {
++  background: #176957;
++  color: white;
++}
++.offerings .vd-plan,
++.offerings .vd-item {
++  margin-top: 14px;
++  padding-top: 12px;
++  border-top: 1px solid #d7e7e1;
++}
++.offerings .vd-plan input {
++  max-width: 155px;
++}
++.offerings .vd-editor label:not(.oc-check) {
++  display: grid;
++  gap: 5px;
++  margin: 10px 0;
++}
++.offerings .vd-editor summary {
++  cursor: pointer;
++  font-weight: 600;
++  padding: 12px 0;
++}
++.offerings .vd a {
++  font-weight: 600;
++  color: #086451;
++}
++.offerings .vd .oc-row {
++  margin-top: 10px;
++}
++.offerings .vd [role='alert'],
++.offerings .vd-editor [role='alert'] {
++  color: #a93222;
++}
+diff --git a/frontend/tests/course-video.mjs b/frontend/tests/course-video.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0ed18d27ac9cffc9c8f4579e4b0d68f2eec418c1
+--- /dev/null
++++ b/frontend/tests/course-video.mjs
+@@ -0,0 +1,109 @@
++import { chromium } from 'playwright';
++import { strict as assert } from 'node:assert';
++const base = process.argv[2];
++assert.match(base, /^http:\/\/127\.0\.0\.1:\d+$/);
++const browser = await chromium.launch({
++  channel: process.env.OFFERINGS_BROWSER || (process.platform === 'win32' ? 'msedge' : undefined),
++  headless: true,
++});
++const errors = [];
++async function session(name) {
++  const p = await browser.newPage({ viewport: { width: 1366, height: 900 } });
++  p.setDefaultTimeout(7000);
++  p.on('pageerror', (e) => errors.push(e.message));
++  p.on('dialog', (d) => d.accept());
++  p.on('response', async (r) => {
++    if (r.status() >= 400 && r.url().includes('/api/'))
++      console.log(r.status(), r.url(), await r.text().catch(() => ''));
++  });
++  const post = async (path, data) => {
++    const r = await p.request.post(base + '/api/v1/' + path, { data });
++    assert.ok(r.ok(), await r.text());
++    return r.json();
++  };
++  await post('auth/login', { username: name, password: 'TestPassword123!' });
++  return { p, post };
++}
++const click = (p, name) => p.getByRole('button', { name, exact: true }).click();
++const visible = (p, text) => p.getByText(text, { exact: false }).first().waitFor();
++try {
++  const { p: t, post } = await session('teacher'),
++    { p: s, post: student } = await session('student');
++  const c = await post('classes', { name: '示范班' });
++  const invite = await post('classes/' + c.id + '/invites', { max_uses: 1 });
++  await student('class-invites/' + invite.code + '/join', {});
++  await t.goto(base + '/#offerings');
++  await click(t, '＋ 创建课程');
++  await t.getByLabel('课程名称', { exact: true }).fill('程序设计入门');
++  await t.getByLabel('课程性质').selectOption('class_optional');
++  await click(t, '＋ 添加章节');
++  await click(t, '＋ 添加课时');
++  await t.getByLabel('课时名称').fill('环境配置');
++  for (const page of [6, 7]) {
++    const panel = t.locator('.vd-editor');
++    if (!(await panel.locator('details').evaluate((d) => d.open)))
++      await panel.locator('summary').click();
++    await panel.getByLabel('视频名称').fill('王卓 · 算法分析 ' + page);
++    await panel.getByLabel('视频地址').fill('https://www.bilibili.com/video/BV1nJ411V7bd/?p=' + page);
++    await panel.getByLabel('视频来源与许可').fill('B 站公开播放器');
++    await click(t, '添加到课时');
++    await visible(t, '王卓 · 算法分析 ' + page);
++  }
++  await t.getByText('上传并发布新资料', { exact: true }).click();
++  await t
++    .locator('input[type=file]')
++    .setInputFiles({
++      name: 'outline.txt',
++      mimeType: 'text/plain',
++      buffer: Buffer.from('算法分析同步讲义'),
++    });
++  await t.getByLabel('来源及使用许可').fill('测试');
++  await click(t, '上传并发布资料');
++  await visible(t, '已发布并关联');
++  await click(t, '保存并预览');
++  await t.locator('iframe').waitFor();
++  await click(t, '← 返回编辑');
++  await click(t, '发布课程');
++  await visible(t, '查看学情');
++  await s.goto(base + '/#offerings');
++  await click(s, '选课中心');
++  await visible(s, '2 个视频');
++  await click(s, '查看课程');
++  assert.equal(await s.locator('iframe').count(), 0);
++  await click(s, '加入学习');
++  await visible(s, '算法分析同步讲义');
++  for (const page of [6, 7]) {
++    if (page === 7) await s.getByRole('button', { name: /算法分析 7/ }).click();
++    await s.locator('iframe[src*="page=' + page + '"]').waitFor();
++    const v = s.frameLocator('iframe').locator('video').first();
++    await v.evaluate(async el=>{
++      el.muted=true;
++      if(!el.videoWidth)await new Promise(resolve=>el.addEventListener('loadedmetadata',resolve,{once:true}))
++    },null,{timeout:20000})
++    await s.locator('iframe').hover()
++    await s.frameLocator('iframe').locator('.bpx-player-ctrl-play').first().click({timeout:10000})
++    const result = await v.evaluate(async (el) => {
++      for (let i = 0; i < 40 && el.currentTime < 2; i++) await new Promise((r) => setTimeout(r, 400));
++      el.pause();
++      return [el.videoWidth, el.duration, el.currentTime];
++    });
++    console.log('Bilibili', page, result);
++    assert.ok(result[0] > 0 && result[2] >= 2);
++  }
++  await click(s, '标记视频已学');
++  await visible(s, '手动完成');
++  await s.getByLabel('计划观看日期').fill('2027-01-15');
++  await visible(s, '2027-01-15');
++  await s.reload();
++  await click(s, '继续学习');
++  await visible(s, '2027-01-15');
++  await s.setViewportSize({ width: 390, height: 844 });
++  assert.ok(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
++  await click(t, '查看学情');
++  await t.getByText(/视频学情/).click();
++  await visible(t, '手动 1');
++  assert.deepEqual(errors, []);
++  console.log('PASS dual public player / notes / plan / manual / mobile / teacher');
++} finally {
++  await browser.close();
++}
+diff --git a/frontend/tests/offering-guide.mjs b/frontend/tests/offering-guide.mjs
+index 7df55e56c8010b43ba95f720c07a7fa92fd427c9..599b4e1ab76ca4341d1f8d2871eb25d4936d33d3 100644
+--- a/frontend/tests/offering-guide.mjs
++++ b/frontend/tests/offering-guide.mjs
+@@ -60,6 +60,7 @@ try {
+         lessons: [
+           {
+             title: '变量赋值',
++            videos: [{ source_type:'external', title:'变量讲解', source_url:'https://example.org/lesson', source_license:'测试' }],
+             skill_ids: ['study-demo-variable'],
+             resources: [{ resource_id: resource.id, version_id: resource.version_id }],
+           },
+@@ -94,6 +95,10 @@ try {
+   await click('获取学习辅导');
+   await text('未调用大模型');
+   await text('来源：guide.txt');
++  await click('返回知识点提问');
++  await s.getByLabel('答疑时间点').fill('08:35');
++  await click('引用视频时间点');
++  assert.match(await s.getByLabel('我的学习问题').inputValue(),/变量讲解 · 08:35/);
+   await click('学习规划');
+   await text('最近有错题');
+   await s.getByLabel('截止日期').fill(new Date(Date.now() + 28 * 86400000).toISOString().slice(0, 10));
+diff --git a/frontend/tests/offerings-browser.mjs b/frontend/tests/offerings-browser.mjs
+index e8b1518d71aba986e293301ef2b8b8d172cba07f..bec04d54f78b88fab665d4d164e52b5ee257fd67 100644
+--- a/frontend/tests/offerings-browser.mjs
++++ b/frontend/tests/offerings-browser.mjs
+@@ -62,8 +62,14 @@ try {
+     return bytes;
+   });
+   async function upload(name, mimeType, buffer) {
+-    await t.getByText('上传并发布新资料', { exact: true }).click();
+-    await t.locator('input[type=file]').setInputFiles({ name, mimeType, buffer });
++    if(mimeType.startsWith('video/')){
++      const chooser=t.waitForEvent('filechooser')
++      await click(t,'上传课程视频')
++      await (await chooser).setFiles({name,mimeType,buffer})
++    }else{
++      await t.getByText('上传并发布新资料', { exact: true }).click();
++      await t.locator('input[type=file]').setInputFiles({ name, mimeType, buffer });
++    }
+     await t.getByLabel('来源及使用许可').fill('测试原创');
+     await click(t, '上传并发布资料');
+     await visible(t, '已发布并关联');
+diff --git a/frontend/tests/video-sources.mjs b/frontend/tests/video-sources.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..5f9e28fb0a00f5bc746e5b0baf5a684e7e710bb9
+--- /dev/null
++++ b/frontend/tests/video-sources.mjs
+@@ -0,0 +1,64 @@
++import { chromium } from 'playwright';
++import fs from 'node:fs';
++const videos = JSON.parse(
++  fs.readFileSync(new URL('../../scripts/course_videos.json', import.meta.url), 'utf8'),
++);
++const b = await chromium.launch({ channel: process.env.OFFERINGS_BROWSER || 'msedge' });
++const p = await b.newPage();
++const seen = new Set();
++let failed = 0;
++try {
++  await p.route('http://127.0.0.1:9891/', (r) =>
++    r.fulfill({ contentType: 'text/html', body: '<main></main>' }),
++  );
++  await p.goto('http://127.0.0.1:9891/');
++  for (const v of Object.values(videos).flat(2)) {
++    if (seen.has(v.source_url)) continue;
++    seen.add(v.source_url);
++    const u = new URL(v.source_url);
++    const url =
++      'https://player.bilibili.com/player.html?bvid=' +
++      u.pathname.split('/')[2] +
++      '&page=' +
++      u.searchParams.get('p') +
++      '&autoplay=0';
++    await p.evaluate((url) => {
++      const f = document.createElement('iframe');
++      f.width = '800';
++      f.height = '480';
++      f.src = url;
++      document.querySelector('main').replaceChildren(f);
++    }, url);
++    try {
++      const el = p.frameLocator('iframe').locator('video').first();
++      await el.evaluate(
++        (v) => {
++          v.muted = true;
++          void v.play();
++        },
++        {},
++        { timeout: 12000 },
++      );
++      let info = [];
++      for (let i = 0; i < 20; i++) {
++        await p.waitForTimeout(500);
++        info = await el.evaluate(
++          (v) => [v.videoWidth, v.duration, v.currentTime],
++          {},
++          { timeout: 4000 },
++        );
++        if (info[0] > 0 && info[2] > 1) break;
++      }
++      if (!(info[0] > 0 && info[2] > 1 && Math.abs(info[1] - v.duration_seconds) < 3))
++        throw Error(JSON.stringify(info));
++      console.log('PASS', v.source_url, ...info);
++    } catch (e) {
++      failed++;
++      console.log('FAIL', v.source_url, e.message.slice(0, 100));
++    }
++  }
++} finally {
++  await b.close();
++}
++console.log('total', seen.size, 'failed', failed);
++process.exitCode = failed ? 1 : 0;
+diff --git a/scripts/course_videos.json b/scripts/course_videos.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..390119eede128b61c279ea674c1c911afc3d23b0
+--- /dev/null
++++ b/scripts/course_videos.json
+@@ -0,0 +1,343 @@
++{
++  "ds": [
++    [
++      {
++        "title": "1.4算法与算法分析1",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=6",
++        "duration_seconds": 773
++      },
++      {
++        "title": "1.4算法与算法分析2",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=7",
++        "duration_seconds": 1370
++      }
++    ],
++    [
++      {
++        "title": "2.4线性表的顺序表示和实现1",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=13",
++        "duration_seconds": 663
++      },
++      {
++        "title": "2.5线性表的链式表示和实现1--链表概念",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=22",
++        "duration_seconds": 1464
++      }
++    ],
++    [
++      {
++        "title": "3.1栈和队列的定义和特点2--3.1.1栈的定义和特点",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=49",
++        "duration_seconds": 785
++      }
++    ],
++    [
++      {
++        "title": "3.1栈和队列的定义和特点1--3.1.2队列的定义和特点",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=50",
++        "duration_seconds": 277
++      }
++    ],
++    [
++      {
++        "title": "第4章串、数组和广义表5-4.3串的操作--串的匹配算法2--KMP算法",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=67",
++        "duration_seconds": 1963
++      }
++    ],
++    [
++      {
++        "title": "5.1树和二叉树的定义3--5.1.3二叉树的定义",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=78",
++        "duration_seconds": 581
++      },
++      {
++        "title": "5.5遍历二叉树和线索二叉树3--二叉树的先序递归遍历算法",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=88",
++        "duration_seconds": 1214
++      }
++    ],
++    [
++      {
++        "title": "第7章查找8--7.3树表的查找1--7.3.1二叉排序树1--二叉排序树定义",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=144",
++        "duration_seconds": 657
++      }
++    ],
++    [
++      {
++        "title": "第8章排序9--8.4选择排序2--堆排序1",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=167",
++        "duration_seconds": 599
++      }
++    ],
++    [
++      {
++        "title": "6.4图的存储结构1-1邻接矩阵表示法1-无向图的邻接矩阵",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=112",
++        "duration_seconds": 899
++      }
++    ],
++    [
++      {
++        "title": "6.5图的遍历1--深度优先搜索遍历思想",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=122",
++        "duration_seconds": 919
++      },
++      {
++        "title": "6.5图的遍历4--广度优先搜索遍历及其实现",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=125",
++        "duration_seconds": 1108
++      }
++    ],
++    [
++      {
++        "title": "6.6图的应用6--6.6.2最短路径1--最短路径问题抽象",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=131",
++        "duration_seconds": 507
++      },
++      {
++        "title": "6.6图的应用2--6.6.1最小生成树2--最小生成树及其典型应用",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=127",
++        "duration_seconds": 398
++      }
++    ],
++    [
++      {
++        "title": "7.4散列表的查找1--7.4.1散列表的基本概念",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=153",
++        "duration_seconds": 734
++      }
++    ],
++    [
++      {
++        "title": "第8章排序1--8.1排序概述",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=159",
++        "duration_seconds": 1017
++      },
++      {
++        "title": "第8章排序6--8.3交换排序2--快速排序1",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=164",
++        "duration_seconds": 1410
++      }
++    ]
++  ],
++  "review": [
++    [
++      {
++        "title": "1.4算法与算法分析3",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=8",
++        "duration_seconds": 1005
++      }
++    ],
++    [
++      {
++        "title": "2.5线性表的链式表示和实现9--单链表基本操作7--插入节点",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=30",
++        "duration_seconds": 909
++      },
++      {
++        "title": "2.5线性表的链式表示和实现10--单链表基本操作8--删除节点",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=31",
++        "duration_seconds": 946
++      }
++    ],
++    [
++      {
++        "title": "3.1栈和队列的定义和特点1--栈和队列介绍",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=48",
++        "duration_seconds": 663
++      }
++    ],
++    [
++      {
++        "title": "5.5遍历二叉树和线索二叉树4--二叉树的递归遍历算法及分析",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=89",
++        "duration_seconds": 755
++      }
++    ],
++    [
++      {
++        "title": "6.5图的遍历1--深度优先搜索遍历思想",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=122",
++        "duration_seconds": 919
++      },
++      {
++        "title": "6.5图的遍历4--广度优先搜索遍历及其实现",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=125",
++        "duration_seconds": 1108
++      }
++    ],
++    [
++      {
++        "title": "第8章排序1--8.1排序概述",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=159",
++        "duration_seconds": 1017
++      },
++      {
++        "title": "第8章排序6--8.3交换排序2--快速排序1",
++        "source_type": "bilibili",
++        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=164",
++        "duration_seconds": 1410
++      }
++    ]
++  ],
++  "py": [
++    [
++      {
++        "title": "4.2 数字类型与操作",
++        "source_type": "bilibili",
++        "source_license": "北京理工大学 · 嵩天 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1JL4y1x7xC/?p=13",
++        "duration_seconds": 1538
++      }
++    ],
++    [
++      {
++        "title": "2.5 Python程序语法元素分析",
++        "source_type": "bilibili",
++        "source_license": "北京理工大学 · 嵩天 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1JL4y1x7xC/?p=6",
++        "duration_seconds": 2414
++      }
++    ],
++    [
++      {
++        "title": "6.2 函数的定义和使用",
++        "source_type": "bilibili",
++        "source_license": "北京理工大学 · 嵩天 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1JL4y1x7xC/?p=25",
++        "duration_seconds": 1860
++      }
++    ],
++    [
++      {
++        "title": "6.2 函数的定义和使用",
++        "source_type": "bilibili",
++        "source_license": "北京理工大学 · 嵩天 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1JL4y1x7xC/?p=25",
++        "duration_seconds": 1860
++      }
++    ],
++    [
++      {
++        "title": "6.4 代码复用与函数递归",
++        "source_type": "bilibili",
++        "source_license": "北京理工大学 · 嵩天 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1JL4y1x7xC/?p=27",
++        "duration_seconds": 1975
++      }
++    ]
++  ],
++  "rag": [
++    [
++      {
++        "title": "第1集 引言",
++        "source_type": "bilibili",
++        "source_license": "提示词工程 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1keN16LEM1/?p=1",
++        "duration_seconds": 393
++      }
++    ],
++    [
++      {
++        "title": "第2集 指南",
++        "source_type": "bilibili",
++        "source_license": "提示词工程 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1keN16LEM1/?p=2",
++        "duration_seconds": 1056
++      }
++    ],
++    [
++      {
++        "title": "文本向量化实现方式",
++        "source_type": "bilibili",
++        "source_license": "RAG 实践 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1q1pjedENs/?p=10",
++        "duration_seconds": 751
++      }
++    ],
++    [
++      {
++        "title": "向量检索",
++        "source_type": "bilibili",
++        "source_license": "RAG 实践 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1q1pjedENs/?p=3",
++        "duration_seconds": 253
++      }
++    ],
++    [
++      {
++        "title": "RAG优化方法和评估（1）-rag工作原理及Query环节的优化",
++        "source_type": "bilibili",
++        "source_license": "RAG 优化 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1ug3qzhEp9/?p=1",
++        "duration_seconds": 588
++      }
++    ],
++    [
++      {
++        "title": "【浙江大学-大模型原理与技术】6-0 检索增强生成(RAG)简介",
++        "source_type": "bilibili",
++        "source_license": "浙江大学 · 大模型原理与技术 · B站公开分享，原站播放，未转存",
++        "source_url": "https://www.bilibili.com/video/BV1sPFNe1Eoc/?p=1",
++        "duration_seconds": 841
++      }
++    ]
++  ]
++}
+\ No newline at end of file
+diff --git a/scripts/demo_courses.py b/scripts/demo_courses.py
+index 394da86bc48e9ce7ba0975910c62ecc38aa937ba..6deff845c1d9c818c84dd2cf06ae9a007137b3f2 100644
+--- a/scripts/demo_courses.py
++++ b/scripts/demo_courses.py
+@@ -99,7 +99,7 @@ def execute(db, action, teacher, admin):
+             if old:
+                 if one(db, "SELECT 1 FROM offering_enrollments WHERE offering_id=:o", o=oid) or one(
+                     db,
+-                    "SELECT 1 FROM offering_lessons l JOIN offering_chapters c ON c.id=l.chapter_id WHERE c.offering_id=:o AND (EXISTS(SELECT 1 FROM offering_progress WHERE lesson_id=l.id) OR EXISTS(SELECT 1 FROM extension_visits WHERE lesson_id=l.id))",
++                    "SELECT 1 FROM offering_lessons l JOIN offering_chapters c ON c.id=l.chapter_id WHERE c.offering_id=:o AND (EXISTS(SELECT 1 FROM offering_progress WHERE lesson_id=l.id) OR EXISTS(SELECT 1 FROM extension_visits WHERE lesson_id=l.id) OR EXISTS(SELECT 1 FROM offering_lesson_videos v JOIN offering_video_progress p ON v.id=p.video_id WHERE v.lesson_id=l.id))",
+                     o=oid,
+                 ):
+                     raise ValueError("已有学习记录，请通过页面归档，未删除任何课程")
+@@ -163,11 +163,11 @@ if __name__ == "__main__":
+         raise SystemExit("找不到数据库")
+     with transaction() as db:
+         rev = one(db, "SELECT version_num FROM alembic_version")["version_num"]
+-    if rev not in ("0050_offerings", "0051_public_study"):
++    if rev not in ("0050_offerings", "0051_public_study", "0052_course_video"):
+         raise SystemExit("请核对迁移版本")
+     if args.action != "verify":
+         backup()
+-    if args.action == "import" and rev == "0050_offerings":
++    if args.action == "import" and rev != "0052_course_video":
+         migrate()
+     with transaction() as db:
+         execute(db, args.action, args.teacher, args.admin)
+diff --git a/scripts/seed_course_videos.py b/scripts/seed_course_videos.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..7f46acc5403caa7e7f5f64bb7b4f107c7a52bf93
+--- /dev/null
++++ b/scripts/seed_course_videos.py
+@@ -0,0 +1,77 @@
++"""Attach only reviewed player URLs to the four published demo offerings."""
++
++from demo_courses import CONFIG, PREFIX, MARK, transaction, rows, one, run, audit, backup, now
++from app.services import course_video as video
++from pathlib import Path
++import argparse, json
++
++
++def seed(db, action):
++    data = json.loads(Path(__file__).with_name("course_videos.json").read_text(encoding="utf8"))
++    for slug, title, mode, base, lessons in CONFIG["courses"]:
++        oid = PREFIX + slug
++        obj = one(db, "SELECT * FROM course_offerings WHERE id=:o", o=oid)
++        if (
++            not obj
++            or obj["title"] != title
++            or not obj["description"].startswith(MARK)
++            or obj["status"] != "published"
++            or obj["mode"] != mode
++        ):
++            raise ValueError("请先导入原始体验课程并核对状态 " + title)
++        actual = rows(
++            db,
++            """SELECT l.id,l.title FROM offering_lessons l JOIN offering_chapters c ON c.id=l.chapter_id
++               WHERE c.offering_id=:o ORDER BY c.position,l.position""",
++            o=oid,
++        )
++        if [r["title"] for r in actual] != [x[1] for x in lessons] or len(actual) != len(
++            data[slug]
++        ):
++            raise ValueError("体验课目录变化 " + title)
++        changed = False
++        for l, entries in zip(actual, data[slug]):
++            lid = l["id"]
++            wanted = [video.Video(**x) for x in entries]
++            existing = video.items(db, lid)
++            if existing and [video.Video(**x) for x in existing] != wanted:
++                raise ValueError("已有其他视频，取消 " + l["title"])
++            for v in wanted:
++                video.preview(v)
++            if action == "remove":
++                if one(
++                    db,
++                    "SELECT 1 FROM offering_video_progress p JOIN offering_lesson_videos v ON p.video_id=v.id WHERE v.lesson_id=:l",
++                    l=lid,
++                ):
++                    raise ValueError("存在学习或计划记录，请保留课程")
++                if existing:
++                    run(db, "DELETE FROM offering_lesson_videos WHERE lesson_id=:l", l=lid)
++                    changed = True
++            elif not existing:
++                if action == "verify":
++                    raise ValueError("缺视频 " + l["title"])
++                video.store(db, lid, wanted)
++                changed = True
++        if changed:
++            run(
++                db,
++                "UPDATE course_offerings SET revision=revision+1,updated_at=:t WHERE id=:o",
++                o=oid,
++                t=now(),
++            )
++            audit(db, obj["owner_id"], "demo_videos_" + action, oid)
++        print(title, len(actual), sum(map(len, data[slug])), action, changed)
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser()
++    parser.add_argument("action", choices=["import", "verify", "remove"])
++    args = parser.parse_args()
++    with transaction() as db:
++        if one(db, "SELECT version_num FROM alembic_version")["version_num"] != "0052_course_video":
++            raise SystemExit("请先升级到 0052_course_video")
++    if args.action != "verify":
++        backup()
++    with transaction() as db:
++        seed(db, args.action)

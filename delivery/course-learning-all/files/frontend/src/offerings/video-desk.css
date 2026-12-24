@@ -1,0 +1,79 @@
+.offerings .vd,
+.offerings .vd-editor {
+  background: #f5faf8;
+  border: 1px solid #cfe3da;
+  border-radius: 16px;
+  padding: clamp(12px, 2vw, 22px);
+  margin: 16px 0;
+  min-width: 0;
+  color: #173e36;
+}
+.offerings .vd iframe,
+.offerings .vd video,
+.offerings .vd img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+  border: 0;
+  border-radius: 12px;
+  margin: 14px 0;
+  background: #102521;
+  object-fit: contain;
+}
+.offerings .vd h3 {
+  margin: 12px 0 4px;
+  font-size: 1.08rem;
+}
+.offerings .vd small,
+.offerings .vd p,
+.offerings .vd-editor p {
+  color: #49685f;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.offerings .vd-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+.offerings .vd-list button {
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.offerings .vd-list button[aria-pressed='true'] {
+  background: #176957;
+  color: white;
+}
+.offerings .vd-plan,
+.offerings .vd-item {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #d7e7e1;
+}
+.offerings .vd-plan input {
+  max-width: 155px;
+}
+.offerings .vd-editor label:not(.oc-check) {
+  display: grid;
+  gap: 5px;
+  margin: 10px 0;
+}
+.offerings .vd-editor summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 12px 0;
+}
+.offerings .vd a {
+  font-weight: 600;
+  color: #086451;
+}
+.offerings .vd .oc-row {
+  margin-top: 10px;
+}
+.offerings .vd [role='alert'],
+.offerings .vd-editor [role='alert'] {
+  color: #a93222;
+}

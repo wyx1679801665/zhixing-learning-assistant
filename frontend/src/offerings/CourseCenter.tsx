@@ -1,0 +1,379 @@
+import { useEffect, useState } from 'react';
+import { api } from '../api';
+import { Course, Named, Draft, root, modes, states, duration, copyDraft } from './model';
+import { CourseEditor } from './CourseEditor';
+import { Player } from './Player';
+import { Report } from './Report';
+import './offerings.css';
+
+import { Pages } from './Pages';
+export default function CourseCenter({ role, initialClass }: { role: string; initialClass: string }) {
+  const student = role === 'student',
+    teacher = role === 'teacher';
+  const [view, setView] = useState(student ? 'mine' : 'manage');
+  const [cid, setCid] = useState(teacher ? initialClass : ''),
+    [mode, setMode] = useState(''),
+    [q, setQ] = useState('');
+  const [completion, filter] = useState('');
+  const [page, setPage] = useState(1),
+    [refresh, reload] = useState(0);
+  const [list, setList] = useState<{ items: Course[]; total: number }>();
+  const [classes, setClasses] = useState<Named[]>([]);
+  const [draft, edit] = useState<Draft>(),
+    [course, open] = useState<Course>(),
+    [report, showReport] = useState<Course>();
+  const [error, fail] = useState(''),
+    [busy, wait] = useState(false);
+  useEffect(() => {
+    api<Named[]>('/classes')
+      .then(setClasses)
+      .catch((e) => fail(e.message));
+  }, []);
+  useEffect(() => {
+    let live = true;
+    setList(undefined);
+    const timer = setTimeout(
+      () =>
+        api(
+          root +
+            '?' +
+            new URLSearchParams({ view, class_id: cid, mode, q, completion, page: String(page) }),
+        )
+          .then((data) => {
+            if (live) setList(data);
+          })
+          .catch((e) => {
+            if (live) fail(e.message);
+          }),
+      180,
+    );
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [view, cid, mode, q, completion, page, refresh]);
+  function back() {
+    edit(undefined);
+    open(undefined);
+    showReport(undefined);
+    fail('');
+    reload((x) => x + 1);
+  }
+  async function act(fn: () => Promise<void>) {
+    wait(true);
+    fail('');
+    try {
+      await fn();
+    } catch (e) {
+      fail((e as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
+  function load(id: string, next: (c: Course) => void) {
+    void act(async () => next(await api(root + '/' + id)));
+  }
+  function enroll(c: Course, join: boolean) {
+    if (!join && !confirm('退出后将保留学习进度，确定退出？')) return;
+    void act(async () => {
+      await api(root + '/' + c.id + '/enrollment', join ? 'PUT' : 'DELETE');
+      if (join) {
+        reload((x) => x + 1);
+        open(await api(root + '/' + c.id));
+      } else back();
+    });
+  }
+  const active = classes.filter((c) => c.status === 'active');
+  function tab(v: string) {
+    setView(v);
+    filter('');
+    setPage(1);
+    setMode('');
+    setQ('');
+    setCid('');
+    fail('');
+  }
+  return (
+    <div className="offerings">
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      {draft ? (
+        <CourseEditor initial={draft} classes={active} teacher={teacher} back={back} />
+      ) : report ? (
+        <Report course={report} back={back} />
+      ) : course ? (
+        <>
+          <button onClick={back}>← 返回课程列表</button>
+          <section className="card">
+            <span className="oc-tag">{modes[course.mode]}</span>
+            <h2>{course.title}</h2>
+            <p>
+              {course.teacher_name} · {course.class_name || '全校'} · {course.lesson_count} 课时
+            </p>
+            <p>{course.description}</p>
+            <p>先修建议 · {course.prerequisites || '无特殊要求'}</p>
+            {student && !course.enrolled && (
+              <button className="primary" disabled={busy} onClick={() => enroll(course, true)}>
+                加入学习
+              </button>
+            )}
+          </section>
+          <Player key={course.id + String(course.enrolled)} course={course} student={student} />
+        </>
+      ) : (
+        <>
+          <div className="oc-row oc-tabs">
+            {student ? (
+              <>
+                <button aria-pressed={view === 'mine'} onClick={() => tab('mine')}>
+                  我的课程
+                </button>
+                <button aria-pressed={view === 'discover'} onClick={() => tab('discover')}>
+                  选课中心
+                </button>
+              </>
+            ) : (
+              <>
+                <h2>{teacher ? '我开设的课程' : '校级公共课程'}</h2>
+                <button
+                  className="primary"
+                  disabled={teacher && !active.length}
+                  onClick={() =>
+                    edit({
+                      title: '',
+                      description: '',
+                      prerequisites: '',
+                      mode: teacher ? 'class_required' : 'school_optional',
+                      class_id: teacher ? (active.find((x) => x.id === cid) || active[0]).id : null,
+                      course_id: null,
+                      chapters: [],
+                    })
+                  }
+                >
+                  ＋ 创建课程
+                </button>
+                {teacher && !active.length && <a href="#classes">先创建或启用班级</a>}
+              </>
+            )}
+          </div>
+          <div className="oc-row oc-filters">
+            <input
+              type="search"
+              aria-label="搜索课程"
+              placeholder="搜索课程名称"
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setPage(1);
+              }}
+            />
+            {role !== 'admin' && (
+              <>
+                <select
+                  aria-label="课程来源"
+                  value={mode}
+                  onChange={(e) => {
+                    setMode(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="">全部来源</option>
+                  {Object.entries(modes)
+                    .filter(
+                      ([k]) =>
+                        !(
+                          (teacher && k === 'school_optional') ||
+                          (view === 'discover' && k === 'class_required')
+                        ),
+                    )
+                    .map(([k, n]) => (
+                      <option value={k} key={k}>
+                        {n}
+                      </option>
+                    ))}
+                </select>
+                {view === 'mine' && (
+                  <select
+                    aria-label="学习状态"
+                    value={completion}
+                    onChange={(e) => {
+                      filter(e.target.value);
+                      setPage(1);
+                    }}
+                  >
+                    <option value="">全部进度</option>
+                    <option value="ongoing">未完成</option>
+                    <option value="completed">已完成</option>
+                  </select>
+                )}
+                <select
+                  aria-label="筛选班级"
+                  value={cid}
+                  onChange={(e) => {
+                    setCid(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="">全部班级</option>
+                  {classes.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
+          </div>
+          {!list ? (
+            !error && <p>正在读取课程…</p>
+          ) : !list.total ? (
+            <div className="card">
+              <h3>
+                {q || cid || mode || completion
+                  ? '没有符合条件的课程'
+                  : view === 'mine'
+                    ? '还没有加入课程'
+                    : view === 'manage'
+                      ? '从创建第一门课程开始'
+                      : '暂无可选课程'}
+              </h3>
+              {view === 'mine' && <button onClick={() => tab('discover')}>浏览选课中心</button>}
+            </div>
+          ) : (
+            <>
+              <div className="oc-grid">
+                {list.items.map((c) => {
+                  const archived = c.status === 'archived',
+                    done = c.completed_required_count === c.required_count;
+                  return (
+                    <article key={c.id} className="card oc-card">
+                      <div className="oc-row">
+                        <span className="oc-tag">{modes[c.mode]}</span>
+                        <small>
+                          {!student || archived
+                            ? states[c.status]
+                            : c.enrolled
+                              ? done
+                                ? '已完成'
+                                : '已加入'
+                              : '可选'}
+                        </small>
+                      </div>
+                      <h2>{c.title}</h2>
+                      <div>
+                        {c.teacher_name} · {c.class_name || '全校'}
+                      </div>
+                      {c.video_count > 0 && (
+                        <div>
+                          <span className="oc-tag">▶ {c.video_count} 个视频</span>{' '}
+                          {c.timed_count > 0 && (
+                            <small>
+                              {c.timed_count < c.video_count ? '已知时长' : '预计'}约{' '}
+                              {Math.ceil(c.video_seconds / 60)} 分钟
+                            </small>
+                          )}{' '}
+                          {!!c.external_count && <small> · 含 {c.external_count} 个原站链接</small>}
+                        </div>
+                      )}
+                      <p>{c.description || '暂无简介'}</p>
+                      <div>
+                        {c.lesson_count} 课时 · 必学 {c.required_count} 节
+                      </div>
+                      {student && c.enrolled && (
+                        <>
+                          <progress value={c.completed_required_count} max={c.required_count} />
+                          <small>
+                            已完成 {c.completed_required_count}/{c.required_count}{' '}
+                            {c.last_title &&
+                              ' · 上次学习 ' + c.last_title + ' ' + duration(c.last_seconds)}
+                          </small>
+                        </>
+                      )}
+                      <div className="oc-row oc-bottom">
+                        {student ? (
+                          !archived && (
+                            <>
+                              <button
+                                className="primary"
+                                disabled={busy}
+                                onClick={() => load(c.id, open)}
+                              >
+                                {c.enrolled
+                                  ? done
+                                    ? '复习课程'
+                                    : c.last_lesson_id
+                                      ? '继续学习'
+                                      : '开始学习'
+                                  : '查看课程'}
+                              </button>
+                              {!c.enrolled ? (
+                                <button disabled={busy} onClick={() => enroll(c, true)}>
+                                  加入学习
+                                </button>
+                              ) : (
+                                c.mode !== 'class_required' && (
+                                  <button disabled={busy} onClick={() => enroll(c, false)}>
+                                    退出课程
+                                  </button>
+                                )
+                              )}
+                            </>
+                          )
+                        ) : (
+                          <>
+                            {c.status === 'draft' ? (
+                              <button
+                                className="primary"
+                                disabled={busy}
+                                onClick={() => load(c.id, edit)}
+                              >
+                                编辑课程
+                              </button>
+                            ) : (
+                              <button className="primary" onClick={() => showReport(c)}>
+                                查看学情
+                              </button>
+                            )}
+                            <button disabled={busy} onClick={() => load(c.id, open)}>
+                              预览
+                            </button>
+                            <button
+                              disabled={busy}
+                              onClick={() => load(c.id, (d) => edit(copyDraft(d)))}
+                            >
+                              复制开课
+                            </button>
+                            {c.status === 'published' && (
+                              <button
+                                disabled={busy}
+                                onClick={() => {
+                                  if (confirm('归档后学生将无法继续学习，确定归档？'))
+                                    void act(async () => {
+                                      await api(root + '/' + c.id + '/archive', 'POST', {
+                                        revision: c.revision,
+                                      });
+                                      back();
+                                    });
+                                }}
+                              >
+                                归档
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+              <Pages page={page} total={list.total} change={setPage} />
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

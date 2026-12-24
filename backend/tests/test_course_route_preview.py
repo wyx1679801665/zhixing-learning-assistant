@@ -34,5 +34,5 @@ def test_route_catalog_gate_and_identity(clients,monkeypatch):
     diagnosis=student.post(P+'/goals/'+gid+'/diagnoses')
     assert diagnosis.status_code==201,diagnosis.text
     assert {q['skill'] for q in diagnosis.json()['questions']}=={'catalog:kb','catalog:kt'}
-    reply['route'][0]['id']='invented'
+    reply['route'][0]['id']='invented' 
     assert preview().status_code==503

@@ -14,6 +14,9 @@ def test_resource_private_and_metadata_guards(clients):
     assert student.patch(url,json={'version':current['version'],'description':''}).status_code==422
     assert student.patch(url,json={'version':current['version'],'cloud_allowed':True}).status_code==200
     assert student.get(url).json()['cloud_allowed'] is True
+    link=student.post(P+'/resources/links',json={
+        'url':'https://example.org/notes','title':'个人书签','description':'课后阅读'}).json()
+    assert student.get(P+'/resources/'+link['id']).json()['cloud_allowed'] is False
 
 def test_subtitles_create_reviewable_version(clients):
     cid,_=classroom(clients)
@@ -42,7 +45,7 @@ def test_private_resource_can_support_own_accepted_path(clients):
     pid=planning(student,gid)
     assert student.post(P+f'/paths/{pid}/accept').status_code==200
     path=student.get(P+'/paths/'+pid).json()
-    assert any(source['resource_id']==rid and source['cloud_allowed'] is False for source in path['sources'])
+    assert any(source['resource_id']==rid and source['cloud_allowed'] is False for source in path['sources']), path['sources']
     assert clients['teacher'].get(P+'/resources/'+rid).status_code==404
 
 def test_sf_resource_02_upload_metadata(clients):
@@ -91,7 +94,9 @@ def test_historical_reference_survives_replacement_and_withdrawal(clients):
     original=teacher.get(P+f'/resources/{rid}').json()
     teacher.post(P+f'/resources/{rid}/versions',data={'expected_version':original['version']},files={'file':('new.txt',b'replacement text','text/plain')})
     historical=P+f"/resources/{rid}/versions/{original['current_version']}/content"
-    assert student.get(historical).json()['body']==original['body']
+    historical_response=student.get(historical)
+    assert historical_response.status_code==200, historical_response.json()
+    assert historical_response.json()['body']==original['body']
     assert clients['student2'].get(historical).status_code==404
     assert teacher.post(P+f'/resources/{rid}/withdraw').status_code==200
     assert student.get(P+f'/resources/{rid}').status_code==404
@@ -143,3 +148,4 @@ def test_batch_total_limit_and_pdf_modes(clients):
         assert detail['parse_status']==('ready' if with_text else 'failed')
         if with_text:assert 'Readable PDF text' in detail['body']
         else:assert detail['error']
+

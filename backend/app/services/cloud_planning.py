@@ -20,10 +20,10 @@ def agent_call(state,agent,payload):
         if planning.fingerprint(db,state['actor']['id'],state['goal']['id'])!=state['fingerprint']:
             fail(409,'生成过程中输入已变化，请重新规划','PLANNING_INPUT_CHANGED')
         config=one(db,'SELECT * FROM model_configs WHERE id=:id',id=record['model_config_id'])
-        quality=one(db,'SELECT review_status,case_count,passed_count FROM model_quality_reports WHERE model_config_id=:id ORDER BY created_at DESC LIMIT 1',id=record['model_config_id'])
-        if not config or not quality or quality['review_status']!='approved' or quality['case_count']!=60 or quality['passed_count']!=60:
+        from app.services.quality_policy import activation_state
+        if not config or config['status']!='active' or not activation_state(db,config)['allowed']:
             fail(409,'运行绑定的模型配置需要完成质量复核','MODEL_QUALITY_REQUIRED')
-    remaining=state['cloud_deadline']-time.time()
+    remaining=(state.get('review_deadline',state['cloud_deadline']) if agent=='PlanReviewAgent' else state['cloud_deadline'])-time.time()
     if remaining<=0:fail(503,'四智能体运行超过180秒时限','MODEL_TIMEOUT')
     config['timeout_seconds']=min(config['timeout_seconds'],remaining)
     started=time.monotonic()
@@ -36,7 +36,7 @@ def agent_call(state,agent,payload):
         raise
     metadata=response.pop('_provider_meta',{})
     state.setdefault('cloud_calls',[]).append({'agent':agent,'model_config_id':config['id'],'model':config['model'],'prompt_version':config['prompt_version'],'status':'succeeded','elapsed_ms':int((time.monotonic()-started)*1000),'usage':metadata.get('usage'),'request_id':metadata.get('request_id')})
-    if time.time()>state['cloud_deadline']:fail(503,'四智能体运行超过180秒时限','MODEL_TIMEOUT')
+    if time.monotonic()-started>remaining:fail(503,'四智能体运行超过180秒时限','MODEL_TIMEOUT')
     with transaction() as db:
         current=one(db,'SELECT status FROM agent_runs WHERE id=:id',id=state['run_id'])
         if current['status']!='running':fail(409,'运行已取消或中断')
@@ -80,30 +80,19 @@ def authorized_sources(state):
                               'stored_document_chars':len(version['body']),
                               'scope_note':'完整性仅指已保存的资料版本，不保证包含外部网页全文。片段中未出现不能推断原文不存在。',
                               'excerpt_sha256':hashlib.sha256(excerpt.encode()).hexdigest()})
-    required={item['skill_id'] for item in state.get('execution',[])}
-    supported={skill for source in permitted for skill in source['supported_skills']}
-    if not required<=supported:
-        from fastapi import HTTPException
-        raise HTTPException(409,{'code':'CLOUD_PERMISSION_REQUIRED','message':'必要资料未授权云端发送，请调整资料授权或选择本地规划','missing_skills':sorted(required-supported)})
-    # Keep at least one source for every required skill before adding optional evidence.
-    selected=[]
-    for skill in sorted(required):
-        source=next(item for item in permitted if skill in item['supported_skills'])
-        if source not in selected:selected.append(source)
-    for source in permitted:
-        if len(selected)>=8:break
-        if source not in selected:selected.append(source)
-    remaining=9000
+    required=set(state.get('cloud_skill_ids',[item['skill_id'] for item in state.get('execution',[])]))
     bounded=[]
-    for source in selected:
-        if len(source['excerpt'])>remaining:
-            if any(skill in required and not any(skill in item['supported_skills'] for item in bounded) for skill in source['supported_skills']):
-                fail(409,'课程片段超过云端发送上限，请缩小目标范围','EVIDENCE_LIMIT')
+    covered=set()
+    remaining=9000
+    for source in permitted:
+        skills=required.intersection(source['supported_skills'])
+        if not skills-covered or len(bounded)>=8 or len(source['excerpt'])>remaining:
             continue
         bounded.append(source)
+        covered.update(skills)
         remaining-=len(source['excerpt'])
-    if not required<={skill for source in bounded for skill in source['supported_skills']}:
-        fail(409,'课程片段超过云端发送上限，请缩小目标范围','EVIDENCE_LIMIT')
+    if 'cloud_skill_ids' in state and not required<=covered:
+        fail(409,'云端引用权限或可用片段已变化，请重新生成','EVIDENCE_CHANGED')
     return bounded
 
 
@@ -124,12 +113,22 @@ def diagnose(state):
     if not state['execution']:
         fail(409,'当前没有需要安排的学习任务，请在产生新的学习需求或诊断证据后再生成路径','NO_PENDING_LEARNING_TASKS')
     sources=authorized_sources(state)
+    supported={skill for source in sources for skill in source['supported_skills']}
+    state['cloud_skill_ids']=[task['skill_id'] for task in state['execution'] if task['skill_id'] in supported]
+    state['cloud_skill_ids']=state['cloud_skill_ids'][:30]
+    cloud_tasks=[task for task in state['execution'] if task['skill_id'] in state['cloud_skill_ids']]
+    if not cloud_tasks:
+        state['cloud_mode']=False
+        state['triggers'].append('没有可发送的授权正文，使用本地规则安排')
+        return planning.build(state)
+    if len(cloud_tasks)<len(state['execution']):
+        state['triggers'].append('部分知识点使用本地活动，云端仅处理已授权正文')
     permitted_versions={s['version_id'] for s in sources}
     state['reference_tasks']=[{'skill_id':task['skill_id'],'minutes':task['minutes'],
                                'estimated_remaining_activity':task['instructions'][:4000] if task.get('resume_proportion') and task.get('citations') and all(c['version_id'] in permitted_versions for c in task['citations']) else None,
                                'resume_proportion':task.get('resume_proportion'),'resume_policy':'若有累计进度，以estimated_remaining_activity为续学起点，只设计剩余练习和验证，不从头重读整份讲义。允许针对某个疑问简短回看；不要推断具体步骤已掌握或未掌握。将独立活动用1.、2.分段。','minutes_fixed':'remaining_minutes' in task,'prerequisites':task['prerequisites']}
-                              for task in state['execution']]
-    for ref, task in zip(state['reference_tasks'], state['execution']):
+                              for task in cloud_tasks]
+    for ref, task in zip(state['reference_tasks'], cloud_tasks):
         if ref['estimated_remaining_activity']:
             problems = source_activity_issues([task], sources)
             if problems:
@@ -190,6 +189,7 @@ def build(state):
     if not state['execution']:
         fail(409,'当前没有需要安排的学习任务，请在产生新的学习需求或诊断证据后再生成路径','NO_PENDING_LEARNING_TASKS')
     sources=authorized_sources(state)
+    cloud_tasks=[task for task in state['execution'] if task['skill_id'] in state['cloud_skill_ids']]
     payload={
         'diagnosis':state['cloud_outputs']['diagnosis'],
         'learner_evidence':state['learner_evidence'],
@@ -201,20 +201,20 @@ def build(state):
             'weekly_minutes':state['budget_snapshot']['weekly_minutes'],
             'study_weekdays':json.loads(state['budget_snapshot']['days']),
         },
-        'required_task_count':len(state['execution']),
-        'allowed_skill_ids':[task['skill_id'] for task in state['execution']],
-        'allowed_citation_version_ids_by_skill':{task['skill_id']:[s['version_id'] for s in planning.preferred_sources_for_skill(sources,task['skill_id'])] for task in state['execution']},
+        'required_task_count':len(cloud_tasks),
+        'allowed_skill_ids':[task['skill_id'] for task in cloud_tasks],
+        'allowed_citation_version_ids_by_skill':{task['skill_id']:[s['version_id'] for s in planning.preferred_sources_for_skill(sources,task['skill_id'])] for task in cloud_tasks},
         'citation_id_requirements':'citation_version_ids只能逐字复制对应技能允许的版本编号，在sources中找到cite_for_skill_ids含当前知识点的行，使用该行正文设计活动，直接复制同一行的version_id。禁止引用其他资料或使用网址、标题、资源编号。示例不完整时改选正文中完整的例子。',
         'source_fidelity_requirements':ACTIVITY_RULES,
-        'excluded_mastered_or_out_of_scope_skills':[node['id'] for node in state['graph'] if node['id'] not in {task['skill_id'] for task in state['execution']}],
+        'excluded_mastered_or_out_of_scope_skills':[node['id'] for node in state['graph'] if node['id'] not in {task['skill_id'] for task in cloud_tasks}],
         'tasks':state['reference_tasks'],
-        'sources':activity_sources(sources,state['execution']),'previous_review':state.get('cloud_issues',[]),
+        'sources':activity_sources(sources,cloud_tasks),'previous_review':state.get('cloud_issues',[]),
         'instruction':'参考方案存在 shortfall_minutes 时，在教学活动仍可完成的前提下按 schedulable_reference_minutes 安排总时长。结合截止日期、可学习日（0为周一）及个人和目标预算安排可执行活动。minutes_fixed 为真时保持给定分钟数。可调整任务共用 available_for_adjustable_tasks 分钟；请给必要的阅读、练习和测验留出时间。周预算为上限，实际排期由服务端核算。严格以输入tasks为唯一待学任务清单，输出tasks长度必须等于required_task_count，skill_id集合必须恰好等于allowed_skill_ids，每个技能只能有一个对象。多个阅读、练习、测评活动写在同一个instructions字符串中，不拆成多项。诊断summary仅供参考，禁止添加excluded_mastered_or_out_of_scope_skills中的技能，不重新安排已掌握的先修技能。若required_task_count为0返回空tasks。生成具体学习活动，保持全部skill_id各一次及先修顺序。返回tasks数组，每项含skill_id、正整数minutes、instructions字符串、citation_version_ids数组。只能引用所提供且支持对应技能的来源。返回reason字符串解释安排。'}
     response=build_with_citation_feedback(state,payload)
     proposed=response.get('tasks')
-    expected={item['skill_id']:item for item in state['execution']}
+    expected={item['skill_id']:item for item in cloud_tasks}
     if not isinstance(proposed,list) or len(proposed)!=len(expected):fail(503,'路径智能体任务数量不符合要求','MODEL_SCHEMA_INVALID')
-    ordered=[];seen=set()
+    seen=set()
     for entry in proposed:
         if not isinstance(entry,dict) or entry.get('skill_id') not in expected or entry['skill_id'] in seen:
             fail(503,'路径智能体返回未知或重复技能','MODEL_SCHEMA_INVALID')
@@ -228,7 +228,7 @@ def build(state):
         item=expected[skill]
         item.update(minutes=item.get('remaining_minutes',entry['minutes']),instructions=trim_completed_reading(state.get('reference_tasks',[]),skill,entry['instructions'])[:4000],
                     citations=[planning.citation_for_skill(source,skill) for source in state['sources'] if source['version_id'] in citations])
-        ordered.append(item)
+    ordered=state['execution']
     state['execution']=ordered
     order={item['skill_id']:index for index,item in enumerate(ordered)}
     state['tasks'].sort(key=lambda item:order[item['skill_id']])
@@ -286,8 +286,12 @@ def resume_activity_issues(reference,tasks):
 def review(state):
     with transaction() as db:state['rules']=validate(state,db)
     sources=authorized_sources(state)
+    if not all(rule['passed'] for rule in state['rules']):
+        fail(409,'路径硬规则未通过，请核对先修顺序和时间预算','PATH_RULE_FAILED')
+    review_tasks=[task for task in state['execution'] if task['skill_id'] in state['cloud_skill_ids']]
+    state['review_deadline']=time.time()+60
     response=agent_call(state,'PlanReviewAgent',{
-        'tasks':state['execution'],'rules':state['rules'],'sources':activity_sources(sources,state['execution'],review=True),
+        'tasks':review_tasks,'rules':state['rules'],'sources':activity_sources(sources,review_tasks,review=True),
         'source_fidelity_requirements':ACTIVITY_RULES,
         'learner_evidence':state['learner_evidence'],
         'instruction':'审查教学顺序、具体活动与评估目标是否一致，并逐项对照sources的授权片段判断引用是否支持活动。若引入材料未覆盖的知识、外部资源或结论，必须拒绝并在issues列出具体技能和不受支持的内容。返回approved布尔值和issues字符串数组。每项活动只对照该项实际引用的版本。标注为自编验证输入的数值可与原例不同；检查方法、约定和知识是否有依据。未指定库或函数签名不等于要求学生使用某库或签名。教材已经明确给出的原练习按原练习审查；判断新增活动是否由正文支持。任务名是知识点标签，无需与教材标题逐字相同。assessment_source的题号来自已保存的诊断题库映射，由服务端VR-006核验，不要求教材正文出现题号，也不据此推断具体试题内容。仍须审查教学活动是否练到目标能力。硬规则失败必须拒绝。approved为true时issues必须为空。'})
@@ -295,7 +299,7 @@ def review(state):
         fail(503,'审查智能体输出不合法','MODEL_SCHEMA_INVALID')
     issues=[rule['reason'] for rule in state['rules'] if not rule['passed']]
     issues.extend(str(value)[:500] for value in response['issues'][:20])
-    issues.extend(source_activity_issues(state['execution'],sources))
+    issues.extend(source_activity_issues(review_tasks,sources))
     issues.extend(resume_activity_issues(state.get('reference_tasks',[]),state['execution']))
     state['cloud_issues']=issues
     state['cloud_approved']=response['approved'] and not issues
@@ -330,9 +334,11 @@ def tagged_step(agent,node):
 
 graph=StateGraph(planning.State)
 for name,node in [('diagnose',diagnose),('build',build),('review',review),('save',finalize)]:graph.add_node(name,tagged_step({"diagnose":"GoalDiagnosisAgent","build":"PathBuildingAgent","review":"PlanReviewAgent","save":"LearningReplanAgent"}[name],node))
-graph.set_entry_point('diagnose')
-graph.add_edge('diagnose','build');graph.add_edge('build','review')
+graph.add_node('local_save',lambda state:planning.save(planning.review(state)))
+graph.set_conditional_entry_point(lambda state:'review' if state.get('last_agent')=='PathBuildingAgent' else 'diagnose',{'review':'review','diagnose':'diagnose'})
+graph.add_conditional_edges('diagnose',lambda state:'build' if state['cloud_mode'] else 'local_save',{'build':'build','local_save':'local_save'})
+graph.add_edge('local_save',END)
+graph.add_edge('build','review')
 graph.add_conditional_edges('review',lambda state:'save' if state['cloud_approved'] else 'build',{'save':'save','build':'build'})
 graph.add_edge('save',END)
 workflow=graph.compile()
-

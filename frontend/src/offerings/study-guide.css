@@ -1,0 +1,83 @@
+.offerings .og {
+  grid-column: 1/-1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.offerings .og h3 {
+  margin: 0 auto 0 0;
+}
+.offerings .og h4 {
+  font-size: 16px;
+  margin: 20px 0 10px;
+}
+.offerings .og .oc-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+.offerings .og .oc-check input {
+  width: auto;
+  accent-color: var(--green);
+}
+.offerings .og-skills,
+.offerings .og-goal {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(225px, 100%), 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+.offerings .og-skills > div,
+.offerings .og-goal label {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+}
+.offerings .og-skills > div {
+  background: #f0f6f3;
+  padding: 14px;
+  border-radius: 10px;
+}
+.offerings .og-skills small {
+  color: #496459;
+}
+.offerings .og fieldset {
+  border: 1px solid var(--line);
+  padding: 15px;
+  min-width: 0;
+  margin: 15px 0;
+}
+.offerings .og legend {
+  font-weight: 600;
+  white-space: pre-wrap;
+}
+.offerings .og .og-goal button {
+  align-self: end;
+}
+.offerings .og-paper,
+.offerings .og-history {
+  margin-top: 18px;
+}
+.offerings .og-next {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+}
+.offerings .og-next p {
+  margin: 8px 0;
+  color: #8b4d16;
+}
+.offerings .og [hidden] {
+  display: none;
+}
+.offerings .og .card {
+  margin: 12px 0;
+}
+.offerings .og .planning-path-toggle {
+  max-width: 100%;
+  white-space: normal;
+}

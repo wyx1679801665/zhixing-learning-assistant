@@ -20,3 +20,4 @@ def test_demo_reset_requires_marker_and_preserves_archive(tmp_path):
         assert database.execute("SELECT id FROM users WHERE username='admin'").fetchone()[0]==original
     with closing(sqlite3.connect(target/'zhixing.db')) as database:
         assert database.execute("SELECT id FROM users WHERE username='admin'").fetchone()[0]!=original
+

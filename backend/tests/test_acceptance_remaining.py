@@ -114,3 +114,4 @@ def test_audit_filters_and_access(clients):
     assert admin.get(url,params={'start_at':'2026-01-01'}).status_code==422
     assert clients['student'].get(url).status_code==403
     assert clients['student'].delete(url).status_code==405
+

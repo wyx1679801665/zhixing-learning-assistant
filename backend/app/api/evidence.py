@@ -7,7 +7,7 @@ from fastapi import APIRouter,Depends
 from app.core.db import DATA,transaction,one,run,insert,uid,now,dump
 from app.core.security import current_user,resource_access,role,fail
 from app.api.resources import visible,tokenize
-from app.services.web_evidence import search_web,fetch_page,search_status
+from app.services.web_evidence import search_web,fetch_page,search_status,search_failure_message
 
 router=APIRouter()
 
@@ -87,7 +87,7 @@ def evaluate_search(user=Depends(current_user)):
     error=None
     try:results=search_web('Python 官方文档 函数')
     except Exception as exception:
-        results=[];error=str(exception)[:250] if isinstance(exception,ValueError) else '搜索服务超时或网络不可达'
+        results=[];error=search_failure_message(exception)
     with transaction() as db:
         from app.core.db import audit
         insert(db,'search_runs',id=uid(),actor_id=user['id'],query='Python 官方文档 函数',status='failed' if error else 'provider_verified' if results else 'empty',rounds=1,results=dump(results),error=error,created_at=now())
@@ -124,19 +124,21 @@ def supplement(body:dict,user=Depends(current_user)):
                 results.append(result)
             if results:break
     except Exception as exc:
-        error=str(exc)[:250] if isinstance(exc,ValueError) else '搜索服务超时或网络不可达'
+        error=search_failure_message(exc)
     status='failed' if error else 'recommendations' if results else 'empty'
     with transaction() as db:
         search_id=uid()
         insert(db,'search_runs',id=search_id,actor_id=user['id'],query=query,status=status,rounds=rounds,results=dump(results),error=error,created_at=now())
     return {**check,'status':'draft','search_id':search_id,'results':results,'error':error,
             'web_search_attempted':True,'web_search_executed':completed,'rounds':rounds,
-            'message':('已找到待核实网址；学生可收藏到个人资料，教师可审核并授权导入正文。' if results else '本次未取得可用网址。可使用下方外部搜索入口，找到网址后手动收藏；尚未增加可引用正文。')}
+            'message':('已找到待核实网址；学生可收藏到个人资料，教师可审核并授权导入正文。' if results
+                else '联网搜索没有返回匹配网址，可调整检索词或使用外部搜索入口。' if not error
+                else '联网搜索未完成，本次不能判断是否存在匹配资料；本地检索结果不受影响。')}
 
 
 @router.post('/resources/{id}/import-link',status_code=201)
 def import_link(id:str,body:dict,user=Depends(current_user)):
-    role(user,'teacher')
+    role(user,'teacher','admin')
     if body.get('authorized') is not True:fail(422,'须确认有权抓取并用于课程教学')
     with transaction() as db:
         resource=resource_access(db,user,id,True)

@@ -1,0 +1,383 @@
+{
+  "links": {
+    "h0": {
+      "source": "Hello 算法 · 中文图解",
+      "title": "时间复杂度",
+      "url": "https://www.hello-algo.com/chapter_computational_complexity/time_complexity/"
+    },
+    "h1": {
+      "source": "Hello 算法 · 中文图解",
+      "title": "链表",
+      "url": "https://www.hello-algo.com/chapter_array_and_linkedlist/linked_list/"
+    },
+    "h2": {
+      "source": "Hello 算法 · 中文图解",
+      "title": "栈",
+      "url": "https://www.hello-algo.com/chapter_stack_and_queue/stack/"
+    },
+    "h3": {
+      "source": "Hello 算法 · 中文图解",
+      "title": "队列",
+      "url": "https://www.hello-algo.com/chapter_stack_and_queue/queue/"
+    },
+    "h4": {
+      "source": "Hello 算法 · 中文图解",
+      "title": "二叉树",
+      "url": "https://www.hello-algo.com/chapter_tree/binary_tree/"
+    },
+    "h5": {
+      "source": "Hello 算法 · 中文图解",
+      "title": "二叉搜索树",
+      "url": "https://www.hello-algo.com/chapter_tree/binary_search_tree/"
+    },
+    "h6": {
+      "source": "Hello 算法 · 中文图解",
+      "title": "堆",
+      "url": "https://www.hello-algo.com/chapter_heap/heap/"
+    },
+    "h7": {
+      "source": "Hello 算法 · 中文图解",
+      "title": "图的表示",
+      "url": "https://www.hello-algo.com/chapter_graph/graph/"
+    },
+    "h8": {
+      "source": "Hello 算法 · 中文图解",
+      "title": "图的遍历",
+      "url": "https://www.hello-algo.com/chapter_graph/graph_traversal/"
+    },
+    "h9": {
+      "source": "Hello 算法 · 中文图解",
+      "title": "哈希表",
+      "url": "https://www.hello-algo.com/chapter_hashing/hash_map/"
+    },
+    "h10": {
+      "source": "Hello 算法 · 中文图解",
+      "title": "排序算法",
+      "url": "https://www.hello-algo.com/chapter_sorting/sorting_algorithm/"
+    },
+    "m1": {
+      "source": "MIT 6.006 · 英文视频目录",
+      "title": "第 1 讲 · 算法思维与峰值查找",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/video_galleries/lecture-videos/"
+    },
+    "m3": {
+      "source": "MIT 6.006 · 英文视频目录",
+      "title": "第 3 讲 · 插入排序与归并排序",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/video_galleries/lecture-videos/"
+    },
+    "m4": {
+      "source": "MIT 6.006 · 英文视频目录",
+      "title": "第 4 讲 · 堆排序",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/video_galleries/lecture-videos/"
+    },
+    "m5": {
+      "source": "MIT 6.006 · 英文视频目录",
+      "title": "第 5 讲 · 二叉搜索树",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/video_galleries/lecture-videos/"
+    },
+    "m8": {
+      "source": "MIT 6.006 · 英文视频目录",
+      "title": "第 8 讲 · 链地址哈希",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/video_galleries/lecture-videos/"
+    },
+    "m9": {
+      "source": "MIT 6.006 · 英文视频目录",
+      "title": "第 9 讲 · Karp-Rabin 字符串查找",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/video_galleries/lecture-videos/"
+    },
+    "m13": {
+      "source": "MIT 6.006 · 英文视频目录",
+      "title": "第 13 讲 · 广度优先遍历",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/video_galleries/lecture-videos/"
+    },
+    "m14": {
+      "source": "MIT 6.006 · 英文视频目录",
+      "title": "第 14 讲 · 深度优先遍历",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/video_galleries/lecture-videos/"
+    },
+    "m15": {
+      "source": "MIT 6.006 · 英文视频目录",
+      "title": "第 15 讲 · 单源最短路径",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/video_galleries/lecture-videos/"
+    },
+    "m16": {
+      "source": "MIT 6.006 · 英文视频目录",
+      "title": "第 16 讲 · Dijkstra 算法",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/video_galleries/lecture-videos/"
+    },
+    "m19": {
+      "source": "MIT 6.006 · 英文视频目录",
+      "title": "第 19 讲 · 斐波那契与动态规划",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/video_galleries/lecture-videos/"
+    },
+    "c3": {
+      "source": "哈佛 CS50x · 英文视频",
+      "title": "第 3 周 · 搜索、排序和递归",
+      "url": "https://cs50.harvard.edu/x/weeks/3/"
+    },
+    "c5": {
+      "source": "哈佛 CS50x · 英文视频",
+      "title": "第 5 周 · 链表、栈、队列与树",
+      "url": "https://cs50.harvard.edu/x/weeks/5/"
+    },
+    "p0": {
+      "source": "哈佛 CS50P · 英文视频",
+      "title": "第 0 周 · 函数、参数与返回值",
+      "url": "https://cs50.harvard.edu/python/weeks/0/"
+    },
+    "p1": {
+      "source": "Python 官方 · 中文文档",
+      "title": "内置函数速查",
+      "url": "https://docs.python.org/zh-cn/3/library/functions.html"
+    },
+    "p2": {
+      "source": "Python 官方 · 中文文档",
+      "title": "第 4 章 · 定义函数与参数",
+      "url": "https://docs.python.org/zh-cn/3/tutorial/controlflow.html"
+    },
+    "bit": {
+      "source": "北京理工大学 · 中国大学 MOOC",
+      "title": "Python 语言程序设计 · 历史课程，可能需登录或选课",
+      "url": "https://www.icourse163.org/course/BIT-268001?tid=1002235009"
+    },
+    "r0": {
+      "source": "Microsoft Learn · 中文教程",
+      "title": "RAG 概念与检索流程",
+      "url": "https://learn.microsoft.com/zh-cn/training/modules/rag-fundamentals/"
+    },
+    "r1": {
+      "source": "Microsoft Learn · 中文教程",
+      "title": "向量搜索概述",
+      "url": "https://learn.microsoft.com/zh-cn/azure/search/vector-search-overview"
+    },
+    "r2": {
+      "source": "Microsoft Learn · 中文教程",
+      "title": "语义排名与查询重写",
+      "url": "https://learn.microsoft.com/zh-cn/azure/search/semantic-how-to-query-rewrite"
+    },
+    "r3": {
+      "source": "Microsoft Learn · 中文教程",
+      "title": "提示工程基础",
+      "url": "https://learn.microsoft.com/zh-cn/azure/ai-services/openai/concepts/prompt-engineering"
+    }
+  },
+  "courses": [
+    [
+      "ds",
+      "数据结构与算法基础",
+      "school_optional",
+      "数据结构",
+      [
+        [
+          "算法分析",
+          "算法复杂度",
+          "算法复杂度",
+          "h0 m1"
+        ],
+        [
+          "线性结构",
+          "顺序表与链表",
+          "顺序表与链表",
+          "h1 c5"
+        ],
+        [
+          "线性结构",
+          "栈",
+          "栈",
+          "h2 c5"
+        ],
+        [
+          "线性结构",
+          "队列",
+          "队列",
+          "h3 c5"
+        ],
+        [
+          "线性结构",
+          "字符串与模式匹配",
+          "字符串与模式匹配",
+          "m9"
+        ],
+        [
+          "树与堆",
+          "树与二叉树",
+          "树与二叉树",
+          "h4 c5"
+        ],
+        [
+          "树与堆",
+          "二叉搜索树",
+          "二叉搜索树",
+          "h5 m5"
+        ],
+        [
+          "树与堆",
+          "堆与优先队列",
+          "堆与优先队列",
+          "h6 m4"
+        ],
+        [
+          "图算法",
+          "图的表示",
+          "图的表示",
+          "h7 m13"
+        ],
+        [
+          "图算法",
+          "图遍历",
+          "图遍历",
+          "h8 m14"
+        ],
+        [
+          "图算法",
+          "最短路径与最小生成树",
+          "最短路径与最小生成树",
+          "m15 m16"
+        ],
+        [
+          "查找与排序",
+          "查找与哈希",
+          "查找与哈希",
+          "h9 m8"
+        ],
+        [
+          "查找与排序",
+          "内部排序",
+          "内部排序",
+          "h10 m3"
+        ]
+      ]
+    ],
+    [
+      "py",
+      "Python 函数与程序设计专项",
+      "class_required",
+      "Python 函数与递归基础（项目补充课）",
+      [
+        [
+          "内置函数",
+          "内置函数与数据类型",
+          "Python 内置函数与类型",
+          "p1 p0",
+          false
+        ],
+        [
+          "内置函数",
+          "输入、类型转换与输出",
+          "Python 内置函数与类型",
+          "p0 p1",
+          false
+        ],
+        [
+          "函数拓展",
+          "函数定义与调用",
+          "Python 内置函数与类型",
+          "p2 bit",
+          true
+        ],
+        [
+          "函数拓展",
+          "参数传递与返回值",
+          "Python 内置函数与类型",
+          "p0 p2",
+          true
+        ],
+        [
+          "函数拓展",
+          "递归与调用过程",
+          "Python 内置函数与类型",
+          "c3 m19",
+          true
+        ]
+      ]
+    ],
+    [
+      "review",
+      "数据结构考前强化",
+      "class_optional",
+      "数据结构",
+      [
+        [
+          "专题复习",
+          "复杂度快速判断",
+          "算法复杂度",
+          "h0 m1"
+        ],
+        [
+          "专题复习",
+          "链表插入与删除",
+          "顺序表与链表",
+          "h1 c5"
+        ],
+        [
+          "专题复习",
+          "栈与队列对比",
+          "栈",
+          "h2 h3"
+        ],
+        [
+          "专题复习",
+          "二叉树遍历",
+          "树与二叉树",
+          "h4 c5"
+        ],
+        [
+          "专题复习",
+          "深度与广度优先搜索",
+          "图遍历",
+          "h8 m14"
+        ],
+        [
+          "专题复习",
+          "排序算法比较",
+          "内部排序",
+          "h10 m3"
+        ]
+      ]
+    ],
+    [
+      "rag",
+      "大语言模型与 RAG 入门",
+      "school_optional",
+      "企业级RAG系统构建",
+      [
+        [
+          "提示词",
+          "从提问到生成",
+          "LLM提示词基础",
+          "r3 r0"
+        ],
+        [
+          "提示词",
+          "提示词的结构",
+          "LLM提示词基础",
+          "r3"
+        ],
+        [
+          "向量检索",
+          "文本向量化",
+          "向量检索基本原理",
+          "r1 r0"
+        ],
+        [
+          "向量检索",
+          "向量相似度检索",
+          "向量检索基本原理",
+          "r1"
+        ],
+        [
+          "检索增强",
+          "查询重写与扩展",
+          "RAG中的查询重写与扩展技术",
+          "r2 r0"
+        ],
+        [
+          "检索增强",
+          "检索增强生成全流程",
+          "RAG中的查询重写与扩展技术",
+          "r0 r2"
+        ]
+      ]
+    ]
+  ]
+}

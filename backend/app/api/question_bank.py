@@ -11,10 +11,18 @@ from app.services.diagnostic_bank import validate_answers
 
 router = APIRouter()
 
+class RubricDimension(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    maximum: int = Field(ge=1, le=100, strict=True)
+    skills: list[str] = Field(default_factory=list, max_length=5)
+
 class Question(BaseModel):
     skill: str = Field(min_length=1, max_length=100)
     prompt: str = Field(min_length=5, max_length=4000)
-    options: list[str] = Field(min_length=2, max_length=6)
+    kind: Literal['single', 'multi', 'boolean', 'fill', 'subjective'] = 'single'
+    additional_skills: list[str] = Field(default_factory=list, max_length=4)
+    rubric_dimensions: list[RubricDimension] = Field(default_factory=list, max_length=7)
+    options: list[str] = Field(default=[], max_length=6)
     answer: str
     explanation: str = Field(min_length=5, max_length=4000)
     difficulty: Literal['easy', 'medium', 'hard'] = 'medium'
@@ -44,11 +52,64 @@ def validated(body):
     content = body.model_dump()
     if any(not str(content[key]).strip() for key in ('skill','prompt','explanation','group','source')):
         fail(422, '题目必填内容不能只有空格')
-    if len(set(option.strip() for option in body.options)) != len(body.options):
-        fail(422, '选项内容不能重复')
-    if body.answer not in {str(i) for i in range(len(body.options))} or any(not x.strip() for x in body.options):
-        fail(422, '请选择有效答案并填写全部选项')
+    kind = body.kind
+    scope = [body.skill, *body.additional_skills]
+    if len(set(scope)) != len(scope) or any(not s.strip() for s in scope):
+        fail(422, '考查知识点不能重复或为空')
+    if kind != 'subjective' and (body.additional_skills or body.rubric_dimensions):
+        fail(422, '多知识点与评分维度目前仅用于主观题')
+    if kind == 'subjective':
+        content['options'] = []
+        if not 5 <= len(body.answer.strip()) <= 4000:
+            fail(422, '主观题须填写5至4000字的教师参考答案')
+        if not 1 <= len(body.rubric_dimensions) <= 7:
+            fail(422, '主观题须填写1至7个评分维度')
+        names = [d.name.strip() for d in body.rubric_dimensions]
+        if any(not n for n in names) or len(set(names)) != len(names):
+            fail(422, '评分维度名称不能为空或重复')
+        covered = set()
+        for dimension in body.rubric_dimensions:
+            if len(set(dimension.skills)) != len(dimension.skills) or set(dimension.skills)-set(scope):
+                fail(422, '评分维度只能映射本题已选知识点且不能重复')
+            covered.update(dimension.skills)
+        if covered != set(scope):
+            fail(422, '每个考查知识点至少需要一个评分维度映射')
+        content['answer'] = body.answer.strip()
+        for dimension in content['rubric_dimensions']:
+            dimension['name'] = dimension['name'].strip()
+    elif kind == 'boolean':
+        content['options'] = ['正确', '错误']
+        if body.answer not in ('0', '1'):
+            fail(422, '判断题答案只能是正确或错误')
+    elif kind == 'fill':
+        content['options'] = []
+        if not 1 <= len(body.answer.strip()) <= 500:
+            fail(422, '请填写500字以内的参考答案')
+        content['answer'] = body.answer.strip()
+    else:
+        options = [o.strip() for o in body.options]
+        if not 2 <= len(options) <= 6 or any(not o for o in options):
+            fail(422, '请填写2至6个非空选项')
+        if len(set(options)) != len(options):
+            fail(422, '选项内容不能重复')
+        content['options'] = options
+        valid = {str(i) for i in range(len(options))}
+        if kind == 'multi':
+            picks = [p for p in body.answer.split(',') if p]
+            if not picks or len(set(picks)) != len(picks) or any(p not in valid for p in picks):
+                fail(422, '请为多选题选择有效答案')
+            content['answer'] = ','.join(sorted(set(picks), key=int))
+        elif body.answer not in valid:
+            fail(422, '请选择有效答案')
     return content
+
+def validate_scope(db, content):
+    from app.services.planning_rules import graph_snapshot
+    nodes, _ = graph_snapshot(db)
+    known = {node['id'] for node in nodes}
+    for skill in [content['skill'], *content['additional_skills']]:
+        if skill not in known and not one(db, 'SELECT id FROM curriculum_catalog_skills WHERE id=:i', i=skill):
+            fail(422, '知识点不存在，请从知识点搜索中选择')
 
 @router.get('/question-bank')
 def bank(user=Depends(current_user)):
@@ -62,15 +123,29 @@ def bank(user=Depends(current_user)):
             record['reviews'] = rows(db, 'SELECT * FROM bank_reviews WHERE version_id=:v ORDER BY created_at', v=record['id'])
         return records
 
+@router.get('/question-bank/pickable')
+def pickable(skill: str = '', user=Depends(current_user)):
+    """Published bank questions teachers may copy into tasks as snapshots."""
+    role(user, 'teacher', 'admin')
+    with transaction() as db:
+        records = rows(db, """SELECT v.id,v.question_id,v.version,v.content,v.created_at,u.name AS owner_name
+            FROM bank_versions v JOIN users u ON u.id=v.owner_id
+            WHERE v.status='published' ORDER BY v.created_at DESC LIMIT 200""")
+        result = []
+        for record in records:
+            record['content'] = json.loads(record['content'])
+            if skill and record['content'].get('skill') != skill:
+                continue
+            result.append(record)
+        return result
+
+
 @router.post('/question-bank')
 def create_question(body: Question, user=Depends(current_user)):
     role(user, 'teacher', 'admin')
     content = validated(body)
     with transaction() as db:
-        from app.services.planning_rules import graph_snapshot
-        nodes, _ = graph_snapshot(db)
-        if body.skill not in {node['id'] for node in nodes}:
-            fail(422, '知识点不在当前知识图谱中')
+        validate_scope(db, content)
         id = uid()
         insert(db, 'bank_versions', id=id, question_id=uid(), version=1, owner_id=user['id'], content=dump(content), status='draft', created_at=now())
         audit(db, user['id'], 'question_created', id)
@@ -83,10 +158,7 @@ def edit_question(id: str, body: Question, user=Depends(current_user)):
         record = owned_version(db, id, user)
         if record['status'] not in ('draft', 'rejected'):
             fail(409, '该版本已冻结，请创建新版本')
-        from app.services.planning_rules import graph_snapshot
-        nodes, _ = graph_snapshot(db)
-        if body.skill not in {node['id'] for node in nodes}:
-            fail(422, '知识点不在当前知识图谱中')
+        validate_scope(db, content)
         run(db, "UPDATE bank_versions SET content=:c,status='draft' WHERE id=:id", c=dump(content), id=id)
         audit(db, user['id'], 'question_draft_updated', id)
     return {'id': id}
@@ -139,27 +211,6 @@ def get_session(id: str, user=Depends(current_user)):
     with transaction() as db:
         return session_dto(db, session_owned(db, id, user))
 
-@router.get('/paths/{path}/items/{item}/sessions')
-def history(path: str, item: str, user=Depends(current_user)):
-    role(user, 'student')
-    with transaction() as db:
-        owned = one(db, 'SELECT id FROM paths WHERE id=:p AND student_id=:u', p=path, u=user['id'])
-        if not owned:
-            fail(404, '路径不存在')
-        recover_history(db, user['id'])
-        return [session_dto(db, session) for session in rows(db,
-            'SELECT * FROM assessment_sessions WHERE student_id=:u AND path_id=:p AND item_id=:i ORDER BY created_at DESC,id DESC',
-            u=user['id'], p=path, i=item)]
-
-@router.post('/paths/{path}/items/{item}/sessions')
-def start(path: str, item: str, user=Depends(current_user)):
-    with transaction() as db:
-        return session_dto(db, begin_session(db, path, item, user))
-
-@router.post('/paths/{path}/items/{item}/retests')
-def retest(path: str, item: str, user=Depends(current_user)):
-    with transaction() as db:
-        return session_dto(db, begin_session(db, path, item, user, repeat=True))
 
 @router.get('/teacher/classes/{class_id}/assessment-sessions')
 def teacher_history(class_id: str, user=Depends(current_user)):
@@ -209,3 +260,28 @@ def submit(id: str, body: Answers, user=Depends(current_user)):
         run(db, 'INSERT OR IGNORE INTO path_assessments(path_id,item_id,attempt_id) VALUES(:p,:i,:a)', p=session['path_id'], i=session['item_id'], a=aid)
         save_mastery(db, user['id'])
         return session_dto(db, session_owned(db, id, user))
+
+
+# Routes retained from the published main branch.
+@router.get('/paths/{path}/items/{item}/sessions')
+def history(path: str, item: str, user=Depends(current_user)):
+    role(user, 'student')
+    with transaction() as db:
+        owned = one(db, 'SELECT id FROM paths WHERE id=:p AND student_id=:u', p=path, u=user['id'])
+        if not owned:
+            fail(404, '路径不存在')
+        recover_history(db, user['id'])
+        return [session_dto(db, session) for session in rows(db,
+            'SELECT * FROM assessment_sessions WHERE student_id=:u AND path_id=:p AND item_id=:i ORDER BY created_at DESC,id DESC',
+            u=user['id'], p=path, i=item)]
+
+@router.post('/paths/{path}/items/{item}/sessions')
+def start(path: str, item: str, user=Depends(current_user)):
+    with transaction() as db:
+        return session_dto(db, begin_session(db, path, item, user))
+
+@router.post('/paths/{path}/items/{item}/retests')
+def retest(path: str, item: str, user=Depends(current_user)):
+    with transaction() as db:
+        return session_dto(db, begin_session(db, path, item, user, repeat=True))
+

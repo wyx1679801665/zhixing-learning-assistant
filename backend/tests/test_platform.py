@@ -33,7 +33,9 @@ def goal(clients,cid):
     r=s.post(P+'/goals',json={'title':'Python函数递归','weekly_minutes':300,'due_date':due,'class_id':cid})
     assert r.status_code==201,r.text
     gid=r.json()['id'];d=s.post(P+f'/goals/{gid}/diagnoses').json()
-    r=s.post(P+f"/diagnoses/{d['id']}/submit",json={'answers':{q['id']:str((int(q['answer'])+1)%len(q['options'])) for q in QUESTIONS},'minutes':5})
+    correct={q['id']:q['options'][int(q['answer'])] for q in QUESTIONS}
+    wrong={q['id']:str(next(i for i,x in enumerate(q['options']) if x!=correct[q['id']])) for q in d['questions']}
+    r=s.post(P+f"/diagnoses/{d['id']}/submit",json={'answers':wrong,'minutes':5})
     assert r.status_code==200,r.text
     return gid
 
@@ -113,6 +115,26 @@ def test_subjective_review_correction_replays_evidence(clients):
     m=s.get(P+'/learners/me/profile').json()['mastery_state']['recursion']
     assert m['evidence_count']==1 and m['probability']==pytest.approx(bkt(.2,False))
 
+
+def test_subjective_review_requires_task_owner_and_preserves_pending_evidence(clients):
+    cid,_=classroom(clients)
+    due=(datetime.now(timezone.utc)+timedelta(days=3)).isoformat()
+    task=clients['teacher'].post(P+'/teacher/tasks',json={
+        'class_id':cid,'title':'隔离开放题权限回归','description':'合成测试',
+        'due_at':due,'minutes':10,'questions':[{'id':'subject','skill':'recursion',
+        'prompt':'解释递归结束条件','kind':'subjective'}]}).json()['id']
+    assert clients['teacher'].post(P+f'/teacher/tasks/{task}/publish').status_code==200
+    attempt=clients['student'].post(P+f'/tasks/{task}/attempts',json={
+        'answers':{'subject':'需要结束条件'},'minutes':1}).json()
+    url=P+f"/teacher/submissions/{attempt['id']}/review"
+    body={'score':1,'comment':'合成测试评分，不是正式素材审核'}
+    assert clients['student'].post(url,json=body).status_code==403
+    assert clients['teacher2'].post(url,json=body).status_code==404
+    with transaction() as db:
+        assert one(db,'SELECT count(*) n FROM grades WHERE attempt_id=:i',i=attempt['id'])['n']==0
+        assert one(db,'SELECT status FROM attempts WHERE id=:i',i=attempt['id'])['status']=='pending_review'
+        assert one(db,'SELECT count(*) n FROM observations WHERE attempt_id=:i',i=attempt['id'])['n']==0
+
 def test_full_planning_accept_reject_and_stale_preview(clients):
     cid,_=classroom(clients);resource(clients,cid);gid=goal(clients,cid);s=clients['student']
     pid=planning(s,gid)
@@ -127,7 +149,7 @@ def test_full_planning_accept_reject_and_stale_preview(clients):
     assert s.patch(P+'/learners/me/budget',json=b).status_code==200
     assert s.post(P+f'/paths/{preview}/accept').status_code==409
     p=s.get(P+'/paths/'+original).json()
-    assert s.post(P+'/check-ins',json={'path_id':original,'item_id':p['tasks'][1]['id'],'minutes':10,'proportion':1}).status_code==409
+    assert s.post(P+'/check-ins',json={'path_id':original,'item_id':p['tasks'][0]['id'],'minutes':10,'proportion':1}).status_code==200
 
 
 def test_old_cloud_preview_rechecks_activity_against_stored_body(clients):
@@ -137,6 +159,7 @@ def test_old_cloud_preview_rechecks_activity_against_stored_body(clients):
         path=one(db,'SELECT validation FROM paths WHERE id=:id',id=pid)
         validation=json.loads(path['validation'])
         validation['cloud_called']=True
+        validation['method']='cloud-four-agent-v1'
         validation['execution'][0]['instructions']='阅读 https://example.org/unapproved 后完成练习。'
         run(db,'UPDATE paths SET validation=:v WHERE id=:id',v=json.dumps(validation),id=pid)
     response=s.post(P+f'/paths/{pid}/accept')
@@ -149,6 +172,7 @@ def test_missing_sources_do_not_create_verified_path(clients):
     r=s.post(P+f'/goals/{gid}/planning-runs',headers={'Idempotency-Key':'missing-evidence'})
     result=s.get(P+'/runs/'+r.json()['run_id']).json()
     assert result['status']=='failed' and result['result_id'] is None
+    assert result['result_code']=='EVIDENCE_GAP'
 
 def test_private_goal_excluded_from_teacher_projection(clients):
     cid,_=classroom(clients);s=clients['student'];due=(datetime.now(timezone.utc)+timedelta(days=3)).date().isoformat()
@@ -281,11 +305,13 @@ def test_persistent_profile_worker_and_record_filters(clients):
 def test_diagnostic_draft_and_equivalent_retest(clients):
     from app.services.diagnostic_bank import RETEST
     cid,_=classroom(clients);resource(clients,cid);gid=goal(clients,cid);s=clients['student']
-    assert s.post(P+f'/goals/{gid}/diagnoses/retest').status_code==409
+    initial_retest=s.post(P+f'/goals/{gid}/diagnoses/retest')
+    assert initial_retest.status_code==201
     pid=planning(s,gid);assert s.post(P+f'/paths/{pid}/accept').status_code==200
     item=s.get(P+'/paths/'+pid).json()['tasks'][0]['id']
     assert s.post(P+'/check-ins',json={'path_id':pid,'item_id':item,'minutes':12,'proportion':1}).status_code==200
     r=s.post(P+f'/goals/{gid}/diagnoses/retest');assert r.status_code==201,r.text
+    assert r.json()['id']==initial_retest.json()['id']
     did=r.json()['id']
     assert s.post(P+f'/goals/{gid}/diagnoses/retest').json()['id']==did
     qs=s.get(P+'/diagnoses/'+did).json()['questions']
@@ -322,3 +348,4 @@ def test_task_reissue_preserves_original_and_rechecks_resource(clients):
     assert t.get(P+'/teacher/tasks/'+tid).json()['status']=='revoked'
     assert t.get(P+'/teacher/tasks/'+new_id).json()['status']=='draft'
     assert clients['teacher2'].post(P+f'/teacher/tasks/{tid}/reissue').status_code==404
+

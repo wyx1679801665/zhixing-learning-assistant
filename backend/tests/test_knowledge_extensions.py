@@ -80,3 +80,4 @@ def test_corrupt_office_does_not_extract():
     from zipfile import BadZipFile
     with pytest.raises(BadZipFile):
         office_text(b'not an Office file', '.docx')
+

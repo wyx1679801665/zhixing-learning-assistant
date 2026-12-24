@@ -10,11 +10,11 @@ def test_private_draft_source_change_matches_acceptance_policy(clients):
     with transaction() as db:
         version=one(db,'SELECT current_version FROM resources WHERE id=:i',i=rid)['current_version']
         source={'resource_id':rid,'version_id':version}
-        actor={'id':'student'}
+        actor={'id':'student','role':'student'}
         assert not source_changed(db,actor,source)
         run(db,"UPDATE resources SET owner_id='student',class_id=NULL,scope='private',status='draft' WHERE id=:i",i=rid)
         assert not source_changed(db,actor,source)
-        assert source_changed(db,{'id':'student2'},source)
+        assert source_changed(db,{'id':'student2','role':'student'},source)
         assert source_changed(db,actor,{**source,'version_id':'old-version'})
         run(db,"UPDATE resources SET scope='class',class_id=:c,status='draft' WHERE id=:i",c=cid,i=rid)
         assert source_changed(db,actor,source)

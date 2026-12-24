@@ -1,5 +1,8 @@
 import {useState} from 'react';
+import {PrerequisiteNotice} from './PrerequisiteNotice';
 import {api} from './api';
+import {ActivityTimer} from './ActivityTimer';
+import {activityMinutes,clearActivity} from './activityClock';
 // Shift the decimal point without rounding a saved fractional check-in to a whole percent.
 function shiftDecimal(value:number, places:number){
  const [digits, exponent='0']=String(value).split('e');
@@ -10,11 +13,12 @@ function completedTimeComparison(planned:number, actual:number){
  if(difference===0)return '与计划一致';
  return '比计划'+(difference>0?'多':'少')+Math.abs(difference)+'分钟';
 }
-export function PlanningDetails({path,onChanged,onPractice}:{path:any;onChanged:()=>void;onPractice:(value:any)=>void}){
+export function PlanningDetails({path,onChanged}:{path:any;onChanged:()=>void}){
  const [message,setMessage]=useState('');
  const [busy,setBusy]=useState(false);
  const validation=path.validation;
- return <section><h3>规划依据与规则</h3><p>{validation.cloud_called?'云端四智能体生成':'本地规则规划'}</p>{validation.cloud_outputs?.diagnosis?.summary&&<p>{validation.cloud_outputs.diagnosis.summary}</p>}{validation.cloud_outputs?.replan?.reason&&<p>{validation.cloud_outputs.replan.reason}</p>}
+ return <section><h3>规划依据与规则</h3><p>{validation.method==='time-planning-v1'?(validation.cloud_called?'模型建议学习时长 · 系统生成并校验任务与排期':(validation.planning_mode==='cloud'?'模型建议未采用 · 已按默认规则排期':'默认生成 · 根据学习量、掌握度和时间预算排期')):(validation.cloud_called?'云端四智能体生成':'本地规则规划')}</p>{validation.model_fallback_reason&&<p role="status">{validation.model_fallback_reason}</p>}{validation.cloud_outputs?.diagnosis?.summary&&<p>{validation.cloud_outputs.diagnosis.summary}</p>}{validation.cloud_outputs?.replan?.reason&&<p>{validation.cloud_outputs.replan.reason}</p>}
+  {validation.method==='time-planning-v1'&&validation.cloud_called&&<details><summary>查看模型对各知识点的时长建议</summary><p>100% 表示模型未调整该知识点的参考时长。最终排期还会结合掌握度、已完成进度和预算，由系统计算并校验。</p><table><thead><tr><th>知识点</th><th>参考时长</th><th>模型建议</th><th>本版时长</th></tr></thead><tbody>{[...(path.tasks||[]),...(path.remediations||[])].map((item:any)=><tr key={item.id}><td>{item.name}</td><td>{item.base_minutes} 分钟</td><td>{item.model_time_percent??100}%</td><td>{item.minutes} 分钟</td></tr>)}</tbody></table></details>}
   {Boolean(path.remediations?.length)&&<p className="notice">除主任务外，本版另有{path.remediations.length}项独立补强，共{path.remediations.reduce((n:number,t:any)=>n+t.minutes,0)}分钟。<a href="#!" onClick={e=>{e.preventDefault();document.getElementById('practice-followup-'+path.id)?.scrollIntoView()}}>查看补强练习与测验</a></p>}
   {Boolean(validation.cloud_outputs?.replan?.recommendations?.length)&&<section><h4>云端建议的下一步</h4><ul>{validation.cloud_outputs.replan.recommendations.map((tip:string,i:number)=><li key={i}>{tip}</li>)}</ul></section>}
   <p>图谱版本 {validation.graph_version||'历史版本'} · 范围 {({initial:'首次',local:'局部',global:'全局'} as any)[validation.mode]||'历史规划'}</p>
@@ -81,8 +85,8 @@ export function PlanningDetails({path,onChanged,onPractice}:{path:any;onChanged:
   {path.remediations?.map((item:any)=><section className="card" key={item.id}><h3>独立补强 · {item.name}</h3>
    {item.instructions&&<p style={{whiteSpace:'pre-line'}}>{item.instructions}</p>}
    {item.citations?.map((c:any)=><details key={c.version_id}><summary>查看本项引用的教材片段</summary><p style={{whiteSpace:'pre-line'}}>{c.excerpt||'请在路径来源中查看该版本。'}</p></details>)}
-   {path.status==='pending_acceptance'&&!path.requires_refresh&&validation.previous&&item.source_item_id&&!item.locked&&<><p>可以先在原活动路径复测，系统按题库现状领取一道未见题或继续未完成的测验。若缺题，可先做上面的教材练习。提交后请重新生成预览。</p><button disabled={busy} onClick={async()=>{setBusy(true);setMessage('');try{await api('/paths/'+validation.previous+'/items/'+item.source_item_id+'/retests','POST');onPractice({path_id:validation.previous,item_id:item.source_item_id})}catch(e){setMessage((e as Error).message)}finally{setBusy(false)}}}>领取原任务复测题</button></>}
    <p>来源任务 {item.source_item_id} · {item.minutes}分钟 · {item.locked?'先修未达标':'可学习'}</p>
+   <PrerequisiteNotice status={item.prerequisite_status}/>
    {item.checkin&&<p>已记录 {item.checkin.minutes} 分钟 · 本版已完成 {shiftDecimal(item.checkin.proportion,2)}%</p>}
    {path.status==='active'&&!item.locked&&<>
     {(!item.checkin||item.checkin.proportion<1)&&<form className="actions" key={item.id+'-'+(item.checkin?.proportion??0)} onSubmit={async e=>{
@@ -90,17 +94,18 @@ export function PlanningDetails({path,onChanged,onPractice}:{path:any;onChanged:
      const form=new FormData(e.currentTarget);
      setBusy(true);
      try{
-      await api('/check-ins','POST',{path_id:path.id,item_id:item.id,minutes:Number(form.get('minutes')),proportion:shiftDecimal(Number(form.get('percent')),-2),difficulty:'补强学习',note:''});
+      const timerId='checkin:'+path.id+':'+item.id;
+      await api('/check-ins','POST',{path_id:path.id,item_id:item.id,minutes:activityMinutes(timerId,item.checkin?.minutes||0),proportion:shiftDecimal(Number(form.get('percent')),-2),difficulty:'补强学习',note:''});
+      clearActivity(timerId);
       setMessage('补强进度已保存；掌握度需经测验验证。');
       onChanged();
      }catch(e){setMessage((e as Error).message)}finally{setBusy(false)}
     }}>
-     <label>补强累计实际分钟<input name="minutes" type="number" min={Math.max(1,item.checkin?.minutes??0)} max={1440} placeholder="实际学习分钟" defaultValue={item.checkin?.minutes??''} required/></label>
+     <ActivityTimer id={'checkin:'+path.id+':'+item.id} label="补强累计用时" baseMinutes={item.checkin?.minutes||0}/>
      <label>本版补强完成百分比<input name="percent" type="number" step="any" min={shiftDecimal(item.checkin?.proportion??0,2)} max={100} placeholder="例如 50" defaultValue={item.checkin?shiftDecimal(item.checkin.proportion,2):''} required/></label>
      <button disabled={busy}>保存补强进度</button>
     </form>}
-    <button disabled={busy} onClick={async()=>{setBusy(true);try{onPractice({path_id:path.id,item_id:item.id})}catch(e){setMessage((e as Error).message)}finally{setBusy(false)}}}>补强知识测验</button></>}
+   </>}
   </section>)}
  </section>
 }
-

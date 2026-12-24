@@ -71,3 +71,6 @@ playwright-report/
 /regression-data/
 /merge-backup*/
 /merge-staging/
+
+.zhixing-key
+/output/

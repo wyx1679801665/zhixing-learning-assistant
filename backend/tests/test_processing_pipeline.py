@@ -114,3 +114,4 @@ def test_real_vector_index_is_authorized(clients):
     assert result['vector_available'] is True,result
     assert result['results'][0]['resource_id']==rid
     assert not clients['student2'].post(P+'/retrieval/search',json={'query':'函数的返回值'}).json()['results']
+

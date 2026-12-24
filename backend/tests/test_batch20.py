@@ -78,3 +78,4 @@ def test_subfunction(sf,clients):
         assert admin.post(P+'/admin/users/admin/disable').status_code==403
         assert admin.post(P+'/admin/users',json={'username':'badadmin','name':'不允许','role':'admin','password':'TemporaryPassword!12'}).status_code==422
     c.close()
+

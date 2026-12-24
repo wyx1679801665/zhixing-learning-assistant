@@ -16,3 +16,4 @@ def test_self_registration(role):
         assert user['role']==role and not user['must_change']
         assert c.get('/api/v1/admin/users').status_code==403
         if role=='student':assert c.get('/api/v1/learners/me/budget').status_code==200
+

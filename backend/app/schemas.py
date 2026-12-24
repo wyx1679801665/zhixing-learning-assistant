@@ -29,14 +29,22 @@ class StudyInput(BaseModel):
     minutes: int = Field(gt=0,le=1440)
     completed: bool = True
 
+class RubricDimension(BaseModel):
+    name: str = Field(min_length=1,max_length=80)
+    maximum: int = Field(ge=1,le=100,strict=True)
+    skills: list[str] = Field(default_factory=list,max_length=5)
+
 class Question(BaseModel):
     id: str
     skill: str = Field(min_length=1,max_length=100)
-    prompt: str = Field(min_length=1,max_length=2000)
+    prompt: str = Field(min_length=1,max_length=4000)
     options: list[str] = Field(default_factory=list,max_length=12)
-    answer: str = Field(default='',max_length=2000)
-    explanation: str = Field(default='',max_length=2000)
+    answer: str = Field(default='',max_length=4000)
+    explanation: str = Field(default='',max_length=4000)
+    additional_skills: list[str] = Field(default_factory=list,max_length=4)
+    rubric_dimensions: list[RubricDimension] = Field(default_factory=list,max_length=7)
     kind: Literal['single','boolean','fill','multi','subjective'] = 'single'
+    bank_version_id: str = Field(default='',max_length=80)
 
 class CodeCase(BaseModel):
     stdin: str = Field(default='',max_length=2000)

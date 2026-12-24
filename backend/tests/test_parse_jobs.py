@@ -63,3 +63,4 @@ def test_upload_rejects_disguised_media_but_keeps_other_files(clients):
     failed,ok=r.json()
     assert failed['error'] and 'id' not in failed
     assert ok['parse_status']=='ready' and ok['id']
+

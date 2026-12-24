@@ -43,3 +43,4 @@ def test_expired_and_unauthorized(clients,monkeypatch):
     c=clients['student'];c.post('/api/v1/auth/phone/send',json={'phone':'13800138000'})
     with transaction() as db:run(db,"UPDATE sms_codes SET expires_at='2000-01-01T00:00:00+00:00'")
     assert c.post('/api/v1/auth/phone/bind',json={'phone':'13800138000','code':codes[0]}).status_code==422
+

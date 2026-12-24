@@ -41,3 +41,4 @@ def test_archive_cancels_pending_load_and_keeps_history(clients):
     assert t.post(P+f'/classes/{cid}/invites',json={'max_uses':2}).status_code==409
     assert clients['student2'].post(P+'/class-invites/'+inv['code']+'/join').status_code==410
     assert t.post(P+f'/teacher/tasks/{tid}/supplement',json={'student_ids':['student'],'expected_version':2}).status_code==409
+

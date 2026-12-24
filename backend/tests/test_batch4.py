@@ -41,8 +41,8 @@ def test_batch4(sf,clients,monkeypatch):
             proposal=student.post(P+'/goals/interpret',json={'text':title}).json()
             assert proposal['target_skill_ids']==[target]
             assert {n['id'] for n in proposal['scope'] if n['role']=='prerequisite'}==prereqs
-            goal=new_goal(student,title=title,target_skill_ids=[target])
-            questions=student.post(P+f'/goals/{goal}/diagnoses').json()['questions']
+            created_id=new_goal(student,title=title,target_skill_ids=[target])
+            questions=student.post(P+f'/goals/{created_id}/diagnoses').json()['questions']
             assert {q['skill'] for q in questions}==prereqs|{target}
         assert parsed['weekly_minutes']==180 and parsed['due_date']=='2027-01-01'
         assert parsed['preference']=='video' and parsed['confirmed'] is False
@@ -213,3 +213,4 @@ def test_goal_archive_preserves_completed_reservations_and_blocks_new_work(clien
         assert one(db,'SELECT status FROM reservations WHERE id=:id',id=reservation['id'])['status']=='completed'
     assert student.get(P+'/paths/'+pid).status_code==200
     assert student.post(P+'/check-ins',json={'path_id':pid,'item_id':path['tasks'][0]['id'],'minutes':5,'proportion':1}).status_code==409
+

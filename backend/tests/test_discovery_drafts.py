@@ -318,3 +318,4 @@ def test_practice_repair_only_credits_original_gap_with_reviewed_evidence(monkey
     monkeypatch.setattr(discovery,'review_goal',lambda *args: [dict(requirement='比较长度',refs=['goal-practice'])])
     discovery.supplement_missing_activity('验证旋转',draft)
     assert draft['nodes'][-1]['minutes']==10 and missing['refs']==['goal-practice']
+

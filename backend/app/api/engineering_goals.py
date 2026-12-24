@@ -14,7 +14,7 @@ def engineering_catalog(user=Depends(current_user)):
 def drafts(user=Depends(current_user)):
     role(user,'student')
     with transaction() as db:
-        records=rows(db,'SELECT id,description,mode,analysis,created_at FROM project_goal_proposals WHERE student_id=:u AND confirmed_goal_id IS NULL ORDER BY created_at DESC LIMIT 100',u=user['id'])
+        records=rows(db,'SELECT id,description,mode,analysis,created_at FROM project_goal_proposals WHERE student_id=:u AND confirmed_goal_id IS NULL ORDER BY created_at DESC, id DESC',u=user['id'])
     for r in records:
         a=json.loads(r.pop('analysis'));r['settings']=a.get('draft_settings',{});r['analysed']=r['mode']!='draft'
         if r['analysed']:r['proposal']=a
@@ -37,6 +37,8 @@ def save_draft(body:dict,user=Depends(current_user)):
         existing=one(db,'SELECT * FROM project_goal_proposals WHERE id=:i AND student_id=:u',i=body.get('draft_id',''),u=user['id']) if body.get('draft_id') else None
         if body.get('draft_id') and not existing:fail(404,'草稿不存在')
         if existing and existing['confirmed_goal_id']:fail(409,'该草稿已确认为目标，请新建草稿')
+        if existing and one(db,'SELECT id FROM goal_supplement_units WHERE proposal_id=:p',p=existing['id']) and description.strip()!=existing['description']:
+            fail(409,'已有工程补充审核记录；可修改截止日期和每周分钟，调整目标描述请新建草稿')
         prior=json.loads(existing['analysis']) if existing else {}
         unchanged=bool(existing and existing['description']==description.strip())
         if existing and mode is not None and existing['mode']!='draft' and mode!=existing['mode']:unchanged=False
@@ -52,6 +54,19 @@ def save_draft(body:dict,user=Depends(current_user)):
         else:insert(db,'project_goal_proposals',id=ident,student_id=user['id'],description=description.strip(),mode='draft',model_config_id=None,analysis=dump(analysis),created_at=now())
         audit(db,user['id'],'engineering_goal_draft_saved',ident)
     return {'id':ident,'message':'工程草稿已保存，可刷新后恢复；尚未确认能力范围，不会生成诊断或活动路径。'}
+
+@router.delete('/engineering-goals/drafts/{id}')
+def delete_draft(id:str,user=Depends(current_user)):
+    role(user,'student')
+    with transaction() as db:
+        draft=one(db,'SELECT confirmed_goal_id FROM project_goal_proposals WHERE id=:i AND student_id=:u',i=id,u=user['id'])
+        if not draft:fail(404,'草稿不存在')
+        if draft['confirmed_goal_id']:fail(409,'该草稿已确认为目标')
+        if one(db,'SELECT id FROM goal_supplement_units WHERE proposal_id=:p',p=id):
+            fail(409,'已有工程补充审核记录，不能删除提案')
+        run(db,'DELETE FROM project_goal_proposals WHERE id=:i',i=id)
+        audit(db,user['id'],'engineering_goal_draft_deleted',id)
+    return {'id':id}
 
 @router.post('/engineering-goals/{id}/materials',status_code=201)
 def private_material(id:str,body:dict,user=Depends(current_user)):
@@ -96,7 +111,7 @@ def interpret(body:dict,user=Depends(current_user)):
     with transaction() as db:
         if existing:
             current=one(db,'SELECT * FROM project_goal_proposals WHERE id=:i',i=existing['id'])
-            if current['confirmed_goal_id'] or json.loads(current['analysis']).get('draft_version',0)!=expected_version:fail(409,'解析期间草稿已修改，请重试')
+            if not current or current['confirmed_goal_id'] or json.loads(current['analysis']).get('draft_version',0)!=expected_version:fail(409,'解析期间草稿已修改，请重试')
             analysis.update(draft_settings=json.loads(current['analysis']).get('draft_settings',{}),draft_version=expected_version+1)
             ident=existing['id'];run(db,'UPDATE project_goal_proposals SET description=:d,mode=:m,analysis=:a,model_config_id=:c WHERE id=:i',d=text.strip(),m=analysis['mode'],a=dump(analysis),c=config_id,i=ident)
         else:
@@ -145,7 +160,7 @@ def readiness(id:str,user=Depends(current_user)):
     with transaction() as db:
         g=goal_access(db,user,id);ctx=service.context(db,id)
         if not ctx:fail(404,'不是工程目标')
-        graph,_=service.graph_for(db,id);mappings={n['native_skill_id']:n for n in graph}
+        graph,_=service.graph_for(db,id)
         current=one(db,'SELECT id FROM curriculum_relation_versions WHERE active=1')
         scope_stale=ctx['relation_version']!=(current['id'] if current else None)
         from app.services.learning import mastery
@@ -154,28 +169,32 @@ def readiness(id:str,user=Depends(current_user)):
         for phase in all_counts:
             for q in service.bank(db,ctx['graph_version'],phase):all_counts[phase][q['skill']]=all_counts[phase].get(q['skill'],0)+1
         result=[]
-        for sid,node in mappings.items():
+        for node in graph:
+            native=node.get('native_skill_id')
+            sid=native or node['id']
             counts={p:all_counts[p].get(node['id'],0) for p in all_counts}
             links=rows(db,"""SELECT m.*,r.title FROM learning_material_links m JOIN resources r ON r.id=m.resource_id JOIN resource_versions v ON v.id=m.resource_version_id
-                WHERE m.skill_id=:s AND ((r.scope='school' AND r.status='published') OR (r.scope='private' AND r.owner_id=:u)) AND r.current_version=v.id AND v.parse_status='ready' AND v.index_status='indexed'""",s=sid,u=user['id'])
+                WHERE m.skill_id=:s AND ((r.scope='school' AND r.status='published') OR (r.scope='private' AND r.owner_id=:u)) AND r.current_version=v.id AND v.parse_status='ready' AND v.index_status='indexed'""",s=native,u=user['id']) if native else []
             gaps=[p+'题缺失' for p,n in counts.items() if not n]
             if not links:gaps.append('缺少关联的授权正文')
+            if not native:gaps.append('尚未关联课程知识点，需确认归属或补充课程')
             value=evidence.get(node['id'],{'probability':.2,'evidence_count':0})
             status='unknown' if not value['evidence_count'] else 'mastered' if value['probability']>=.75 else 'weak' if value['probability']<.45 else 'developing'
-            result.append({'id':sid,'graph_skill_id':node['id'],'name':node['name'],'course_id':node['course_id'],'question_counts':counts,'materials':links,'gaps':gaps,'evidence_status':status,'evidence_count':value['evidence_count']})
+            result.append({'id':sid,'graph_skill_id':node['id'],'name':node['name'],'course_id':node.get('course_id'),'mapped_to_catalog':bool(native),'question_counts':counts,'materials':links,'gaps':gaps,'evidence_status':status,'evidence_count':value['evidence_count']})
         from app.services.curriculum_search import search_courses
         courses=[]
-        for cid in dict.fromkeys(n['course_id'] for n in graph):
+        for cid in dict.fromkeys(n.get('course_id') for n in graph if n.get('course_id')):
             c=one(db,'SELECT id,name FROM curriculum_catalog_courses WHERE id=:i',i=cid)
+            if not c:continue
             matches=search_courses(db,c['name']);c['links']=next((x['links'] for x in matches if x['course_id']==cid),[])
             relevant=[s for s in result if s['course_id']==cid]
             c['recommendation_reason']='本阶段涉及'+str(len(relevant))+'个知识点：需补强'+str(sum(s['evidence_status']=='weak' for s in relevant))+'个，发展中'+str(sum(s['evidence_status']=='developing' for s in relevant))+'个，尚无证据'+str(sum(s['evidence_status']=='unknown' for s in relevant))+'个。只推荐相关章节，不要求整门课全部重学。'
             courses.append(c)
-        recent=rows(db,"SELECT id,status,error,result_id,kind FROM agent_runs WHERE goal_id=:g ORDER BY created_at DESC LIMIT 5",g=id)
         return {'goal_id':id,'skills':result,'courses':courses,'analysis':json.loads(ctx['analysis']),
-            'auto_enabled':bool(ctx['auto_enabled']),'auto_mode':ctx['auto_mode'],'auto_error':ctx['auto_error'],'recent_runs':recent,
-            'scope_stale':scope_stale,'ready':not scope_stale and all(not s['gaps'] for s in result),'note':'课程推荐不等于已导入正文；仅确认的基础范围参与本次路径。'}
+            'scope_stale':scope_stale,'ready':bool(result) and not scope_stale and all(not s['gaps'] for s in result),'note':'课程推荐不等于已导入正文。'}
 
+
+# Routes retained from the published main branch.
 @router.patch('/engineering-goals/{id}/automation')
 def automation(id:str,body:dict,user=Depends(current_user)):
     with transaction() as db:
@@ -185,3 +204,4 @@ def automation(id:str,body:dict,user=Depends(current_user)):
         run(db,'UPDATE project_goal_contexts SET auto_enabled=:e,auto_mode=:m,auto_last_key=NULL,auto_error=NULL WHERE goal_id=:g',e=int(body['enabled']),m=body.get('mode','local'),g=id)
         audit(db,user['id'],'engineering_auto_replan_changed',id,dump(body))
     return {'ok':True,'message':'系统仅生成重规划候选，不自动接受；后台服务运行时检查变化。'}
+

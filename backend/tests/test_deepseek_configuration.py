@@ -55,3 +55,4 @@ def test_deepseek_blank_json_repair_and_parameters(monkeypatch):
     assert request['json']['response_format']=={'type':'json_object'}
     assert 'max_completion_tokens' not in request['json']
     assert 'reasoning_content' not in result
+

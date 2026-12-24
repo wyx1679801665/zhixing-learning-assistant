@@ -4,14 +4,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument('--check', action='store_true')
-parser.add_argument('--port', type=int, default=8001)
-parser.add_argument('--model-dir', type=Path, default=ROOT / 'backend/data/models')
+parser.add_argument('--port', type=int, default=8000)
+parser.add_argument('--open-browser', action='store_true')
 args = parser.parse_args()
 os.chdir(ROOT)
 sys.path.insert(0, str(ROOT / 'backend'))
 os.environ['PYTHONPATH'] = str(ROOT / 'backend')
-os.environ['ZHIXING_DATA'] = str(ROOT / 'runtime-data')
-os.environ['ZHIXING_MODEL_DIR'] = str(args.model_dir.resolve())
+os.environ.setdefault('ZHIXING_DATA', str(ROOT / 'backend' / 'data'))
+os.environ.setdefault('ZHIXING_MODEL_DIR', str(ROOT / 'backend/data/models'))
 from app.runtime_version import runtime_info
 from app.core.db import DATA
 from app.cli import migrate
@@ -23,6 +23,10 @@ if not args.check:
     with socket.socket() as probe:
         try: probe.bind(('127.0.0.1', args.port))
         except OSError: raise SystemExit(f'Port {args.port} is occupied. Stop old service or choose --port.')
+from migration_backup import before_migration
+upgrade_backup = before_migration(DATA, scripts.get_current_head())
+if upgrade_backup:
+    print('Pre-migration backup:', upgrade_backup, flush=True)
 migrate()
 from app.main import app
 import importlib
@@ -39,4 +43,14 @@ if args.check:
         print(response.text)
 else:
     import uvicorn
-    uvicorn.run(app, host='127.0.0.1', port=args.port)
+    class LocalServer(uvicorn.Server):
+        async def startup(self, sockets=None):
+            await super().startup(sockets=sockets)
+            if self.started and args.open_browser:
+                import webbrowser
+                try:
+                    webbrowser.open(f'http://127.0.0.1:{args.port}/')
+                except Exception:
+                    print(f'Open http://127.0.0.1:{args.port}/ in your browser.')
+
+    LocalServer(uvicorn.Config(app, host='127.0.0.1', port=args.port)).run()

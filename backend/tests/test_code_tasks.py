@@ -45,3 +45,4 @@ def test_docker_command_has_isolation_limits(monkeypatch):
     assert command[command.index('--memory')+1]=='128m'
     assert command[command.index('--user')+1]=='65534:65534'
     assert '--pull=never' in command and '--pids-limit' in command and '-v' not in command
+

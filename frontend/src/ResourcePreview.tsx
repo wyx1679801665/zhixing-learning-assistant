@@ -1,6 +1,8 @@
-import {useRef, useState} from 'react';
+import {useEffect,useRef, useState} from 'react';
+import {setReadingResourceVisible} from './readingClock';
 
 export function ResourcePreview({resource}: {resource: any}) {
+  useEffect(()=>{setReadingResourceVisible(resource.id,true);return()=>setReadingResourceVisible(resource.id,false)},[resource.id]);
   const media = useRef<HTMLMediaElement | null>(null);
   const [message, setMessage] = useState('');
   const source = `/api/v1/resources/${resource.id}/download?inline=true`;

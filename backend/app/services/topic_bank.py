@@ -43,9 +43,4 @@ def validate_banks(nodes):
 
 def keywords(nodes):
     defaults={'functions':['函数','function','def '],'recursion':['递归','recursion'],'stack':['调用栈','栈','stack']}
-    catalog_terms={
-        'catalog:p0-python-functions':['函数','参数','返回值','def '],
-        'catalog:p0-python-recursion':['递归','基本情况','规模缩小'],
-        'catalog:p0-python-stack':['调用栈','嵌套调用','返回顺序'],
-    }
-    return {node['id']:catalog_terms.get(node['id'],defaults.get(node['id'],[node.get('name',node['id']),node['id']]))+node.get('aliases',[]) for node in nodes}
+    return {node['id']:defaults.get(node['id'],[node.get('name',node['id']),node['id']])+node.get('aliases',[]) for node in nodes}

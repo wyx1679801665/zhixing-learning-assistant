@@ -94,3 +94,4 @@ def test_sf_resource_13_session_update_and_isolation(clients):
     assert student.post(P+f'/resources/{another}/study-events',json={'session_id':'reading-session','minutes':4}).status_code==409
     assert clients['student2'].post(url,json={'session_id':'other-session','minutes':4}).status_code==404
     assert student.get(P+'/learners/me/profile').json()['learning_behavior']['actual_minutes']==17
+

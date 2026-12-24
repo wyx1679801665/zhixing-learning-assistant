@@ -31,13 +31,19 @@ def validate(payload):
         for ch in c['chapters']:
             if ch['id'] in chapters or ch['position'] in positions:raise ValueError('Duplicate chapters or positions')
             chapters[ch['id']]=c['id'];positions.add(ch['position'])
+            if len(set(ch['skill_ids']))!=len(ch['skill_ids']):raise ValueError('Duplicate knowledge point in one chapter')
             for s in ch['skill_ids']:
-                if s in skills:raise ValueError('A knowledge point belongs to more than one chapter')
-                skills[s]=c['id']
+                skills.setdefault(s,set()).add(c['id'])
     for key,nodes in [('course_edges',course_ids),('skill_edges',skills),('chapter_edges',chapters)]:
-        topological_order(nodes,payload[key])
+        endpoints=set(nodes);pairs=set()
+        for edge in payload[key]:
+            pair=(edge['before_id'],edge['after_id'])
+            if pair[0] not in endpoints or pair[1] not in endpoints or pair[0]==pair[1] or pair in pairs:raise ValueError('Invalid or duplicate prerequisite edge')
+            pairs.add(pair)
+        topological_order(nodes,[edge for edge in payload[key] if edge['kind']=='required'])
         if any(e['kind'] not in ('required','recommended') or not e['reason'].strip() for e in payload[key]):raise ValueError('Missing prerequisite rationale')
-        if key!='course_edges' and any(nodes[e['before_id']]!=nodes[e['after_id']] for e in payload[key]):raise ValueError('Local dependency crosses course boundary')
+        if key=='skill_edges' and any(not (skills[e['before_id']]&skills[e['after_id']]) for e in payload[key]):raise ValueError('Local dependency crosses course boundary')
+        if key=='chapter_edges' and any(chapters[e['before_id']]!=chapters[e['after_id']] for e in payload[key]):raise ValueError('Local dependency crosses course boundary')
     if any(r['course_id'] not in course_ids for r in payload['external_requirements']):raise ValueError('Unknown external requirement course')
     return courses,skills
 
@@ -54,7 +60,7 @@ def import_structure(source=SOURCE):
         if not admin:raise ValueError('An existing administrator is required')
         for c in courses:
             if not one(db,'SELECT id FROM curriculum_catalog_courses WHERE id=:i',i=c['id']):raise ValueError('Missing course '+c['id'])
-            actual={s['id'] for s in rows(db,'SELECT id FROM curriculum_catalog_skills WHERE course_id=:c',c=c['id'])}
+            actual={s['skill_id'] for s in rows(db,'SELECT skill_id FROM curriculum_course_skills WHERE course_id=:c',c=c['id'])}
             expected={s for ch in c['chapters'] for s in ch['skill_ids']}
             if actual!=expected:raise ValueError('Course knowledge scope has changed: '+c['id'])
             for ch in c['chapters']:
@@ -62,9 +68,8 @@ def import_structure(source=SOURCE):
                 if oldchapter and (oldchapter['id']!=ch['id'] or oldchapter['title']!=ch['title']):raise ValueError('Preserving existing manual chapter: '+oldchapter['id'])
                 if not oldchapter:insert(db,'learning_chapters',id=ch['id'],course_id=c['id'],title=ch['title'],position=ch['position'])
                 for s in ch['skill_ids']:
-                    oldlink=one(db,'SELECT chapter_id FROM learning_skill_chapters WHERE skill_id=:s',s=s)
-                    if oldlink and oldlink['chapter_id']!=ch['id']:raise ValueError('Preserving manual knowledge assignment: '+s)
-                    if not oldlink:insert(db,'learning_skill_chapters',skill_id=s,chapter_id=ch['id'],course_id=c['id'])
+                    run(db,'INSERT OR IGNORE INTO learning_skill_chapters(skill_id,chapter_id,course_id) VALUES(:s,:h,:c)',
+                        s=s,h=ch['id'],c=c['id'])
         insert(db,'curriculum_relation_versions',id=version,payload_hash=digest,basis=payload['basis'],created_at=now())
         for key,table in [('course_edges','curriculum_course_prerequisites'),('skill_edges','curriculum_skill_prerequisites'),('chapter_edges','curriculum_chapter_prerequisites')]:
             for e in payload[key]:insert(db,table,version_id=version,**e)
@@ -80,8 +85,9 @@ def import_structure(source=SOURCE):
 
 def structure(db,course_id):
     version=one(db,'SELECT * FROM curriculum_relation_versions WHERE active=1')
-    chapters=rows(db,'SELECT * FROM learning_chapters WHERE course_id=:c ORDER BY position',c=course_id)
+    chapters=rows(db,'SELECT * FROM learning_chapters h WHERE course_id=:c AND EXISTS (SELECT 1 FROM learning_skill_chapters m WHERE m.chapter_id=h.id) ORDER BY position',c=course_id)
     for ch in chapters:ch['skills']=rows(db,'''SELECT s.id,s.name FROM learning_skill_chapters m JOIN curriculum_catalog_skills s ON s.id=m.skill_id WHERE m.chapter_id=:i ORDER BY s.id''',i=ch['id'])
+    for position,ch in enumerate(chapters,1):ch['position']=position
     result={'version':version,'chapters':chapters,'course_prerequisites':[],'skill_prerequisites':[],'chapter_prerequisites':[],'external_requirements':[]}
     if not version:return result
     v=version['id']
@@ -89,10 +95,12 @@ def structure(db,course_id):
         JOIN curriculum_catalog_courses c ON c.id=p.before_id WHERE p.version_id=:v AND p.after_id=:c ORDER BY p.kind,p.before_id''',v=v,c=course_id)
     result['skill_prerequisites']=rows(db,'''SELECT p.*,s.name AS before_name,t.name AS after_name FROM curriculum_skill_prerequisites p
         JOIN curriculum_catalog_skills s ON s.id=p.before_id JOIN curriculum_catalog_skills t ON t.id=p.after_id
-        WHERE p.version_id=:v AND t.course_id=:c ORDER BY p.after_id,p.before_id''',v=v,c=course_id)
+        WHERE p.version_id=:v AND EXISTS (SELECT 1 FROM curriculum_course_skills cs WHERE cs.course_id=:c AND cs.skill_id=t.id) ORDER BY p.after_id,p.before_id''',v=v,c=course_id)
     result['chapter_prerequisites']=rows(db,'''SELECT p.*,b.title AS before_name,a.title AS after_name FROM curriculum_chapter_prerequisites p
         JOIN learning_chapters b ON b.id=p.before_id JOIN learning_chapters a ON a.id=p.after_id
         WHERE p.version_id=:v AND a.course_id=:c ORDER BY p.after_id,p.before_id''',v=v,c=course_id)
+    visible_chapters={ch['id'] for ch in chapters}
+    result['chapter_prerequisites']=[p for p in result['chapter_prerequisites'] if {p['before_id'],p['after_id']}<=visible_chapters]
     result['external_requirements']=rows(db,'SELECT * FROM curriculum_external_requirements WHERE version_id=:v AND course_id=:c ORDER BY name',v=v,c=course_id)
     return result
 

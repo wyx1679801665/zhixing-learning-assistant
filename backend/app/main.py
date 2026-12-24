@@ -8,13 +8,13 @@ from fastapi.responses import JSONResponse,FileResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from app.core.db import transaction,run,uid
-from app.api import discovery,engineering_goals,learning_catalog,curriculum_catalog,phone,auth,classes,resources,tasks,goals,profiles,models,management,evidence,question_bank,project_work
+from app.api import discovery,project_work,projects,tutor,engineering_goals,learning_catalog,curriculum_catalog,phone,auth,classes,resources,tasks,goals,profiles,models,management,evidence,question_bank
 
 @asynccontextmanager
 async def lifespan(app):
     with transaction() as db:
-        run(db,"UPDATE discovery_drafts SET status='interrupted' WHERE status='running'")
-        run(db,"UPDATE agent_runs SET status='interrupted',error='服务重启导致中断，可重试' WHERE status IN ('queued','running')")
+        run(db,"UPDATE agent_runs SET status='interrupted',error='旧规划运行已中断' WHERE status IN ('queued','running')")
+        run(db,"UPDATE diagnostic_preparations SET status='interrupted',message='服务重启中断了准备，可重新开始' WHERE status='running'")
     stop=asyncio.Event()
     async def consume(drain):
         while not stop.is_set():
@@ -29,13 +29,28 @@ async def lifespan(app):
     from app.services.parse_worker import drain_once as parse_once
     from app.services.vector_index import drain_once as vector_once
     from app.services.engineering_goals import auto_replan_once
-    workers=[asyncio.create_task(consume(profile_once)),asyncio.create_task(consume(parse_once)),asyncio.create_task(consume(vector_once)),asyncio.create_task(consume(auto_replan_once))]
+    from app.services.diagnostic_preparation import drain_once as diagnostic_once
+    workers=[asyncio.create_task(consume(diagnostic_once)),asyncio.create_task(consume(auto_replan_once)),asyncio.create_task(consume(profile_once)),asyncio.create_task(consume(parse_once)),asyncio.create_task(consume(vector_once))]
     try: yield
     finally:
         stop.set()
         await asyncio.gather(*workers)
 
 app=FastAPI(title='知行智能学习平台',version='0.1.0',lifespan=lifespan)
+from app.api.course_offerings import router as offerings_router
+app.include_router(offerings_router,prefix='/api/v1')
+from app.api.diagnostic_preparations import router as diagnostic_preparations_router
+app.include_router(diagnostic_preparations_router,prefix='/api/v1')
+from app.api.chapter_structure import router as chapter_structure_router
+app.include_router(chapter_structure_router,prefix='/api/v1')
+from app.api.prerequisite_maintenance import router as prerequisite_maintenance_router
+app.include_router(prerequisite_maintenance_router,prefix='/api/v1')
+from app.api.desktop_setup import router as desktop_setup_router
+app.include_router(desktop_setup_router)
+from app.api.open_rubrics import router as open_rubrics_router
+app.include_router(open_rubrics_router,prefix='/api/v1')
+from app.api.question_import import router as question_import_router
+app.include_router(question_import_router,prefix='/api/v1')
 extra_hosts=[h.strip() for h in os.getenv('ZHIXING_ALLOWED_HOSTS','').split(',') if h.strip()]
 app.add_middleware(TrustedHostMiddleware,allowed_hosts=['127.0.0.1','localhost','testserver',*extra_hosts])
 
@@ -66,7 +81,7 @@ async def errors(request,exc):
     detail=exc.detail if isinstance(exc.detail,dict) else {'message':str(exc.detail),'code':'REQUEST_FAILED'}
     return JSONResponse({**detail,'request_id':getattr(request.state,'request_id','')},status_code=exc.status_code,headers=exc.headers)
 
-for router in (discovery.router,auth.router,classes.router,resources.router,tasks.router,goals.router,profiles.router,models.router,management.router,evidence.router,question_bank.router):
+for router in (discovery.router,project_work.router,projects.router,tutor.router,auth.router,classes.router,resources.router,tasks.router,goals.router,profiles.router,models.router,management.router,evidence.router,question_bank.router):
     app.include_router(router,prefix='/api/v1')
 
 @app.get('/api/v1/health')
@@ -111,12 +126,11 @@ if not dist.exists(): dist=Path(__file__).resolve().parents[2].parent/'frontend'
 if dist.exists():
     app.mount('/assets',StaticFiles(directory=dist/'assets'),name='assets')
     @app.get('/')
-    def index(): return FileResponse(dist/'index.html')
+    def index(): return FileResponse(dist/'index.html',headers={'Cache-Control':'no-cache'})
 
 app.include_router(phone.router,prefix="/api/v1")
 
 app.include_router(curriculum_catalog.router,prefix="/api/v1")
 
 app.include_router(learning_catalog.router,prefix="/api/v1")
-app.include_router(project_work.router,prefix="/api/v1")
 app.include_router(engineering_goals.router,prefix="/api/v1")

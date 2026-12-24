@@ -20,7 +20,7 @@ def validate_questions(questions):
             if q.get('kind')!='multi' and len(answers)!=1: fail(422,'单选题只能有一个正确答案')
 
 def task_dto(task,teacher=False):
-    t=dict(task);q=json.loads(t['questions']);t['questions']=q if teacher else public_questions(q)
+    t=dict(task);q=json.loads(t['questions']) if t['mode']=='quiz' else [];t['questions']=q if teacher else public_questions(q)
     t['recipients']=json.loads(t['recipients']) if teacher else []
     t['code_cases']=json.loads(t.get('code_cases','[]')) if teacher else []
     return t
@@ -30,9 +30,17 @@ def teacher_tasks(user=Depends(current_user)):
     role(user,'teacher')
     with transaction() as db:
         result=[]
-        for t in rows(db,'SELECT * FROM tasks WHERE owner_id=:u ORDER BY created_at DESC',u=user['id']):
+        for t in rows(db,"SELECT * FROM tasks WHERE owner_id=:u AND status!='deleted' ORDER BY created_at DESC",u=user['id']):
             item=task_dto(t,True)
             item['submissions']=rows(db,'SELECT a.id AS assignment_id,a.student_id,u.name,a.status,at.id AS attempt_id,at.score,at.status AS grade_status,at.answers,at.feedback,at.created_at FROM assignments a JOIN users u ON u.id=a.student_id LEFT JOIN attempts at ON at.assignment_id=a.id WHERE a.task_id=:t',t=t['id'])
+            from app.services.open_rubric_feedback import feedback_for_attempt
+            for submission in item['submissions']:
+                if submission['attempt_id']:
+                    rubric_feedback=feedback_for_attempt(db,{'id':submission['attempt_id'],'assignment_id':submission['assignment_id']})
+                    if rubric_feedback['status']!='legacy':
+                        submission['score']=None
+                        submission['feedback']='[]'
+                        submission['open_rubric_feedback']=rubric_feedback
             result.append(item)
         return result
 
@@ -46,37 +54,84 @@ def create(body:TaskInput,user=Depends(current_user)):
     if due<datetime.now(timezone.utc): fail(422,'截止时间需晚于当前时间')
     if body.mode=='code' and not body.code_cases:fail(422,'代码任务至少需要一个测试用例')
     if body.mode=='quiz' and not body.questions: fail(422,'测验至少需要一道题')
+    if body.mode!='quiz':body=body.model_copy(update={'questions':[]})
     if len({q.id for q in body.questions})!=len(body.questions): fail(422,'题目编号不能重复')
+    if any(q.kind=='subjective' for q in body.questions) and len(body.questions)!=1: fail(422,'主观复核任务仅支持一道题目')
     validate_questions([q.model_dump() for q in body.questions])
     with transaction() as db:
         class_access(db,user,body.class_id,True)
+        from app.services.question_scope import validate_task_scopes
+        validate_task_scopes(db, [q.model_dump() for q in body.questions])
         if body.resource_id:
             r=resource_access(db,user,body.resource_id)
             if r['class_id']!=body.class_id or r['status']!='published': fail(422,'只能关联本班已发布资料')
         id=uid()
         insert(db,'tasks',code_cases=dump([case.model_dump() for case in body.code_cases]),id=id,owner_id=user['id'],class_id=body.class_id,title=body.title,description=body.description,due_at=due.astimezone(timezone.utc).isoformat(),minutes=body.minutes,mode=body.mode,resource_id=body.resource_id,questions=dump([q.model_dump() for q in body.questions]),recipients=dump(body.recipients),created_at=now())
-        audit(db,user['id'],'task_created',id)
+        sources=[q.bank_version_id for q in body.questions if q.bank_version_id]
+        audit(db,user['id'],'task_created',id,detail='题库选题:'+','.join(sources) if sources else None)
     return {'id':id}
 
+def publication_preview(db,t,user):
+    from app.services.open_rubric_publication import validate_publication
+    if t['mode']=='quiz':validate_publication(db,t)
+    questions=json.loads(t['questions']) if t['mode']=='quiz' else []
+    from app.services.question_scope import validate_scope
+    for question in questions:
+        validate_scope(db,question)
+    if any(q.get('additional_skills') or q.get('rubric_dimensions') for q in questions) and not one(db,'SELECT task_id FROM task_open_rubric_bindings WHERE task_id=:i',i=t['id']):
+        fail(409,'多知识点或分维度主观题须先完成评分标准审核并启用评分版本')
+    class_access(db,user,t['class_id'],True)
+    if t['status']!='draft':fail(409,'只有草稿可以发布')
+    if datetime.fromisoformat(t['due_at'])<=datetime.now(timezone.utc):fail(422,'截止时间已过，请先修改草稿')
+    validate_questions(questions)
+    if t['mode']=='code' and not json.loads(t['code_cases']):fail(422,'代码任务缺少测试用例')
+    resource_version=None;resource_title=None
+    if t['resource_id']:
+        resource=resource_access(db,user,t['resource_id'])
+        if resource['status']!='published' or resource['class_id']!=t['class_id']:
+            fail(409,'关联资料已下架或不属于本班，不能发布任务')
+        resource_version=resource['current_version'];resource_title=resource['title']
+    members={m['user_id']:m for m in rows(db,"""SELECT m.user_id,u.name,u.username FROM memberships m
+        JOIN users u ON u.id=m.user_id WHERE m.class_id=:c AND m.status='active'""",c=t['class_id'])}
+    selected=json.loads(t['recipients']) or sorted(members)
+    if not selected or not set(selected)<=set(members):fail(422,'接收人必须是本班有效成员')
+    recipients=[members[s] for s in sorted(set(selected))]
+    conflicts=[]
+    for member in recipients:
+        try:allocate(db,member['user_id'],t['minutes'],t['due_at'])
+        except Exception as exc:
+            if not hasattr(exc,'status_code') or exc.status_code!=409:raise
+            conflicts.append(member['user_id'])
+    return {'task_version':t['version'],'class_id':t['class_id'],'due_at':t['due_at'],
+            'minutes':t['minutes'],'mode':t['mode'],'question_count':len(questions),
+            'recipients':recipients,'recipient_ids':[m['user_id'] for m in recipients],
+            'resource_id':t['resource_id'],'resource_title':resource_title,
+            'resource_version_id':resource_version,'budget_conflicts':conflicts}
+
+@router.get('/teacher/tasks/{id}/publish-preview')
+def preview_publish(id:str,user=Depends(current_user)):
+    role(user,'teacher')
+    with transaction() as db:
+        task=one(db,'SELECT * FROM tasks WHERE id=:i AND owner_id=:u',i=id,u=user['id'])
+        if not task:fail(404,'任务不存在')
+        return publication_preview(db,task,user)
+
 @router.post('/teacher/tasks/{id}/publish')
-def publish(id:str,user=Depends(current_user)):
+def publish(id:str,body:dict|None=None,user=Depends(current_user)):
     role(user,'teacher')
     with transaction() as db:
         t=one(db,'SELECT * FROM tasks WHERE id=:id AND owner_id=:u',id=id,u=user['id'])
         if not t: fail(404,'任务不存在')
-        class_access(db,user,t['class_id'],True)
         if t['status']=='published': return {'ok':True}
-        if t['status']!='draft': fail(409,'只有草稿可以发布')
-        if datetime.fromisoformat(t['due_at'])<=datetime.now(timezone.utc): fail(422,'截止时间已过，请先修改草稿')
-        validate_questions(json.loads(t['questions']))
-        if t['mode']=='code' and not json.loads(t['code_cases']):fail(422,'代码任务缺少测试用例')
-        if t['resource_id']:
-            resource=resource_access(db,user,t['resource_id'])
-            if resource['status']!='published' or resource['class_id']!=t['class_id']: fail(409,'关联资料已下架或不属于本班，不能发布任务')
-            run(db,'UPDATE tasks SET resource_version_id=:v WHERE id=:id',v=resource['current_version'],id=id)
-        members={m['user_id'] for m in rows(db,"SELECT user_id FROM memberships WHERE class_id=:c AND status='active'",c=t['class_id'])}
-        recipients=json.loads(t['recipients']) or list(members)
-        if not recipients or not set(recipients)<=members: fail(422,'接收人必须是本班有效成员')
+        snapshot=publication_preview(db,t,user)
+        if body is not None:
+            if set(body)!={'task_version','recipient_ids','resource_version_id','budget_conflicts'}:
+                fail(422,'发布确认信息不完整')
+            if body!={key:snapshot[key] for key in body}:
+                fail(409,'任务、接收人、资料版本或预算已变化，请重新预览')
+        if snapshot['resource_version_id']:
+            run(db,'UPDATE tasks SET resource_version_id=:v WHERE id=:id',v=snapshot['resource_version_id'],id=id)
+        recipients=snapshot['recipient_ids']
         conflicts=[]
         for student in set(recipients):
             aid=uid();insert(db,'assignments',id=aid,task_id=id,student_id=student)
@@ -147,6 +202,19 @@ def action(id:str,action:str,user=Depends(current_user)):
         audit(db,user['id'],'task_'+action,id)
     return {'ok':True}
 
+@router.delete('/teacher/tasks/{id}')
+def delete_draft(id:str,user=Depends(current_user)):
+    """Soft-delete a draft task: hidden everywhere, row and audit kept."""
+    role(user,'teacher')
+    with transaction() as db:
+        t=one(db,'SELECT * FROM tasks WHERE id=:id AND owner_id=:u',id=id,u=user['id'])
+        if not t: fail(404,'任务不存在')
+        class_access(db,user,t['class_id'],True)
+        if t['status']!='draft': fail(409,'仅草稿可以删除；已发布任务请撤回或关闭')
+        run(db,"UPDATE tasks SET status='deleted',version=version+1 WHERE id=:id",id=id)
+        audit(db,user['id'],'task_draft_deleted',id)
+    return {'ok':True}
+
 @router.get('/learners/me/tasks')
 def student_tasks(status:str='',class_id:str='',user=Depends(current_user)):
     role(user,'student')
@@ -161,6 +229,8 @@ def student_tasks(status:str='',class_id:str='',user=Depends(current_user)):
             attempt=one(db,'SELECT * FROM attempts WHERE assignment_id=:a',a=t['assignment_id'])
             if attempt:
                 attempt['answers']=json.loads(attempt['answers']);attempt['feedback']=json.loads(attempt['feedback'])
+                from app.services.open_rubric_feedback import sanitize_attempt
+                attempt=sanitize_attempt(db,attempt)
             d['attempt']=attempt
             if (not status or d['assignment_status']==status) and (not class_id or t['class_id']==class_id):
                 output.append(d)
@@ -178,6 +248,7 @@ def save_draft(id:str,body:Submission,user=Depends(current_user)):
             fail(409,'任务不接受暂存')
         validate_submission_answers(json.loads(task['questions']),body.answers,False)
         run(db,"UPDATE assignments SET draft=:d,status='in_progress' WHERE id=:id",d=dump(body.model_dump()),id=task['aid'])
+        audit(db,user['id'],'task_answer_draft_saved',id)
     return {'ok':True,'status':'in_progress'}
 
 def validate_submission_answers(questions,answers,complete=True):
@@ -206,9 +277,11 @@ def submit(id:str,body:Submission,user=Depends(current_user)):
         c=class_access(db,user,t['class_id'])
         if c['status']!='active': fail(409,'归档班级不接受新提交')
         previous=one(db,'SELECT * FROM attempts WHERE assignment_id=:a',a=t['aid'])
-        if previous: return previous
+        if previous:
+            from app.services.open_rubric_feedback import sanitize_attempt
+            return sanitize_attempt(db,previous)
         if t['status']!='published' or t['astatus']=='cancelled': fail(409,'任务不接受新提交')
-        questions=json.loads(t['questions'])
+        questions=json.loads(t['questions']) if t['mode']=='quiz' else []
         if t['mode']=='quiz': validate_submission_answers(questions,body.answers)
         if t['mode'] in ('text','link') and not body.text.strip(): fail(422,'提交内容不能为空')
         if t['mode']=='link':
@@ -224,6 +297,7 @@ def submit(id:str,body:Submission,user=Depends(current_user)):
         run(db,"UPDATE assignments SET status='completed',first_completed_at=:time,draft='{}' WHERE id=:id",time=now(),id=t['aid'])
         run(db,"UPDATE reservations SET status='completed' WHERE source_type='teacher' AND source_id=:id",id=t['aid'])
         save_mastery(db,user['id'],t['class_id'])
+        audit(db,user['id'],'task_answer_submitted',id)
         return one(db,'SELECT * FROM attempts WHERE id=:id',id=aid)
 
 @router.post('/teacher/submissions/{id}/review')
@@ -231,11 +305,16 @@ def review(id:str,body:Review,user=Depends(current_user)):
     role(user,'teacher')
     if not body.comment.strip(): fail(422,'评分依据不能为空')
     with transaction() as db:
-        a=one(db,'SELECT at.*,t.questions,t.owner_id FROM attempts at JOIN assignments aa ON aa.id=at.assignment_id JOIN tasks t ON t.id=aa.task_id WHERE at.id=:id',id=id)
+        a=one(db,'SELECT at.*,t.questions,t.owner_id,t.mode AS task_mode FROM attempts at JOIN assignments aa ON aa.id=at.assignment_id JOIN tasks t ON t.id=aa.task_id WHERE at.id=:id',id=id)
         if not a or a['owner_id']!=user['id']: fail(404,'提交不存在')
+        if a['task_mode']!='quiz':fail(409,'普通任务提交即完成，不进行人工评分')
+        if one(db,'SELECT task_id FROM task_open_rubric_bindings WHERE task_id=(SELECT task_id FROM assignments WHERE id=:i)',i=a['assignment_id']):
+            fail(409,'该任务已绑定分维度评分版本，不能使用旧总分复核入口')
         class_access(db,user,a['class_id'],True)
         questions=[q for q in json.loads(a['questions']) if q.get('kind')=='subjective']
         if not questions: fail(409,'该任务没有主观题')
+        if any(q.get('additional_skills') or q.get('rubric_dimensions') for q in questions):
+            fail(409,'该题须使用分维度评分，不能以总分写入知识点掌握度')
         version=one(db,'SELECT count(*) AS n FROM grades WHERE attempt_id=:id',id=id)['n']+1
         insert(db,'grades',id=uid(),attempt_id=id,version=version,score=body.score,comment=body.comment,grader_id=user['id'],created_at=now())
         for i,q in enumerate(questions):

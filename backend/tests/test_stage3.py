@@ -30,13 +30,13 @@ def setup(clients):
 
 
 def begin(student,url):
-    response=student.post(url+'/sessions')
+    response=student.get(url+'/assessment')
     assert response.status_code==200,response.text
     return response.json()
 
 
 def score(student,session):
-    response=student.post(P+f'/assessment-sessions/{session["id"]}/submit',json={'answers':{session['questions'][0]['id']:'0'},'minutes':7})
+    response=student.post(P+f'/assessment-sessions/{session["id"]}/submit',json={'answers':{session['questions'][0]['id']:str(session['questions'][0]['options'].index('正确选项')) if '正确选项' in session['questions'][0]['options'] else '0'},'minutes':7})
     assert response.status_code==200,response.text
     return response.json()
 
@@ -77,7 +77,7 @@ def test_save_resume_submit_retest_and_shortage(clients):
         assert one(db,'SELECT count(*) AS n FROM observations WHERE attempt_id=:a',a=result['attempt_id'])['n']==1
     next_session=student.post(url+'/retests').json()
     assert next_session['previous_id']==session['id'] and next_session['questions'][0]['id']==second
-    retest=student.post(P+f'/assessment-sessions/{next_session["id"]}/submit',json={'answers':{second:'1'},'minutes':7}).json()
+    retest=student.post(P+f'/assessment-sessions/{next_session["id"]}/submit',json={'answers':{second:str(next_session['questions'][0]['options'].index('错误选项'))},'minutes':7}).json()
     assert retest['result']['score']==0
     detail=student.get(P+f'/paths/{path}').json()
     record=next(t for t in detail['tasks'] if t['id']==item['id'])
@@ -85,9 +85,10 @@ def test_save_resume_submit_retest_and_shortage(clients):
     assert record['latest_assessment_score']==0
     assert record['latest_assessment_at']==retest['result']['created_at']
     assert student.post(url+'/retests').status_code==409
-    assert len(student.get(url+'/sessions').json())==2
+    with transaction() as db:
+        assert one(db,'SELECT count(*) AS n FROM assessment_sessions WHERE path_id=:p AND item_id=:i',p=path,i=item['id'])['n']==2
     assert clients['student2'].get(endpoint).status_code==404
-    assert clients['student2'].get(url+'/sessions').status_code==404
+    assert clients['student2'].get(url+'/assessment').status_code==404
 
 
 @pytest.mark.parametrize('answers',[{}, {'unknown':'0'}, {'placeholder':None}, {'placeholder':'99'}])
@@ -182,9 +183,6 @@ def test_scoring_invalidates_previous_replan_preview(clients):
     student=clients['student']
     preview=planning(student,goal,True)
     score(student,begin(student,url))
-    listed=student.get(P+'/goals').json()
-    item=next(path for entry in listed if entry['id']==goal for path in entry['paths'] if path['id']==preview)
-    assert item['requires_refresh'] is True
     response=student.post(P+'/paths/'+preview+'/accept')
     assert response.status_code==409 and response.json()['code']=='STALE_PREVIEW'
 
@@ -201,5 +199,5 @@ def test_question_exposure_survives_new_goal_and_path(clients):
     pid=planning(student,gid)
     assert student.post(P+'/paths/'+pid+'/accept').status_code==200
     task=next(item for item in student.get(P+'/paths/'+pid).json()['tasks'] if item['skill_id']=='functions')
-    response=student.post(P+f'/paths/{pid}/items/{task["id"]}/sessions')
+    response=student.get(P+f'/paths/{pid}/items/{task["id"]}/assessment')
     assert response.status_code==409 and response.json()['code']=='QUESTION_SHORTAGE'

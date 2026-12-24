@@ -108,15 +108,12 @@ def begin_session(db, path_id, item_id, user, repeat=False):
     if sessions and not repeat:
         return sessions[0]
     previous = next((s for s in sessions if s['status']=='submitted'), None)
-    if not previous and task.get('reinforcement') and task.get('source_item_id'):
-        previous = one(db, """SELECT s.* FROM assessment_sessions s JOIN paths p ON p.id=s.path_id
-            WHERE s.student_id=:u AND p.goal_id=:g AND s.goal_version=(SELECT version FROM goals WHERE id=:g) AND s.item_id=:i
-            AND s.status='submitted' ORDER BY s.submitted_at DESC,s.id DESC LIMIT 1""",
-            u=user['id'], g=path['goal_id'], i=task['source_item_id'])
     seen = {r['identity'] for r in rows(db, 'SELECT identity FROM question_exposures WHERE student_id=:u', u=user['id'])}
     candidates = []
     for version in rows(db, "SELECT * FROM bank_versions WHERE status='published' ORDER BY created_at,id"):
         question = json.loads(version['content'])
+        if question.get('kind') == 'subjective':
+            continue
         if question['skill'] == task['skill_id'] and question['purpose'] in ('both', 'retest' if previous else 'practice'):
             candidates.append({**question, 'id':version['id'], 'question_id':version['question_id'], 'version':version['version']})
     # Existing path snapshots remain usable as the first assessment, including custom graph topics.
@@ -145,6 +142,8 @@ def begin_session(db, path_id, item_id, user, repeat=False):
         fail(409, '当前知识点暂无可用的新测验题，请教师补充并发布题目', 'QUESTION_SHORTAGE')
     id = uid()
     goal = one(db, 'SELECT version FROM goals WHERE id=:g', g=path['goal_id'])
+    from app.services.option_order import diagnostic_snapshot
+    selected=diagnostic_snapshot(selected)
     insert(db, 'assessment_sessions', id=id, student_id=user['id'], path_id=path_id, item_id=item_id,
            previous_id=previous['id'] if previous else None, questions=dump([selected]), goal_version=goal['version'], created_at=now())
     expose(db, user['id'], [selected], id)

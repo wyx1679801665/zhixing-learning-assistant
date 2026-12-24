@@ -13,5 +13,11 @@ def validate_answers(questions,answers,partial=False):
     if not isinstance(answers,dict) or set(answers)-set(by_id): fail(422,'答案包含无效题目编号')
     if not partial and set(answers)!=set(by_id): fail(422,'请完成全部诊断题')
     for id,value in answers.items():
-        q=by_id[id]
-        if not isinstance(value,str) or value not in {str(i) for i in range(len(q.get('options',[])))}: fail(422,'请选择有效选项')
+        q=by_id[id];kind=q.get('kind','single')
+        if kind=='fill':
+            if not isinstance(value,str) or not 1<=len(value.strip())<=500: fail(422,'请填写有效答案')
+        elif kind=='multi':
+            valid={str(i) for i in range(len(q.get('options',[])))}
+            picks=str(value).split(',') if isinstance(value,str) else []
+            if not picks or any(p not in valid for p in picks): fail(422,'请选择有效选项')
+        elif not isinstance(value,str) or value not in {str(i) for i in range(len(q.get('options',[])))}: fail(422,'请选择有效选项')

@@ -23,24 +23,36 @@ def binding(db,goal_id,validate=True):
 
 
 def bank(db,b,phase,skills=None):
+    from app.services.curriculum_governance import usable_question
     mapping=json.loads(b['mappings']);result=[]
     for m in mapping:
         if skills is not None and m['graph_skill_id'] not in skills:continue
-        for q in rows(db,"""SELECT v.* FROM learning_question_versions v WHERE skill_id=:s AND status='published'
-            AND phase=:p AND NOT EXISTS(SELECT 1 FROM learning_question_versions n WHERE n.question_id=v.question_id
-            AND n.version>v.version AND n.status='published') ORDER BY question_id""",s=m['skill_id'],p=phase):
-            result.append({'id':q['id'],'question_id':q['question_id'],'course_question_version_id':q['id'],
+        for q in rows(db,"""SELECT v.* FROM learning_question_versions v WHERE skill_id=:s AND status='published' AND (:c IS NULL OR course_id=:c)
+            AND phase=:p AND kind='choice' AND NOT EXISTS(SELECT 1 FROM learning_question_versions n WHERE n.question_id=v.question_id
+            AND n.version>v.version AND n.status='published') ORDER BY question_id""",s=m['skill_id'],p=phase,c=b.get('course_id')):
+            if not usable_question(db,q,phase):continue
+            result.append({'id':q['id'],'question_id':q['question_id'],'course_question_version_id':q['id'],'teaching_quality':q['teaching_quality'],
                 'skill':m['graph_skill_id'],'prompt':q['prompt'],'options':json.loads(q['options']),
                 'answer':str(q['answer']),'explanation':q['explanation'],'source':q['source'],
                 'purpose':phase,'version':q['version']})
     return result
 
 
-def validate_versions(db,questions):
+def disabled_questions(db,questions):
+    result=[]
     for q in questions:
         if q.get('course_question_version_id'):
             v=one(db,'SELECT status FROM learning_question_versions WHERE id=:i',i=q['course_question_version_id'])
-            if not v or v['status']!='published':fail(409,'课程题目已停用，请重新领取测验','COURSE_QUESTION_DISABLED')
+            if not v or v['status']!='published':result.append(q['id'])
+        elif q.get('managed_bank_version'):
+            v=one(db,'SELECT status FROM bank_versions WHERE id=:i',i=q['id'])
+            if not v or v['status']!='published':result.append(q['id'])
+    return result
+
+
+def validate_versions(db,questions):
+    if disabled_questions(db,questions):
+        fail(409,'课程题目已停用，请重新领取测验','COURSE_QUESTION_DISABLED')
 
 
 def sync_assessment(db,assessment_id):
@@ -57,7 +69,7 @@ def sync_assessment(db,assessment_id):
         ORDER BY b.created_at''',c=a['course_id'],u=a['student_id'],v=version)
     if not bindings:return None
     mapping={m['skill_id']:m for b in bindings for m in json.loads(b['mappings'])}
-    items=rows(db,'''SELECT i.*,r.correct,r.selected_option FROM learning_assessment_items i
+    items=rows(db,'''SELECT i.*,r.correct,r.selected_option,r.submitted_text FROM learning_assessment_items i
         JOIN learning_responses r ON r.item_id=i.id WHERE i.assessment_id=:a ORDER BY i.position''',a=a['id'])
     selected=[i for i in items if i['skill_id'] in mapping and not one(db,
         'SELECT item_id FROM learning_evidence_links WHERE student_id=:u AND question_id=:q',
@@ -65,7 +77,7 @@ def sync_assessment(db,assessment_id):
     if not selected:return None
     aid=uid()
     insert(db,'attempts',id=aid,student_id=a['student_id'],goal_id=bindings[0]['goal_id'],
-        answers=dump({i['id']:str(i['selected_option']) for i in selected}),feedback='[]',
+        answers=dump({i['id']:i['submitted_text'] if i['submitted_text'] is not None else str(i['selected_option']) for i in selected}),feedback='[]',
         status='scored',minutes=0,score=sum(i['correct'] for i in selected)/len(selected),created_at=now())
     for seq,i in enumerate(selected):
         oid=uid();m=mapping[i['skill_id']]
@@ -85,7 +97,7 @@ def attach_diagnosis(db,g,a,b):
     needed=closure(graph,json.loads(g['skills']))
     mapping={m['skill_id']:m['graph_skill_id'] for m in json.loads(b['mappings'])}
     items=rows(db,'SELECT * FROM learning_assessment_items WHERE assessment_id=:a ORDER BY position',a=a['id'])
-    if not needed<={mapping.get(i['skill_id']) for i in items}:fail(409,'初测尚未覆盖目标及全部先修知识点','PREREQUISITE_DIAGNOSIS_GAP')
+    if not needed.intersection(mapping.get(i['skill_id']) for i in items):fail(409,'这份初测没有覆盖目标范围内的知识点','DIAGNOSTIC_COVERAGE_GAP')
     validate_versions(db,[{'course_question_version_id':i['question_version_id']} for i in items])
     aid=sync_assessment(db,a['id'])
     if not aid:fail(409,'课程测验尚未形成有效映射证据')

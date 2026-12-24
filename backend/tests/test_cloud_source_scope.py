@@ -1,6 +1,17 @@
 from contextlib import nullcontext
 from app.services import cloud_planning as cp
 
+
+def test_preferred_source_uses_explicit_link_then_skill_title():
+    from app.services.planning import preferred_sources_for_skill
+    generic={'version_id':'generic','supported_skills':['recursion'],'declared_skills':[],
+             'title':'Python 内置函数'}
+    focused={'version_id':'focused','supported_skills':['recursion'],'declared_skills':[],
+             'title':'递归与结束条件'}
+    assert preferred_sources_for_skill([generic,focused],'recursion')[0]['version_id']=='focused'
+    declared={**generic,'version_id':'declared','declared_skills':['recursion']}
+    assert preferred_sources_for_skill([focused,declared],'recursion')[0]['version_id']=='declared'
+
 def sources(monkeypatch, body):
     monkeypatch.setattr(cp,'transaction',lambda:nullcontext(None))
     monkeypatch.setattr(cp,'resource_access',lambda *args:{'cloud_allowed':True,'current_version':'v','title':'官方函数'})

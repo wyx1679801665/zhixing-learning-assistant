@@ -21,7 +21,7 @@ def test_reviewed_new_topic_end_to_end(clients):
     goal=student.post(P+'/goals',json={'title':'学习列表','weekly_minutes':120,'due_date':(date.today()+timedelta(days=10)).isoformat(),'class_id':cid}).json()['id']
     sheet=student.post(P+'/goals/'+goal+'/diagnoses').json()
     assert sheet['questions'][0]['skill']=='lists'
-    student.post(P+'/diagnoses/'+sheet['id']+'/submit',json={'answers':{sheet['questions'][0]['id']:'1'},'minutes':2})
+    student.post(P+'/diagnoses/'+sheet['id']+'/submit',json={'answers':{sheet['questions'][0]['id']:str(sheet['questions'][0]['options'].index('无序或下标1'))},'minutes':2})
     run=student.post(P+'/goals/'+goal+'/planning-runs',headers={'Idempotency-Key':'new-topic'}).json()['run_id']
     completed=student.get(P+'/runs/'+run).json()
     assert completed['status']=='succeeded',completed
@@ -31,7 +31,7 @@ def test_reviewed_new_topic_end_to_end(clients):
     item=path['tasks'][0]['id']
     practice=student.get(P+f'/paths/{path["id"]}/items/{item}/assessment').json()
     assert practice['questions'][0]['id']=='practice-lists'
-    attempt=student.post(P+f'/paths/{path["id"]}/items/{item}/attempts',json={'answers':{'practice-lists':'0'},'minutes':3})
+    attempt=student.post(P+f'/paths/{path["id"]}/items/{item}/attempts',json={'answers':{'practice-lists':str(practice['questions'][0]['options'].index('有序或下标0'))},'minutes':3})
     assert attempt.status_code==200 and attempt.json()['score']==1
 
 
@@ -39,3 +39,4 @@ def test_incomplete_new_topic_cannot_activate(clients):
     admin=clients['admin']
     graph=admin.post(P+'/admin/graphs',json={'nodes':[{'id':'unknown','minutes':10}],'edges':[]}).json()['id']
     assert admin.post(P+'/admin/graphs/'+graph+'/activate').status_code==422
+

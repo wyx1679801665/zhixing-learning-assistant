@@ -68,7 +68,8 @@ def test_model_approval_cannot_override_source_conflict(monkeypatch):
     monkeypatch.setattr(cloud_planning,'agent_call',lambda *args:{'approved':True,'issues':[]})
     monkeypatch.setattr(cloud_planning.planning,'record_cloud_step',lambda *args:None)
     state={'execution':[{'skill_id':'functions','instructions':'返回前n项斐波那契数。',
-                         'citations':[{'version_id':'official'}]}],'cloud_outputs':{},'learner_evidence':{}}
+                         'citations':[{'version_id':'official'}]}],'cloud_skill_ids':['functions'],
+           'cloud_outputs':{},'learner_evidence':{}}
     result=cloud_planning.review(state)
     assert result['cloud_approved'] is False
     assert result['cloud_repairs']==1

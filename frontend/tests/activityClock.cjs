@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const ts=require('typescript');
+let time=0;const data=new Map();const events={};
+const sandbox={exports:{},Date:{now:()=>time},localStorage:{getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)},document:{visibilityState:'visible',addEventListener:(name,fn)=>events[name]=fn},window:{setInterval:()=>1}};
+vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/activityClock.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,sandbox);
+const clock=sandbox.exports;
+let endA=clock.mountActivity('task:a');const endB=clock.mountActivity('task:b');
+clock.startActivity('task:a');time=2000;assert.equal(clock.activityState('task:a').seconds,2);
+clock.startActivity('task:b');assert.equal(clock.activityState('task:a').seconds,2);time=4000;assert.equal(clock.activityState('task:b').seconds,2);
+clock.pauseActivity('task:b');time=6000;assert.equal(clock.activityState('task:b').seconds,2);
+clock.startActivity('task:a');time=7000;assert.equal(clock.activityState('task:a').seconds,3);
+endA();time=9000;endA=clock.mountActivity('task:a');assert.equal(clock.activityState('task:a').running,false);assert.equal(clock.activityState('task:a').seconds,3);
+clock.startActivity('task:a');sandbox.document.visibilityState='hidden';events.visibilitychange();time=11000;assert.equal(clock.activityState('task:a').seconds,3);
+sandbox.document.visibilityState='visible';events.visibilitychange();time=12000;assert.equal(clock.activityState('task:a').seconds,4);
+assert.equal(clock.activityMinutes('task:a'),1);endA();endB();console.log('Task clock exclusivity, pause, remount and background checks passed');

@@ -20,20 +20,24 @@ def learner_evidence(db, student, goal, graph, diagnosis):
         if sid not in scope:
             continue
         value = current.get(sid, {'probability': .2, 'evidence_count': 0})
-        results = rows(db, 'SELECT correct FROM observations WHERE student_id=:u AND attempt_id=:a AND skill=:s ORDER BY sequence',
+        results = rows(db, 'SELECT correct FROM observations o WHERE student_id=:u AND attempt_id=:a AND skill=:s AND NOT EXISTS (SELECT 1 FROM observation_exclusions x WHERE x.observation_id=o.id) ORDER BY sequence',
                        u=student, a=diagnosis['attempt_id'], s=sid)
         reused=False
         if sid.startswith('catalog:') and not results:
             import json as _json
             for q in _json.loads(diagnosis['questions']):
                 if q['skill']!=sid:continue
-                result=rows(db,'''SELECT o.correct FROM project_evidence_links l JOIN observations o ON o.id=l.observation_id WHERE l.student_id=:u AND l.question_id=:q''',u=student,q=q.get('question_id') or q.get('course_question_version_id') or q['id'])
+                result=rows(db,'''SELECT o.correct FROM project_evidence_links l JOIN observations o ON o.id=l.observation_id WHERE l.student_id=:u AND l.question_id=:q AND NOT EXISTS (SELECT 1 FROM observation_exclusions x WHERE x.observation_id=o.id)''',u=student,q=q.get('question_id') or q.get('course_question_version_id') or q['id'])
                 results+=result;reused=reused or bool(result)
+        corrected=bool(rows(db,'''SELECT 1 FROM observations o JOIN observation_exclusions x ON x.observation_id=o.id
+            LEFT JOIN project_evidence_links l ON l.observation_id=o.id
+            WHERE o.student_id=:u AND (o.skill=:s OR l.skill_id=:canonical)''',u=student,s=sid,canonical=sid.removeprefix('catalog:')))
         skills.append({'skill_id': sid, 'name': node['name'], 'prerequisites': node['prerequisites'],
                        'probability': value['probability'], 'evidence_count': value['evidence_count'],
                        'status': 'unknown' if not value['evidence_count'] else 'mastered' if value['probability'] >= .75 else 'weak' if value['probability'] < .45 else 'developing',
                        'diagnostic_correct': sum(r['correct'] for r in results), 'diagnostic_total': len(results),'reused_scored_evidence':reused,
-                       'diagnostic_probability': initial.get(sid, {}).get('probability'),
+                       'diagnostic_probability': None if corrected else initial.get(sid, {}).get('probability'),
+                       'historical_snapshot_affected_by_correction':corrected,
                        'latest_evidence_id': value.get('last_update', {}).get('evidence_id')})
     activity = rows(db, '''SELECT c.id,c.item_id,c.minutes,c.proportion FROM checkins c
         JOIN paths p ON p.id=c.path_id WHERE c.student_id=:u AND p.goal_id=:g ORDER BY c.id''', u=student, g=goal['id'])

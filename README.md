@@ -1,3 +1,5 @@
+> **统一升级至 0053_unified**　请先看 [备份、更新及回滚](docs/upgrade-0031/README.md)、[接口变更](docs/upgrade-0031/API.md) 和 [合并包](delivery/upgrade-0031/README.md)。包含 0032–0049 前置功能、课程 1–7 阶段及公开课。以下历史版本信息以升级指南为准。
+
 # 知行 · 智能学习规划助手
 
 基于 `docs/superpowers/specs/zhixing-prototype_1.1.html` 的可运行前后端，原型文件保留不改。React/TypeScript/Vite、FastAPI、SQLAlchemy/SQLite、Alembic 与 LangGraph。

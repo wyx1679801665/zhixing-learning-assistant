@@ -1,0 +1,343 @@
+{
+  "ds": [
+    [
+      {
+        "title": "1.4算法与算法分析1",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=6",
+        "duration_seconds": 773
+      },
+      {
+        "title": "1.4算法与算法分析2",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=7",
+        "duration_seconds": 1370
+      }
+    ],
+    [
+      {
+        "title": "2.4线性表的顺序表示和实现1",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=13",
+        "duration_seconds": 663
+      },
+      {
+        "title": "2.5线性表的链式表示和实现1--链表概念",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=22",
+        "duration_seconds": 1464
+      }
+    ],
+    [
+      {
+        "title": "3.1栈和队列的定义和特点2--3.1.1栈的定义和特点",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=49",
+        "duration_seconds": 785
+      }
+    ],
+    [
+      {
+        "title": "3.1栈和队列的定义和特点1--3.1.2队列的定义和特点",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=50",
+        "duration_seconds": 277
+      }
+    ],
+    [
+      {
+        "title": "第4章串、数组和广义表5-4.3串的操作--串的匹配算法2--KMP算法",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=67",
+        "duration_seconds": 1963
+      }
+    ],
+    [
+      {
+        "title": "5.1树和二叉树的定义3--5.1.3二叉树的定义",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=78",
+        "duration_seconds": 581
+      },
+      {
+        "title": "5.5遍历二叉树和线索二叉树3--二叉树的先序递归遍历算法",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=88",
+        "duration_seconds": 1214
+      }
+    ],
+    [
+      {
+        "title": "第7章查找8--7.3树表的查找1--7.3.1二叉排序树1--二叉排序树定义",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=144",
+        "duration_seconds": 657
+      }
+    ],
+    [
+      {
+        "title": "第8章排序9--8.4选择排序2--堆排序1",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=167",
+        "duration_seconds": 599
+      }
+    ],
+    [
+      {
+        "title": "6.4图的存储结构1-1邻接矩阵表示法1-无向图的邻接矩阵",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=112",
+        "duration_seconds": 899
+      }
+    ],
+    [
+      {
+        "title": "6.5图的遍历1--深度优先搜索遍历思想",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=122",
+        "duration_seconds": 919
+      },
+      {
+        "title": "6.5图的遍历4--广度优先搜索遍历及其实现",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=125",
+        "duration_seconds": 1108
+      }
+    ],
+    [
+      {
+        "title": "6.6图的应用6--6.6.2最短路径1--最短路径问题抽象",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=131",
+        "duration_seconds": 507
+      },
+      {
+        "title": "6.6图的应用2--6.6.1最小生成树2--最小生成树及其典型应用",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=127",
+        "duration_seconds": 398
+      }
+    ],
+    [
+      {
+        "title": "7.4散列表的查找1--7.4.1散列表的基本概念",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=153",
+        "duration_seconds": 734
+      }
+    ],
+    [
+      {
+        "title": "第8章排序1--8.1排序概述",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=159",
+        "duration_seconds": 1017
+      },
+      {
+        "title": "第8章排序6--8.3交换排序2--快速排序1",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=164",
+        "duration_seconds": 1410
+      }
+    ]
+  ],
+  "review": [
+    [
+      {
+        "title": "1.4算法与算法分析3",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=8",
+        "duration_seconds": 1005
+      }
+    ],
+    [
+      {
+        "title": "2.5线性表的链式表示和实现9--单链表基本操作7--插入节点",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=30",
+        "duration_seconds": 909
+      },
+      {
+        "title": "2.5线性表的链式表示和实现10--单链表基本操作8--删除节点",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=31",
+        "duration_seconds": 946
+      }
+    ],
+    [
+      {
+        "title": "3.1栈和队列的定义和特点1--栈和队列介绍",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=48",
+        "duration_seconds": 663
+      }
+    ],
+    [
+      {
+        "title": "5.5遍历二叉树和线索二叉树4--二叉树的递归遍历算法及分析",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=89",
+        "duration_seconds": 755
+      }
+    ],
+    [
+      {
+        "title": "6.5图的遍历1--深度优先搜索遍历思想",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=122",
+        "duration_seconds": 919
+      },
+      {
+        "title": "6.5图的遍历4--广度优先搜索遍历及其实现",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=125",
+        "duration_seconds": 1108
+      }
+    ],
+    [
+      {
+        "title": "第8章排序1--8.1排序概述",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=159",
+        "duration_seconds": 1017
+      },
+      {
+        "title": "第8章排序6--8.3交换排序2--快速排序1",
+        "source_type": "bilibili",
+        "source_license": "青岛大学 · 王卓 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1nJ411V7bd/?p=164",
+        "duration_seconds": 1410
+      }
+    ]
+  ],
+  "py": [
+    [
+      {
+        "title": "4.2 数字类型与操作",
+        "source_type": "bilibili",
+        "source_license": "北京理工大学 · 嵩天 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1JL4y1x7xC/?p=13",
+        "duration_seconds": 1538
+      }
+    ],
+    [
+      {
+        "title": "2.5 Python程序语法元素分析",
+        "source_type": "bilibili",
+        "source_license": "北京理工大学 · 嵩天 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1JL4y1x7xC/?p=6",
+        "duration_seconds": 2414
+      }
+    ],
+    [
+      {
+        "title": "6.2 函数的定义和使用",
+        "source_type": "bilibili",
+        "source_license": "北京理工大学 · 嵩天 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1JL4y1x7xC/?p=25",
+        "duration_seconds": 1860
+      }
+    ],
+    [
+      {
+        "title": "6.2 函数的定义和使用",
+        "source_type": "bilibili",
+        "source_license": "北京理工大学 · 嵩天 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1JL4y1x7xC/?p=25",
+        "duration_seconds": 1860
+      }
+    ],
+    [
+      {
+        "title": "6.4 代码复用与函数递归",
+        "source_type": "bilibili",
+        "source_license": "北京理工大学 · 嵩天 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1JL4y1x7xC/?p=27",
+        "duration_seconds": 1975
+      }
+    ]
+  ],
+  "rag": [
+    [
+      {
+        "title": "第1集 引言",
+        "source_type": "bilibili",
+        "source_license": "提示词工程 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1keN16LEM1/?p=1",
+        "duration_seconds": 393
+      }
+    ],
+    [
+      {
+        "title": "第2集 指南",
+        "source_type": "bilibili",
+        "source_license": "提示词工程 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1keN16LEM1/?p=2",
+        "duration_seconds": 1056
+      }
+    ],
+    [
+      {
+        "title": "文本向量化实现方式",
+        "source_type": "bilibili",
+        "source_license": "RAG 实践 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1q1pjedENs/?p=10",
+        "duration_seconds": 751
+      }
+    ],
+    [
+      {
+        "title": "向量检索",
+        "source_type": "bilibili",
+        "source_license": "RAG 实践 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1q1pjedENs/?p=3",
+        "duration_seconds": 253
+      }
+    ],
+    [
+      {
+        "title": "RAG优化方法和评估（1）-rag工作原理及Query环节的优化",
+        "source_type": "bilibili",
+        "source_license": "RAG 优化 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1ug3qzhEp9/?p=1",
+        "duration_seconds": 588
+      }
+    ],
+    [
+      {
+        "title": "【浙江大学-大模型原理与技术】6-0 检索增强生成(RAG)简介",
+        "source_type": "bilibili",
+        "source_license": "浙江大学 · 大模型原理与技术 · B站公开分享，原站播放，未转存",
+        "source_url": "https://www.bilibili.com/video/BV1sPFNe1Eoc/?p=1",
+        "duration_seconds": 841
+      }
+    ]
+  ]
+}

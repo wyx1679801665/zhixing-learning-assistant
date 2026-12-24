@@ -42,3 +42,4 @@ def test_openai_request_parameters(monkeypatch):
     assert request['json']['max_completion_tokens']==2048
     assert 'max_tokens' not in request['json'] and 'temperature' not in request['json']
     assert result['_provider_meta']['usage']['total_tokens']==15
+

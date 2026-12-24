@@ -89,7 +89,7 @@ def accounts(q:str='',page:int=1,account_role:str='',status:str='',user=Depends(
     role(user,'admin')
     if account_role not in ('','admin','teacher','student') or status not in ('','active','disabled'): fail(422,'筛选条件无效')
     with transaction() as db:
-        return rows(db,"SELECT id,username,name,role,status,must_change FROM users WHERE (username LIKE :q OR name LIKE :q) AND (:r='' OR role=:r) AND (:s='' OR status=:s) ORDER BY created_at,id LIMIT 50 OFFSET :o",q='%'+q[:100]+'%',r=account_role,s=status,o=max(0,page-1)*50)
+        return rows(db,"SELECT id,username,name,role,status,must_change FROM users WHERE (username LIKE :q OR name LIKE :q) AND (:r='' OR role=:r) AND (:s='' OR status=:s) ORDER BY CASE role WHEN 'admin' THEN 0 WHEN 'teacher' THEN 1 ELSE 2 END,created_at,id LIMIT 50 OFFSET :o",q='%'+q[:100]+'%',r=account_role,s=status,o=max(0,page-1)*50)
 
 @router.post('/admin/users',status_code=201)
 def create(body:Account,user=Depends(current_user)):
@@ -155,3 +155,10 @@ def audits(page:int=1,action:str='',actor_id:str='',target_id:str='',start_at:st
             params[key]=bounds[key]
     with transaction() as db:
         return rows(db,'SELECT * FROM audit_logs WHERE '+' AND '.join(clauses)+' ORDER BY created_at DESC,id DESC LIMIT 50 OFFSET :offset',**params)
+
+@router.get('/admin/audit/readable')
+def readable_audit(page:int=1,page_size:int=25,actor:str='',target:str='',category:str='',action:str='',result:str='',start_at:str='',end_at:str='',user=Depends(current_user)):
+    role(user,'admin')
+    from app.services.audit_view import readable_audits
+    with transaction() as db:
+        return readable_audits(db,page=page,page_size=page_size,actor=actor,target=target,category=category,action=action,result=result,start_at=start_at,end_at=end_at)

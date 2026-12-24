@@ -35,19 +35,20 @@ def import_bank():
         admin=one(db,"SELECT id FROM users WHERE role='admin' AND status='active' ORDER BY created_at,id LIMIT 1")
         if not admin:raise ValueError('需要先初始化管理员账号')
         for q in bank['questions']:
-            s=one(db,'SELECT s.name,c.assessment_mode FROM curriculum_catalog_skills s JOIN curriculum_catalog_courses c ON c.id=s.course_id WHERE s.id=:s AND s.course_id=:c',s=q['skill_id'],c=q['course_id'])
+            s=one(db,'SELECT s.name,c.assessment_mode FROM curriculum_catalog_skills s JOIN curriculum_course_skills cs ON cs.skill_id=s.id JOIN curriculum_catalog_courses c ON c.id=cs.course_id WHERE s.id=:s AND cs.course_id=:c',s=q['skill_id'],c=q['course_id'])
             if not s or s['name']!=q['skill_name'] or s['assessment_mode']=='project_rubric':raise ValueError('题目与课程知识点不一致：'+q['id'])
         for rubric in bank['project_rubrics']:
-            s=one(db,'SELECT s.name,c.assessment_mode FROM curriculum_catalog_skills s JOIN curriculum_catalog_courses c ON c.id=s.course_id WHERE s.id=:s AND s.course_id=:c',s=rubric['skill_id'],c=rubric['course_id'])
+            s=one(db,'SELECT s.name,c.assessment_mode FROM curriculum_catalog_skills s JOIN curriculum_course_skills cs ON cs.skill_id=s.id JOIN curriculum_catalog_courses c ON c.id=cs.course_id WHERE s.id=:s AND cs.course_id=:c',s=rubric['skill_id'],c=rubric['course_id'])
             if not s or s['name']!=rubric['skill_name'] or s['assessment_mode']!='project_rubric':raise ValueError('项目量规与课程知识点不一致')
         insert(db,'learning_bank_releases',id=version,content_hash=digest,provenance=bank['provenance'],review_kind=bank['review'],created_at=now())
         for q in bank['questions']:
             insert(db,'learning_questions',id=q['id'],course_id=q['course_id'],owner_id=admin['id'],created_at=now())
             vid=q['id']+'-v1'
-            # Import is not pedagogical approval. Publish through the review API.
+            # User requested a usable foundation bank. Technical publication is recorded
+            # explicitly; no teacher identity or teacher approval is fabricated.
             insert(db,'learning_question_versions',id=vid,question_id=q['id'],course_id=q['course_id'],skill_id=q['skill_id'],version=1,
                 phase=q['phase'],prompt=q['prompt'],options=dump(q['options']),answer=q['answer'],explanation=q['explanation'],source=q['source'],
-                status='draft',reviewer_id=None,created_at=now())
+                status='published',reviewer_id=None,created_at=now())
             insert(db,'learning_bank_release_items',release_id=version,question_version_id=vid)
         for rubric in bank['project_rubrics']:
             insert(db,'learning_project_rubrics',id=rubric['id'],release_id=version,course_id=rubric['course_id'],skill_id=rubric['skill_id'],payload=dump(rubric))

@@ -160,3 +160,4 @@ def test_task_frozen_source_remains_readable_to_assignee(clients):
     assert clients['student2'].get(url).status_code==404
     teacher.post(P+f'/teacher/tasks/{tid}/withdraw')
     assert student.get(url).status_code==404
+

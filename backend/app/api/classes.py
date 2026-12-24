@@ -10,8 +10,13 @@ router=APIRouter()
 @router.get('/classes')
 def listing(user=Depends(current_user)):
     with transaction() as db:
-        if user['role']=='teacher': return rows(db,'SELECT * FROM classes WHERE owner_id=:id',id=user['id'])
-        if user['role']=='student': return rows(db,"SELECT c.* FROM classes c JOIN memberships m ON m.class_id=c.id WHERE m.user_id=:id AND m.status='active'",id=user['id'])
+        if user['role']=='teacher':
+            return rows(db, """SELECT c.*,(
+                SELECT count(*) FROM memberships m JOIN users u ON u.id=m.user_id
+                WHERE m.class_id=c.id AND m.status='active' AND u.role='student' AND u.status='active'
+            ) AS active_students FROM classes c WHERE c.owner_id=:id
+            ORDER BY (c.status='active') DESC, active_students DESC, c.name, c.id""",id=user['id'])
+        if user['role']=='student': return rows(db,"SELECT c.*, EXISTS(SELECT 1 FROM class_portrait_shares s WHERE s.class_id=c.id AND s.student_id=m.user_id) AS portrait_shared FROM classes c JOIN memberships m ON m.class_id=c.id WHERE m.user_id=:id AND m.status='active'",id=user['id'])
         return []
 
 @router.post('/classes',status_code=201)

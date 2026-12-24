@@ -38,27 +38,45 @@ def seed_route_fixture():
     ('只学习 C++ 引用的基本语义',[CPP],{CPP})])
 def test_route_contrast(clients,monkeypatch,text,targets,expected):
     seed_route_fixture()
+    from app.core.db import insert,now
+    with transaction() as db:
+        insert(db,'model_configs',id='contrast-model',model='synthetic',endpoint='https://example.invalid',secret_env='NO_REAL_KEY',created_at=now())
     def advisor(agent,payload):
-        if os.getenv('ZHIXING_ROUTE_TRIAL')=='live':
-            from app.api.models import call_model
-            reply=call_model(dict(model='qwen-plus',endpoint='https://dashscope.aliyuncs.com/compatible-mode/v1',secret_env='DASHSCOPE_API_KEY'),json.dumps(payload,ensure_ascii=False))
-            print(agent,text, json.dumps({'route':reply.get('route'),'gaps':reply.get('gaps')},ensure_ascii=False))
-            return reply,None
-        if targets==[CPP,MOVE] and agent=='CourseRouteAdvisor':
-            return {'route':[{'id':key,'reason':'以点类实现'} for key in ('public-C06-K003','public-C06-K004','public-C06-K005',MOVE)],'gaps':[]},None
-        if agent=='CourseRouteScopeReviewer':
-            assert 'public-C06-K003' in {r['id'] for r in payload['candidate']}
-            return {'route':[{'id':k,'reason':'最小实现所需'} for k in targets],
-                    'gaps':[{'id':'public-C06-K003','reason':'不要求点类建模'},
-                            {'id':'public-C06-K005','reason':'不需要封装'}]},None
-        return {'route':[{'id':k,'reason':'模拟模型选择'} for k in targets],'gaps':[]},None
+        # Select request-local aliases by server-owned catalogue names.
+        from app.services.engineering_goals import catalog
+        with transaction() as db: names={row['id']:row['name'] for row in catalog(db)}
+        selected=[row['id'] for row in payload['catalog'] if row['name'] in {names[k] for k in targets}]
+        return {'goal_type':'project','scope_kind':'catalog','skill_ids':selected,
+                'summary':'按目标选择必要基础内容。','milestones':['完成目标示例'],
+                'uncovered_capabilities':[],'clarifications':[],'due_date':None,'weekly_minutes':None,'preference':'text'},'contrast-model'
     monkeypatch.setattr('app.services.engineering_goals.model_call',advisor)
-    s=clients['student'];r=s.post(P+'/goals/course-route-preview',json={'text':text,'consent':True})
+    monkeypatch.setattr('app.services.goal_interpretation.prepare_learning_materials',lambda *args:{})
+    s=clients['student'];r=s.post(P+'/goals/interpret',json={'text':text,'cloud_consent':True})
     assert r.status_code==200,r.text
     proposal=r.json()
-    assert {n['id'] for n in proposal['scope']}==expected,proposal
-    r=s.post(P+'/engineering-goals/proposals/'+proposal['proposal_id']+'/confirm',json={'confirmed':True,'due_date':str(date.today()+timedelta(days=30)),'weekly_minutes':90})
+    assert {n['id'] for n in proposal['skills']}==expected,proposal
+    r=s.post(P+'/goals/from-interpretation',json={'proposal_id':proposal['proposal_id'],'due_date':str(date.today()+timedelta(days=30)),'weekly_minutes':90})
     assert r.status_code==201,r.text
     diag=s.post(P+'/goals/'+r.json()['id']+'/diagnoses')
     assert diag.status_code==201,diag.text
-    assert {q['skill'] for q in diag.json()['questions']}=={'catalog:'+k for k in expected}
+    assert {q['skill'].removeprefix('catalog:') for q in diag.json()['questions']}==expected
+    paper=diag.json()
+    submitted=s.post(P+'/diagnoses/'+paper['id']+'/submit',json={'answers':{q['id']:'0' for q in paper['questions']}})
+    assert submitted.status_code==200,submitted.text
+    queued=s.post(P+'/goals/'+r.json()['id']+'/planning-runs',headers={'Idempotency-Key':'contrast-path'})
+    assert queued.status_code==202,queued.text
+    record=s.get(P+'/runs/'+queued.json()['run_id']).json()
+    assert record['status']=='succeeded',record
+    path=s.get(P+'/paths/'+record['result_id']).json()
+    tasks=path['validation']['execution']
+    normalized=lambda ident:ident.removeprefix('catalog:')
+    assert {normalized(t['skill_id']) for t in tasks}==expected
+    position={normalized(t['skill_id']):i for i,t in enumerate(tasks)}
+    for task in tasks:
+        for prerequisite in task['prerequisites']:
+            if normalized(prerequisite) in position:
+                assert position[normalized(prerequisite)]<position[normalized(task['skill_id'])]
+    if GEO in expected and MOVE in expected:
+        geometry=next(t for t in tasks if normalized(t['skill_id'])==GEO)
+        movement=next(t for t in tasks if normalized(t['skill_id'])==MOVE)
+        assert max(d['date'] for d in geometry['dates'])<=min(d['date'] for d in movement['dates'])

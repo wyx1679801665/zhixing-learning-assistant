@@ -50,7 +50,8 @@ def test_opposite_diagnoses_schedule_opposite_skills(clients,monkeypatch,student
     g=s.post(P+'/engineering-goals/proposals/'+r['proposal_id']+'/confirm',json=dict(confirmed=True,due_date=str(date.today()+timedelta(days=30)),weekly_minutes=50)).json()['id']
     d=s.post(P+'/goals/'+g+'/diagnoses').json()
     assert len(d['questions'])==6
-    payload={q['id']:str((answers[q['id']]+int(q['skill']=='catalog:'+weak))%len(q['options'])) for q in d['questions']}
+    correct_text={(q['skill_id'] if q['phase']=='diagnostic' else q['id']):q['options'][int(q['answer'])] for q in bank if q['phase']=='diagnostic' or q['id'] in answers}
+    payload={q['id']:str((q['options'].index(correct_text[q['id']])+int(q['skill']=='catalog:'+weak))%len(q['options'])) for q in d['questions']}
     assert s.post(P+'/diagnoses/'+d['id']+'/submit',json=dict(answers=payload,minutes=5)).status_code==200
     j=s.post(P+'/goals/'+g+'/planning-runs?engine='+('cloud' if live else 'local'),headers={'Idempotency-Key':'daily-'+student}).json()
     v=s.get(P+'/runs/'+j['run_id']).json()

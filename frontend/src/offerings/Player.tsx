@@ -10,18 +10,22 @@ export function Player({
   course,
   student,
   onDirty,
+  previewIndex,
 }: {
   course: Course;
   student: boolean;
+  previewIndex?: number;
   onDirty?: (dirty: boolean) => void;
 }) {
   const lessons = course.chapters.flatMap((c) => c.lessons);
+  const preview = previewIndex !== undefined;
   const canStudy = student && course.enrolled;
   const [index, setIndex] = useState(
-    Math.max(
-      0,
-      lessons.findIndex((x) => x.id === course.last_lesson_id),
-    ),
+    previewIndex ??
+      Math.max(
+        0,
+        lessons.findIndex((x) => x.id === course.last_lesson_id),
+      ),
   );
   const [records, setRecords] = useState<Record<string, Progress>>(
     Object.fromEntries(lessons.filter((l) => l.progress).map((l) => [l.id, l.progress])),
@@ -154,7 +158,7 @@ export function Player({
   );
   const materials = (
     <>
-      {canStudy && !!videos.length && reading && (
+      {(canStudy || preview) && !!videos.length && reading && (
         <details className="study-notes">
           <summary>阅读本节讲义</summary>
           {reading}
@@ -185,8 +189,8 @@ export function Player({
     </>
   );
   return (
-    <div className={canStudy ? 'oc-split study-space' : 'oc-split'}>
-      {canStudy && (
+    <div className={canStudy || preview ? 'oc-split study-space' : 'oc-split'}>
+      {(canStudy || preview) && (
         <header className="card study-head">
           <div>
             <h2>{course.title}</h2>
@@ -220,7 +224,7 @@ export function Player({
         </header>
       )}
       <section className="card oc-outline">
-        {canStudy ? (
+        {canStudy || preview ? (
           <>
             <h3>课程目录</h3>
             <button
@@ -294,7 +298,7 @@ export function Player({
                 opened={() => void save(lesson, undefined, false, true)}
               />
             )}
-            {(!canStudy || !videos.length) && reading}
+            {((!canStudy && !preview) || !videos.length) && reading}
             {canStudy && !!videos.length && !usable(lesson) && (
               <p>视频已下架，请联系教师更新资料。</p>
             )}
@@ -334,10 +338,21 @@ export function Player({
               )}
               <small role="status">{status}</small>
             </div>
-            {!canStudy && materials}
+            {!canStudy && !preview && materials}
           </>
         )}
       </section>
+      {preview && (
+        <section className="card og">
+          <h3>课时资料</h3>
+          {materials}
+          <p>
+            {lesson.skill_ids.length
+              ? '已关联 ' + lesson.skill_ids.length + ' 个知识点。测验与答疑以学生实际权限为准。'
+              : '未关联知识点，可按课时学习。'}
+          </p>
+        </section>
+      )}
       {canStudy && lesson.id && (
         <StudyGuide
           key={lesson.id}

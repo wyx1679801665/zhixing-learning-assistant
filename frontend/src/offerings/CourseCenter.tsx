@@ -1,3 +1,4 @@
+import { TeacherEditor } from './TeacherEditor';
 import { SchoolLibrary } from './SchoolLibrary';
 import { useEffect, useState } from 'react';
 import { api } from '../api';
@@ -32,6 +33,9 @@ export default function CourseCenter({
       document.removeEventListener('keydown', dismiss);
     };
   }, []);
+  const [creating, create] = useState(false),
+    [library, showLibrary] = useState(0),
+    [copying, copyMode] = useState(false);
   const [unsaved, setUnsaved] = useState(false);
   const student = role === 'student',
     teacher = role === 'teacher';
@@ -78,6 +82,8 @@ export default function CourseCenter({
     };
   }, [view, cid, mode, q, completion, page, refresh]);
   function back() {
+    create(false);
+    copyMode(false);
     edit(undefined);
     open(undefined);
     showReport(undefined);
@@ -126,7 +132,11 @@ export default function CourseCenter({
         </p>
       )}
       {draft ? (
-        <CourseEditor initial={draft} classes={active} teacher={teacher} back={back} />
+        teacher ? (
+          <TeacherEditor initial={draft} classes={active} back={back} />
+        ) : (
+          <CourseEditor initial={draft} classes={active} teacher={teacher} back={back} />
+        )
       ) : report ? (
         <Report course={report} back={back} />
       ) : course ? (
@@ -167,6 +177,7 @@ export default function CourseCenter({
         <>
           {!student && (
             <SchoolLibrary
+              requestOpen={library}
               teacher={teacher}
               classes={active}
               refresh={refresh}
@@ -191,15 +202,17 @@ export default function CourseCenter({
                   className="primary"
                   disabled={teacher && !active.length}
                   onClick={() =>
-                    edit({
-                      title: '',
-                      description: '',
-                      prerequisites: '',
-                      mode: teacher ? 'class_required' : 'school_optional',
-                      class_id: teacher ? (active.find((x) => x.id === cid) || active[0]).id : null,
-                      course_id: null,
-                      chapters: [],
-                    })
+                    teacher
+                      ? create(!creating)
+                      : edit({
+                          title: '',
+                          description: '',
+                          prerequisites: '',
+                          mode: 'school_optional',
+                          class_id: null,
+                          course_id: null,
+                          chapters: [],
+                        })
                   }
                 >
                   ＋ 创建课程
@@ -208,6 +221,52 @@ export default function CourseCenter({
               </>
             )}
           </div>
+          {teacher && creating && (
+            <section className="card te-choices">
+              <button
+                onClick={() => {
+                  create(false);
+                  edit({
+                    title: '',
+                    description: '',
+                    prerequisites: '',
+                    mode: 'class_required',
+                    class_id:
+                      active.find((c) => c.id === cid)?.id ||
+                      (active.length === 1 ? active[0].id : null),
+                    course_id: null,
+                    chapters: [],
+                  });
+                }}
+              >
+                创建新课程<small>自己编排章节与课时</small>
+              </button>
+              <button
+                onClick={() => {
+                  create(false);
+                  copyMode(false);
+                  showLibrary((n) => n + 1);
+                }}
+              >
+                引用全校课程<small>选用学校共享的课程模板</small>
+              </button>
+              <button
+                onClick={() => {
+                  create(false);
+                  copyMode(true);
+                  setPage(1);
+                }}
+              >
+                复制已有课程<small>沿用原课程内容，另存为新草稿</small>
+              </button>
+            </section>
+          )}
+          {teacher && copying && (
+            <p className="notice">
+              在下方课程中选择「复制并修改」，原课程和学生记录不变。{' '}
+              <button onClick={() => copyMode(false)}>取消复制</button>
+            </p>
+          )}
           <div className="oc-row oc-filters">
             <input
               type="search"
@@ -341,6 +400,19 @@ export default function CourseCenter({
                         )}
                       </div>
                       <h2>{c.title}</h2>
+                      {teacher && copying && (
+                        <button
+                          className="primary"
+                          onClick={() =>
+                            load(c.id, (d) => {
+                              copyMode(false);
+                              edit(copyDraft(d));
+                            })
+                          }
+                        >
+                          复制并修改
+                        </button>
+                      )}
                       {context && <small>{context}</small>}
                       <div className="oc-facts">{facts.join(' · ')}</div>
                       {learning ? (
@@ -448,7 +520,7 @@ export default function CourseCenter({
                                   disabled={busy}
                                   onClick={() => load(c.id, (d) => edit(copyDraft(d)))}
                                 >
-                                  复制开课
+                                  {teacher ? '复制并修改' : '复制开课'}
                                 </button>
                                 {c.status === 'published' && (
                                   <button

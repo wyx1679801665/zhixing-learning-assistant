@@ -26,7 +26,7 @@ def main():
         from app.core.security import password
         from app.main import app
 
-        guide = "--guide" in sys.argv
+        guide = "--guide" in sys.argv or "--editor" in sys.argv
         migrate()
         with transaction() as db:
             for role in ("student", "teacher", "admin"):
@@ -75,7 +75,7 @@ def main():
                 subprocess.run(
                     [
                         "node",
-                        "tests/school-library.mjs" if "--school" in sys.argv else "tests/course-video.mjs"
+                        "tests/teacher-editor.mjs" if "--editor" in sys.argv else "tests/school-library.mjs" if "--school" in sys.argv else "tests/course-video.mjs"
                         if "--video" in sys.argv
                         else "tests/offering-guide.mjs"
                         if guide

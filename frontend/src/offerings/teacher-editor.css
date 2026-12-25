@@ -1,0 +1,233 @@
+.te-editor,
+.te-video {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.te-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.te-editor .card,
+.te-dialog {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.te-row,
+.te-top nav,
+.te-choices,
+.te-item,
+.te-editor .te-check,
+.te-dialog .te-check {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.te-row > label,
+.te-item > :first-child,
+.te-choices > button {
+  flex: 1 1 175px;
+  min-width: 0;
+}
+.te-top,
+.te-editor footer,
+.te-dialog > .te-row {
+  justify-content: space-between;
+}
+.te-editor [aria-pressed='true'],
+.te-dialog [aria-pressed='true'],
+.te-top [aria-current] {
+  color: #11594b;
+  background: #e1f4ed;
+  border-color: #297f69;
+}
+.te-editor .te-info {
+  width: min(100%, 840px);
+  margin: auto;
+  display: grid;
+  gap: 18px;
+}
+.te-choices button {
+  padding: 16px;
+  text-align: left;
+}
+.te-choices small {
+  display: block;
+  margin-top: 6px;
+  font-weight: 400;
+}
+.te-work {
+  display: grid;
+  grid-template-columns: minmax(260px, 30%) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.te-work .te-outline {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 115px);
+  overflow: auto;
+  padding: 16px;
+}
+.te-node {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px;
+  align-items: start;
+  margin: 8px 0;
+}
+.te-node > button {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.te-node details summary {
+  padding: 10px;
+  cursor: pointer;
+}
+.te-node details summary:after {
+  display: none;
+}
+.te-node details[open] {
+  grid-column: 1/-1;
+  background: #f3f8f6;
+  padding: 6px;
+  border-radius: 10px;
+}
+.te-node details button {
+  margin: 3px;
+}
+.te-lesson {
+  margin-left: 12px;
+}
+.te-lesson > button {
+  font-weight: 500;
+}
+.te-editor .te-check input,
+.te-dialog .te-check input {
+  width: auto;
+  min-height: auto;
+  margin: 0;
+}
+.te-detail,
+.te-video {
+  display: grid;
+  gap: 15px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.te-item,
+.te-smart,
+.te-files .te-check {
+  padding: 14px;
+  background: #f3f8f6;
+  border-radius: 12px;
+  margin: 6px 0;
+}
+.te-hint {
+  color: #915518;
+}
+.te-editor footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  background: white;
+  padding: 14px;
+  border: 1px solid #d4e6df;
+  border-radius: 14px;
+  box-shadow: 0 -4px 16px #11332c09;
+}
+.te-dialog {
+  color: inherit;
+  background: white;
+  width: min(640px, 94vw);
+  max-height: 88vh;
+  border: 0;
+  border-radius: 18px;
+  padding: 22px;
+  overflow: auto;
+}
+.te-dialog::backdrop {
+  background: #0a29266b;
+}
+.te-dialog label,
+.te-dialog .oc-row,
+.te-dialog .te-row {
+  margin: 10px 0;
+}
+.te-dialog input,
+.te-dialog select,
+.te-editor select {
+  max-width: 100%;
+}
+.te-drop {
+  border: 2px dashed #75ab9b;
+  padding: 20px;
+  border-radius: 14px;
+  background: #f4faf8;
+}
+.te-files {
+  max-height: 38vh;
+  overflow: auto;
+}
+.te-video :is(video, iframe) {
+  width: 100%;
+  aspect-ratio: 16/9;
+  border: 0;
+}
+@media (max-width: 900px) {
+  .te-work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .te-work .te-outline {
+    position: static;
+    max-height: 310px;
+  }
+  .te-editor footer {
+    padding: 8px;
+    gap: 6px;
+  }
+  .te-editor footer button {
+    font-size: 14px;
+    padding: 8px;
+  }
+  .te-top nav {
+    gap: 4px;
+  }
+  .te-dialog {
+    padding: 15px;
+  }
+}
+
+.te-work > aside.te-outline {
+  height: fit-content;
+  min-height: 0;
+  align-self: start;
+}
+.te-detail > label,
+.te-info > label,
+.te-video > label:not(.te-check) {
+  display: grid;
+  gap: 7px;
+  font-weight: 600;
+}
+.te-detail > label input,
+.te-info > label :is(input, select),
+.te-video > label:not(.te-check) input {
+  width: 100%;
+  font-weight: 400;
+}
+.te-detail :is(h3, h4),
+.te-outline h3 {
+  margin: 4px 0;
+}
+.te-top small {
+  min-width: 132px;
+  text-align: right;
+  color: #40645c;
+}
+.te-editor footer small {
+  margin-right: auto;
+}

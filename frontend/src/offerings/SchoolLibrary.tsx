@@ -49,6 +49,7 @@ type Stats = {
   coverage: number;
 };
 type Props = {
+  requestOpen?: number;
   teacher: boolean;
   classes: Named[];
   refresh: number;
@@ -68,7 +69,7 @@ const fields: Record<string, string> = {
   course_id: '基础课',
 };
 
-export function SchoolLibrary({ teacher, classes, refresh, reload, edit }: Props) {
+export function SchoolLibrary({ requestOpen, teacher, classes, refresh, reload, edit }: Props) {
   const [tab, setTab] = useState(teacher ? '' : '全校课程');
   const [items, setItems] = useState<Row[]>([]),
     [requests, setRequests] = useState<RequestRow[]>([]);
@@ -85,6 +86,15 @@ export function SchoolLibrary({ teacher, classes, refresh, reload, edit }: Props
     [stats, report] = useState<Record<string, Stats>>({});
   const [start, from] = useState(''),
     [end, to] = useState('');
+  useEffect(() => {
+    if (requestOpen) {
+      setTab('全校课程');
+      search('');
+      filter('');
+      paginate(1);
+      document.querySelector('.school-library')?.scrollIntoView({ block: 'start' });
+    }
+  }, [requestOpen]);
   const review = teacher ? '我的申请' : '入库审核';
   useEffect(() => {
     let live = true;

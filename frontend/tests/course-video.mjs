@@ -34,22 +34,22 @@ try {
   await student('class-invites/' + invite.code + '/join', {});
   await t.goto(base + '/#offerings');
   await click(t, '＋ 创建课程');
+  await t.getByRole('button',{name:/创建新课程/}).click();
   await t.getByLabel('课程名称', { exact: true }).fill('程序设计入门');
-  await t.getByLabel('课程性质').selectOption('class_optional');
-  await click(t, '＋ 添加章节');
-  await click(t, '＋ 添加课时');
+  await t.getByRole('button',{name:/班级选修/}).click();
+  await click(t,'下一步：添加内容');
+
   await t.getByLabel('课时名称').fill('环境配置');
   for (const page of [6, 7]) {
-    const panel = t.locator('.vd-editor');
-    if (!(await panel.locator('details').evaluate((d) => d.open)))
-      await panel.locator('summary').click();
+    await click(t,'＋ 添加视频');
+    const panel=t.locator('.te-video');
     await panel.getByLabel('视频名称').fill('王卓 · 算法分析 ' + page);
     await panel.getByLabel('视频地址').fill('https://www.bilibili.com/video/BV1nJ411V7bd/?p=' + page);
     await panel.getByLabel('视频来源与许可').fill('B 站公开播放器');
     await click(t, '添加到课时');
     await visible(t, '王卓 · 算法分析 ' + page);
   }
-  await t.getByText('上传并发布新资料', { exact: true }).click();
+  await click(t,'＋ 添加资料');await click(t,'上传新文件');
   await t
     .locator('input[type=file]')
     .setInputFiles({
@@ -59,11 +59,11 @@ try {
     });
   await t.getByLabel('来源及使用许可').fill('测试');
   await click(t, '上传并发布资料');
-  await visible(t, '已发布并关联');
-  await click(t, '保存并预览');
+  await t.locator('dialog').waitFor({state:'detached'});await visible(t,'outline.txt');
+  await click(t, '学生预览');
   await t.locator('iframe').waitFor();
   await click(t, '← 返回编辑');
-  await click(t, '发布课程');
+  await click(t, '发布课程');await click(t,'确认发布');
   await visible(t, '查看学情');
   await s.goto(base + '/#offerings');
   await click(s, '选课中心');

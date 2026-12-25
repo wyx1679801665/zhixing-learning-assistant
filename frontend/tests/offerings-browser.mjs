@@ -34,10 +34,11 @@ try {
   await student('class-invites/' + invite.code + '/join', {});
   await t.goto(base + '/#offerings');
   await click(t, '＋ 创建课程');
+  await t.getByRole('button',{name:/创建新课程/}).click();
   await t.getByLabel('课程名称', { exact: true }).fill('程序设计入门');
-  await t.getByLabel('课程性质').selectOption('class_optional');
-  await click(t, '＋ 添加章节');
-  await click(t, '＋ 添加课时');
+  await t.getByRole('button',{name:/班级选修/}).click();
+  await click(t,'下一步：添加内容');
+
   await t.getByLabel('课时名称').fill('环境配置');
   // Browser-generated WebM exercises the actual decoder and time position.
   const data = await t.evaluate(async () => {
@@ -62,17 +63,14 @@ try {
     return bytes;
   });
   async function upload(name, mimeType, buffer) {
-    if(mimeType.startsWith('video/')){
-      const chooser=t.waitForEvent('filechooser')
-      await click(t,'上传课程视频')
-      await (await chooser).setFiles({name,mimeType,buffer})
-    }else{
-      await t.getByText('上传并发布新资料', { exact: true }).click();
-      await t.locator('input[type=file]').setInputFiles({ name, mimeType, buffer });
-    }
+    const video=mimeType.startsWith('video/');
+    await click(t,video?'＋ 添加视频':'＋ 添加资料');
+    if(video) await click(t,'本地上传与资料库');
+    await click(t,'上传新文件');
+    await t.locator('input[type=file]').setInputFiles({name,mimeType,buffer});
     await t.getByLabel('来源及使用许可').fill('测试原创');
     await click(t, '上传并发布资料');
-    await visible(t, '已发布并关联');
+    await t.locator('dialog').waitFor({state:'detached'});await visible(t,name);
   }
   await upload('demo.webm', 'video/webm', Buffer.from(data));
   await click(t, '＋ 添加课时');
@@ -80,9 +78,9 @@ try {
   await upload('notes.txt', 'text/plain', Buffer.from('课程讲义：示例正文'));
   await click(t, '保存草稿');
   await visible(t, '草稿已保存');
-  await click(t, '保存并预览');
+  await click(t, '学生预览');
   await click(t, '← 返回编辑');
-  await click(t, '发布课程');
+  await click(t, '发布课程');await click(t,'确认发布');
   await visible(t, '查看学情');
   await s.goto(base + '/#offerings');
   await click(s, '选课中心');

@@ -100,7 +100,7 @@ export function FilePicker({
     const timer = setTimeout(async () => {
       try {
         const groups = await Promise.all(
-          ['school', 'class'].map((scope) =>
+          (cid ? ['school', 'class'] : ['school']).map((scope) =>
             api<FileInfo[]>(
               '/resources?' +
                 new URLSearchParams({
@@ -115,7 +115,16 @@ export function FilePicker({
           ),
         );
         if (live) {
-          list(groups.flat().filter((r) => r.kind !== 'link' && (video || r.kind !== 'video')));
+          list(
+            groups
+              .flat()
+              .filter(
+                (r) =>
+                  (cid || r.scope === 'school') &&
+                  r.kind !== 'link' &&
+                  (video || r.kind !== 'video'),
+              ),
+          );
           next(groups.some((g) => g.length === 50));
         }
       } catch (e) {
@@ -143,7 +152,7 @@ export function FilePicker({
     data.delete('files');
     files.forEach((f) => data.append('files', f));
     data.set('description', '课程资料');
-    data.set('class_id', cid);
+    if (cid) data.set('class_id', cid);
     data.set('cloud_allowed', 'false');
     data.set('tags', '课程学习');
     if (!String(data.get('source_license')).trim()) {
@@ -152,9 +161,11 @@ export function FilePicker({
     }
     if (
       !confirm(
-        '将发布至「' +
-          className +
-          '」班级资料库。即使课程仍为草稿，班内学生也能查看已发布资料。继续？',
+        !cid
+          ? '文件将发布到全校资料库，即使课程仍是草稿，全校用户也可查看。继续？'
+          : '将发布至「' +
+              className +
+              '」班级资料库。即使课程仍为草稿，班内学生也能查看已发布资料。继续？',
       )
     )
       return;
@@ -169,7 +180,8 @@ export function FilePicker({
         try {
           if (item.error || !item.id) throw Error(item.error || '上传失败');
           let r = await api<FileInfo>('/resources/' + item.id);
-          if (r.scope !== 'class' || r.class_id !== cid) throw Error('资料范围不符，未发布');
+          if (cid ? r.scope !== 'class' || r.class_id !== cid : r.scope !== 'school')
+            throw Error('资料范围不符，未发布');
           if (r.status === 'withdrawn') throw Error(r.title + ' 已撤回');
           for (let i = 0; i < 5 && r.parse_status === 'queued'; i++) {
             await new Promise((resolve) => setTimeout(resolve, 600));
@@ -197,7 +209,7 @@ export function FilePicker({
     <fieldset disabled={busy}>
       <div className="oc-row">
         <button aria-pressed={view === '库'} onClick={() => tab('库')}>
-          从资料库选择
+          {cid ? '从资料库选择' : '从全校资料库选择'}
         </button>
         <button aria-pressed={view === '上传'} onClick={() => tab('上传')}>
           上传新文件
@@ -286,7 +298,7 @@ export function FilePicker({
             <input
               required
               maxLength={1000}
-              placeholder="例如：本人原创，授权本班学习"
+              placeholder={cid ? '例如：本人原创，授权本班学习' : '例如：本人原创，授权全校学习'}
               name="source_license"
             />
           </label>

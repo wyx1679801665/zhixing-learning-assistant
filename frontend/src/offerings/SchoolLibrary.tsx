@@ -88,7 +88,7 @@ export function SchoolLibrary({ requestOpen, teacher, classes, refresh, reload, 
     [end, to] = useState('');
   useEffect(() => {
     if (requestOpen) {
-      setTab('全校课程');
+      setTab(teacher ? '全校课程' : '入库审核');
       search('');
       filter('');
       paginate(1);
@@ -148,6 +148,10 @@ export function SchoolLibrary({ requestOpen, teacher, classes, refresh, reload, 
         return;
       }
       notice('已保存。' + (result.id ? '草稿可在下方本人课程中查看。' : ''));
+      if (!teacher && result.id && (path.endsWith('/versions') || path.endsWith('/review'))) {
+        edit(result.id);
+        return;
+      }
       reload();
     } catch (e) {
       fail((e as Error).message);

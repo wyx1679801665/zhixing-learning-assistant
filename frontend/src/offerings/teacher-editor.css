@@ -231,3 +231,10 @@
 .te-editor footer small {
   margin-right: auto;
 }
+
+.te-dialog[aria-label='发布前检查'] > button {
+  margin: 4px 8px 4px 0;
+}
+.te-dialog[aria-label='发布前检查'] > .te-smart {
+  margin: 16px 0;
+}

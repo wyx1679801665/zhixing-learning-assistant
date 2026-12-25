@@ -55,7 +55,8 @@ export function inspect(d: Draft, classes: Named[]) {
   const add = (text: string, chapter = -1, lesson = -1, tip = false) =>
     items.push({ text, chapter, lesson, tip });
   if (!d.title.trim()) add('请填写课程名称');
-  if (!classes.some((c) => c.id === d.class_id)) add('请选择有效的授课班级');
+  if (d.mode !== 'school_optional' && !classes.some((c) => c.id === d.class_id))
+    add('请选择有效的授课班级');
   if (!d.chapters.length) add('请添加章节', 0);
   if (!d.chapters.some((c) => c.lessons.some((l) => l.required))) add('请至少设置一节必学课', 0, 0);
   d.chapters.forEach((c, i) => {
@@ -94,13 +95,16 @@ export async function checkFiles(d: Draft) {
           !file ||
           file.status !== 'published' ||
           file.current_version !== r.version_id ||
-          !(file.scope === 'school' || (file.scope === 'class' && file.class_id === d.class_id)) ||
+          !(
+            file.scope === 'school' ||
+            (d.mode !== 'school_optional' && file.scope === 'class' && file.class_id === d.class_id)
+          ) ||
           (!n && file.kind === 'text' && file.parse_status !== 'ready')
         )
           items.push({
             chapter,
             lesson,
-            text: r.title + ' 无法确认可用，请检查版本、班级权限或解析状态',
+            text: r.title + ' 无法确认可用，请检查版本、访问权限或解析状态',
           });
       }
   return items;

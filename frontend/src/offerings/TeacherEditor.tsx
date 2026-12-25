@@ -1,3 +1,4 @@
+import { Access, SchoolCourseSettings } from './SchoolCourseSettings';
 import { useState, useEffect, useRef } from 'react';
 import { api, ApiError } from '../api';
 import { Asset, Course, Draft, Named, Lesson, root, duration } from './model';
@@ -20,7 +21,7 @@ import {
 import './teacher-editor.css';
 
 type Panel = 'video' | 'files' | 'reading' | 'skills' | 'publish';
-type Props = { initial: Draft; classes: Named[]; back: () => void };
+type Props = { access?: Access; initial: Draft; classes: Named[]; back: () => void };
 const titles = {
   video: '课程视频',
   files: '添加教学资料',
@@ -37,7 +38,14 @@ function fresh(d: Draft) {
   }
   return copy;
 }
-export function TeacherEditor({ initial, classes, back }: Props) {
+export function TeacherEditor({ initial, classes, back, access }: Props) {
+  const [range, setRange] = useState(access);
+  const persisted = useRef(initial.id ? access : undefined);
+  function configure(value: Access) {
+    setRange(value);
+    change(() => {});
+  }
+
   const [d, set] = useState<Draft>(() =>
     initial.id || initial.chapters.length
       ? initial
@@ -68,7 +76,7 @@ export function TeacherEditor({ initial, classes, back }: Props) {
   const [drag, grab] = useState<{ i: number; j?: number }>();
   const writingRef = useRef(false),
     epoch = useRef(0);
-  const active = classes.find((c) => c.id === d.class_id),
+  const active = range ? { id: '', name: '全校' } : classes.find((c) => c.id === d.class_id),
     current = d.chapters[ci]?.lessons[li];
   const lessons = d.chapters.flatMap((c) => c.lessons);
   const complete = lessons.filter((l) => !problem(l)).length;
@@ -172,7 +180,7 @@ export function TeacherEditor({ initial, classes, back }: Props) {
   async function save(action: 'auto' | 'save' | 'preview' | 'publish') {
     if (writingRef.current || conflict) return;
     if (!canSave) {
-      fail('请填写课程名称、有效班级和章节、课时名称');
+      fail(range ? '请填写课程、章节和课时名称' : '请填写课程名称、有效班级和章节、课时名称');
       return;
     }
     const token = epoch.current;
@@ -183,6 +191,24 @@ export function TeacherEditor({ initial, classes, back }: Props) {
     warn('');
     try {
       const saved = await api<Course>(root + (d.id ? '/' + d.id : ''), d.id ? 'PUT' : 'POST', d);
+      if (range && range !== persisted.current) {
+        const { subject, selectable, reusable } = range;
+        try {
+          const updated = await api<{ revision: number }>(
+            '/school-courses/' + saved.id + '/availability',
+            'PUT',
+            { revision: saved.revision, subject, selectable, reusable },
+          );
+          saved.revision = updated.revision;
+          persisted.current = range;
+        } catch (e) {
+          // Content was already committed. Retain its revision so retry cannot create another draft.
+          set((x) => ({ ...fresh(x), id: saved.id, revision: saved.revision }));
+          mark(true);
+          if (e instanceof ApiError && e.status === 409) throw e;
+          throw Error('课程内容已保存，分类或开放范围未保存，请重试。' + (e as Error).message);
+        }
+      }
       if (token === epoch.current) {
         set(saved);
         mark(false);
@@ -219,10 +245,29 @@ export function TeacherEditor({ initial, classes, back }: Props) {
       return;
     const timer = setTimeout(() => void save('auto'), 2400);
     return () => clearTimeout(timer);
-  }, [d, info, panel, preview, busy, saving, dirty, error, canSave, conflict]);
+  }, [d, range, info, panel, preview, busy, saving, dirty, error, canSave, conflict]);
   async function check() {
     if (saving || busy) return;
     const problems = inspect(d, classes);
+    if (range) {
+      if (!range.subject.trim())
+        problems.push({ chapter: -1, lesson: -1, text: '未设置学科分类', tip: true });
+      if (!d.description.trim())
+        problems.push({ chapter: -1, lesson: -1, text: '未填写课程简介', tip: true });
+      d.chapters.forEach((c, chapter) =>
+        c.lessons.forEach((l, lesson) => {
+          if (
+            support?.known &&
+            support.skills.some((s) => l.skill_ids.includes(s.id) && !s.practice)
+          )
+            problems.push({ chapter, lesson, text: '部分知识点缺少练习题', tip: true });
+          if (l.videos?.some((v) => !v.duration_seconds))
+            problems.push({ chapter, lesson, text: '部分视频未填写时长', tip: true });
+          if (!l.extensions?.length)
+            problems.push({ chapter, lesson, text: '未添加拓展阅读', tip: true });
+        }),
+      );
+    }
     issues(problems);
     start('publish');
     lock(true);
@@ -367,8 +412,18 @@ export function TeacherEditor({ initial, classes, back }: Props) {
     <div className="te-row">
       <b>{d.title || '未命名课程'}</b>
       <small>
-        {active?.name || '未选班级'} · {d.mode === 'class_required' ? '班级必修' : '班级选修'} ·{' '}
+        {range ? (
+          <>
+            {range.subject || '全校课程'} · 第 {range.number} 版草稿 ·{' '}
+          </>
+        ) : (
+          <>
+            {active?.name || '未选班级'} · {d.mode === 'class_required' ? '班级必修' : '班级选修'}{' '}
+            ·{' '}
+          </>
+        )}
         {d.chapters.length} 章 · {lessons.length} 课时
+        {range && <> · {lessons.reduce((n, l) => n + (l.videos?.length || 0), 0)} 个视频</>}
       </small>
     </div>
   );
@@ -406,12 +461,16 @@ export function TeacherEditor({ initial, classes, back }: Props) {
             aria-current={!info && !panel ? 'step' : undefined}
             onClick={() => {
               if (active && d.title.trim()) setup(false);
-              else fail('请先填写名称和班级');
+              else fail(range ? '请先填写课程名称' : '请先填写名称和班级');
             }}
           >
             2 教学内容
           </button>
-          <button disabled={saving} onClick={check}>
+          <button
+            aria-current={panel === 'publish' ? 'step' : undefined}
+            disabled={saving || conflict}
+            onClick={check}
+          >
             3 预览发布
           </button>
         </nav>
@@ -441,7 +500,7 @@ export function TeacherEditor({ initial, classes, back }: Props) {
       )}
       {info ? (
         <section className="card te-info">
-          <h2>{initial.id ? '编辑课程信息' : '创建课程'}</h2>
+          <h2>{initial.id ? '编辑课程信息' : range ? '创建全校课程' : '创建课程'}</h2>
           <label>
             课程名称
             <input
@@ -454,41 +513,55 @@ export function TeacherEditor({ initial, classes, back }: Props) {
               }}
             />
           </label>
-          <label>
-            授课班级
-            <select
-              value={d.class_id || ''}
-              onChange={(e) => {
-                const v = e.target.value;
-                if (
-                  lessons.some((l) => l.resources.length) &&
-                  !confirm('换班后原班级资料可能无法使用，请重新检查。继续？')
-                )
-                  return;
-                change((x) => (x.class_id = v));
-              }}
-            >
-              <option value="">请选择班级</option>
-              {classes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <h4>课程类型</h4>
-          <div className="te-choices">
-            {(['class_required', 'class_optional'] as const).map((m, i) => (
-              <button
-                key={m}
-                aria-pressed={d.mode === m}
-                onClick={() => change((x) => (x.mode = m))}
-              >
-                {i ? '班级选修' : '班级必修'}
-                <small>{i ? '学生自主选择是否加入' : '全班学生自动加入'}</small>
-              </button>
-            ))}
-          </div>
+          {range ? (
+            <label>
+              学科分类
+              <input
+                maxLength={60}
+                placeholder="例如：人工智能"
+                value={range.subject}
+                onChange={(e) => configure({ ...range, subject: e.target.value })}
+              />
+            </label>
+          ) : (
+            <>
+              <label>
+                授课班级
+                <select
+                  value={d.class_id || ''}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (
+                      lessons.some((l) => l.resources.length) &&
+                      !confirm('换班后原班级资料可能无法使用，请重新检查。继续？')
+                    )
+                      return;
+                    change((x) => (x.class_id = v));
+                  }}
+                >
+                  <option value="">请选择班级</option>
+                  {classes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <h4>课程类型</h4>
+              <div className="te-choices">
+                {(['class_required', 'class_optional'] as const).map((m, i) => (
+                  <button
+                    key={m}
+                    aria-pressed={d.mode === m}
+                    onClick={() => change((x) => (x.mode = m))}
+                  >
+                    {i ? '班级选修' : '班级必修'}
+                    <small>{i ? '学生自主选择是否加入' : '全班学生自动加入'}</small>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
           <label>
             课程简介（选填）
             <textarea
@@ -856,9 +929,9 @@ export function TeacherEditor({ initial, classes, back }: Props) {
                       <>
                         <p>{selected.map((s) => s.name).join('、')}</p>
                         <p>
-                          已发布练习 {selected.reduce((n, s) => n + (s.practice || 0), 0)} 题 ·
-                          有辅导资料 {selected.filter((s) => s.materials).length}/{selected.length}{' '}
-                          个知识点
+                          已发布练习 {selected.reduce((n, s) => n + (s.practice || 0), 0)} 题 · AI
+                          答疑资料覆盖 {selected.filter((s) => s.materials).length}/
+                          {selected.length} 个知识点
                         </p>
                         <small>
                           {support.project
@@ -934,13 +1007,38 @@ export function TeacherEditor({ initial, classes, back }: Props) {
                       <summary>优化建议（{tips.length}，不影响发布）</summary>
                       {tips.map((p, i) => (
                         <p key={i}>
-                          {p.chapter + 1}.{p.lesson + 1} {p.text}{' '}
-                          <button onClick={() => locate(p)}>去设置</button>
+                          {p.chapter < 0 ? '课程信息' : p.chapter + 1 + '.' + (p.lesson + 1)}{' '}
+                          {p.text} <button onClick={() => locate(p)}>去设置</button>
                         </p>
                       ))}
                     </details>
                   )}
-                  <p>发布后结构锁定。需要修改时请复制并修改，原课程和学习记录会保留。</p>
+                  {range ? (
+                    <>
+                      <SchoolCourseSettings value={range} onChange={configure} />
+                      <p>发布后课程结构锁定，可创建新版继续修改。</p>
+                      <button
+                        disabled={conflict || !canSave}
+                        onClick={() => {
+                          close();
+                          void save('save');
+                        }}
+                      >
+                        仅保存草稿
+                      </button>
+                      <button
+                        disabled={conflict || !canSave}
+                        onClick={() => {
+                          close();
+                          void save('preview');
+                        }}
+                      >
+                        学生预览
+                      </button>
+                    </>
+                  ) : (
+                    <p>发布后结构锁定。需要修改时请复制并修改，原课程和学习记录会保留。</p>
+                  )}
                   <button
                     disabled={!!missing.length || conflict}
                     className="primary"

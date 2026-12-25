@@ -137,6 +137,11 @@ function App() {
     const modelPreset=modelPresets[modelProvider]||modelPresets.dashscope;
     const [user, setUser] = useState<User | null>(null), [ready, setReady] = useState(false), [page, setPage] = useState(location.hash.slice(1).split('?')[0] || 'home');
     const [error, setError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false), [version, setVersion] = useState(0);
+    useEffect(() => {
+        if (notice !== '登录成功') return;
+        const timer = window.setTimeout(() => setNotice(''), 2600);
+        return () => window.clearTimeout(timer);
+    }, [notice]);
     const [classes, setClasses] = useState<Obj[]>([]), [cid, setCid] = useState(''), [sid, setSid] = useState(''), [data, setData] = useState<any>(null), [detail, setDetail] = useState<any>(null), [selectedGoal, setSelectedGoal] = useState(''), [diagnosis, setDiagnosis] = useState<Obj | null>(null), [query, setQuery] = useState(''), [visiblePassword, setVisiblePassword] = useState(false);
     useEffect(()=>{if(page==='goal'&&data?.goals?.some((g:Obj)=>g.id===selectedGoal&&g.status==='archived')){setSelectedGoal('');setDiagnosis(null)}},[page,data,selectedGoal]);
     const [accountRole,setAccountRole]=useState(''),[accountStatus,setAccountStatus]=useState(''),[accountPage,setAccountPage]=useState(1);

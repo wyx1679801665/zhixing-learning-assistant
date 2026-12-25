@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom';
+type Slots = { dateSlot: HTMLDivElement | null; timeSlot: HTMLDivElement | null };
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { duration, root, Lesson } from './model';
@@ -27,7 +29,12 @@ export type Video = {
   caption_id?: string;
   progress?: State;
 };
-const labels = { local: '课程视频', bilibili: 'B 站播放器', external: '原站观看', direct: '授权直链' };
+const labels = {
+  local: '课程视频',
+  bilibili: 'B 站播放器',
+  external: '原站观看',
+  direct: '授权直链',
+};
 const blank: Video = {
   title: '',
   source_type: 'bilibili',
@@ -127,7 +134,11 @@ export function VideoEditor({
               <select
                 value={draft.source_type}
                 onChange={(e) =>
-                  set({ ...draft, caption_id: '', source_type: e.target.value as Video['source_type'] })
+                  set({
+                    ...draft,
+                    caption_id: '',
+                    source_type: e.target.value as Video['source_type'],
+                  })
                 }
               >
                 <option value="bilibili">B 站官方播放器</option>
@@ -222,6 +233,7 @@ export function VideoDesk({
   path,
   student,
   context,
+  slots,
   change,
   opened,
 }: {
@@ -229,24 +241,29 @@ export function VideoDesk({
   path: string;
   student: boolean;
   context: (s: string) => void;
+  slots: Slots;
   change: (v: Video, p: State) => void;
   opened: () => void;
 }) {
   const [selected, choose] = useState(() => {
     const resume = videos
       .filter((v) => v.progress?.position_seconds && !v.progress.completion_type)
-      .sort((a, b) => (b.progress?.updated_at || '').localeCompare(a.progress?.updated_at || ''))[0];
+      .sort((a, b) =>
+        (b.progress?.updated_at || '').localeCompare(a.progress?.updated_at || ''),
+      )[0];
     return resume ? videos.indexOf(resume) : 0;
   });
   const v = videos[selected];
   return (
     <section className="vd" aria-label="课程视频">
-      <div className="oc-row">
-        <strong>课程视频</strong>
-        <small>
-          {selected + 1} / {videos.length}
-        </small>
-      </div>
+      {videos.length > 1 && (
+        <div className="oc-row">
+          <strong>课程视频</strong>
+          <small>
+            {selected + 1} / {videos.length}
+          </small>
+        </div>
+      )}
       {videos.length > 1 && (
         <div className="vd-list">
           {videos.map((x, i) => (
@@ -256,7 +273,7 @@ export function VideoDesk({
           ))}
         </div>
       )}
-      <Track key={v.id} {...{ v, path, student, context, change, opened }} />
+      <Track key={v.id} {...{ v, path, student, context, slots, change, opened }} />
     </section>
   );
 }
@@ -266,6 +283,7 @@ function Track({
   path,
   student,
   context,
+  slots,
   change,
   opened,
 }: {
@@ -273,6 +291,7 @@ function Track({
   path: string;
   student: boolean;
   context: (s: string) => void;
+  slots: Slots;
   change: (v: Video, p: State) => void;
   opened: () => void;
 }) {
@@ -351,12 +370,6 @@ function Track({
   }, [v.id]);
   return (
     <>
-      <h3>{v.title}</h3>
-      <small>
-        {labels[v.source_type]} · {v.required ? '必学' : '选学'}{' '}
-        {v.duration_seconds > 0 ? ' · ' + duration(v.duration_seconds) : ''} · {v.source_license}
-      </small>
-      {v.description && <p>{v.description}</p>}
       {native ? (
         <>
           <video
@@ -410,7 +423,8 @@ function Track({
             </select>
             {student && (
               <small>
-                已保存至 {duration(state.position_seconds)} · 已覆盖 {duration(state.watched_seconds)}
+                已保存至 {duration(state.position_seconds)} · 已覆盖{' '}
+                {duration(state.watched_seconds)}
               </small>
             )}
           </div>
@@ -434,10 +448,15 @@ function Track({
           ) : v.cover_url ? (
             <img src={v.cover_url} alt={v.title} />
           ) : null}
-          <p>第三方视频由原站提供，知行只记录打开与手动完成。若无法播放，请在原站观看。</p>
         </>
       )}
-      <div className="oc-row">
+      <div className="oc-row study-video-meta">
+        <strong>{v.title}</strong>
+        <small>
+          {v.source_type === 'bilibili' ? '哔哩哔哩' : labels[v.source_type]} ·{' '}
+          {v.required ? '必学' : '选学'}
+          {v.duration_seconds > 0 ? ' · ' + duration(v.duration_seconds) : ''}
+        </small>
         {v.source_url && (
           <a
             href={v.source_url}
@@ -447,55 +466,72 @@ function Track({
               if (!native) visit();
             }}
           >
-            前往原站观看 ↗
+            原站观看 ↗
           </a>
-        )}
-        {v.source_type !== 'external' && (
-          <button
-            onClick={() => {
-              unavailable(false);
-              reload(retry + 1);
-            }}
-          >
-            重新加载视频
-          </button>
         )}
         {student &&
           (state.completion_type ? (
             <b>✓ {state.completion_type === 'manual' ? '手动完成' : '已覆盖 90%'}</b>
           ) : (
             <button disabled={!state.started} onClick={() => write('finish')}>
-              标记视频已学
+              视频已看完
             </button>
           ))}
       </div>
-      {student && (
-        <div className="oc-row vd-plan">
-          <label>
-            计划观看日期{' '}
-            <input
-              type="date"
-              value={state.planned_date || ''}
-              onChange={(e) => write('plan', { planned_date: e.target.value || null })}
-            />
-          </label>
-          {!native && (
+      <div className="oc-row study-video-help">
+        {!native && student && (
+          <small>站外视频只记录打开和手动完成。无法播放时可到原站观看。</small>
+        )}
+        <details key={String(broken)} open={broken || undefined}>
+          <summary>更多操作与来源</summary>
+          <p>{v.source_license}</p>
+          {v.description && <p>{v.description}</p>}
+          {v.source_type !== 'external' && (
+            <button
+              onClick={() => {
+                unavailable(false);
+                reload(retry + 1);
+              }}
+            >
+              重新加载视频
+            </button>
+          )}
+        </details>
+      </div>
+      {student &&
+        slots.dateSlot &&
+        createPortal(
+          <details className="study-schedule">
+            <summary>设置本节学习日期</summary>
             <label>
-              答疑时间点{' '}
+              计划观看日期 · {v.title}
               <input
-                placeholder="如 08:35"
-                maxLength={12}
-                value={time}
-                onChange={(e) => {
-                  stamp(e.target.value);
-                  context(v.title + ' · ' + e.target.value);
-                }}
+                type="date"
+                value={state.planned_date || ''}
+                onChange={(e) => write('plan', { planned_date: e.target.value || null })}
               />
             </label>
-          )}
-          <small>下方可按视频位置提问、参加测验或查看学习规划。</small>
-        </div>
-      )}
+          </details>,
+          slots.dateSlot,
+        )}
+      {student &&
+        !native &&
+        slots.timeSlot &&
+        createPortal(
+          <label className="study-time">
+            关联视频时间
+            <input
+              placeholder="如 08:35"
+              maxLength={12}
+              value={time}
+              onChange={(e) => {
+                stamp(e.target.value);
+                context(v.title + (e.target.value ? ' · ' + e.target.value : ''));
+              }}
+            />
+          </label>,
+          slots.timeSlot,
+        )}
       {error && <p role="alert">{error}</p>}
     </>
   );

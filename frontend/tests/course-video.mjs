@@ -71,6 +71,7 @@ try {
   await click(s, '查看课程');
   assert.equal(await s.locator('iframe').count(), 0);
   await click(s, '加入学习');
+  await s.getByText('阅读本节讲义',{exact:true}).click();
   await visible(s, '算法分析同步讲义');
   for (const page of [6, 7]) {
     if (page === 7) await s.getByRole('button', { name: /算法分析 7/ }).click();
@@ -80,22 +81,28 @@ try {
       el.muted=true;
       if(!el.videoWidth)await new Promise(resolve=>el.addEventListener('loadedmetadata',resolve,{once:true}))
     },null,{timeout:20000})
-    await s.locator('iframe').hover()
-    await s.frameLocator('iframe').locator('.bpx-player-ctrl-play').first().click({timeout:10000})
+    const width=await s.locator('.study-stage').evaluate(el=>el.clientWidth);
+    assert(width > 2*await s.locator('.oc-outline').evaluate(el=>el.clientWidth));
+    await s.locator('iframe').hover();
+    await s.frameLocator('iframe').locator('.bpx-player-ctrl-play').first().click({timeout:10000});
     const result = await v.evaluate(async (el) => {
       for (let i = 0; i < 40 && el.currentTime < 2; i++) await new Promise((r) => setTimeout(r, 400));
       el.pause();
       return [el.videoWidth, el.duration, el.currentTime];
     });
+    if (process.env.STUDY_PREVIEW && page===6) await s.locator('.study-space').screenshot({path:process.env.STUDY_PREVIEW});
     console.log('Bilibili', page, result);
     assert.ok(result[0] > 0 && result[2] >= 2);
   }
-  await click(s, '标记视频已学');
+  await click(s, '视频已看完');
   await visible(s, '手动完成');
+  await click(s,'学习规划');
+  await s.getByText('设置本节学习日期',{exact:true}).click();
   await s.getByLabel('计划观看日期').fill('2027-01-15');
   await visible(s, '2027-01-15');
   await s.reload();
   await click(s, '继续学习');
+  await click(s,'学习规划');
   await visible(s, '2027-01-15');
   await s.setViewportSize({ width: 390, height: 844 });
   assert.ok(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));

@@ -1,6 +1,21 @@
 # 知行 · 智能学习规划助手
 
-## 当前版本 0054_school
+## 三端课程卡片与学生学习页更新
+
+[卡片改动](docs/student-study/CARDS.md) · [学习页五阶段与合并步骤](docs/student-study/README.md) · [测试记录](docs/student-study/TESTS.md) · [合并包](delivery/student-study/README.md)
+
+已有 0054_school 的队友保存本地改动后，在干净的 main 分支执行以下命令，即可一次同步两次前端优化。沿用现有依赖，无需迁移数据库或重复打补丁。
+
+```powershell
+git pull --ff-only origin main
+Push-Location frontend
+npm run build
+Pop-Location
+```
+
+先暂存作答，再按 Ctrl + F5 刷新浏览器。首次安装前端依赖请在 frontend 目录执行 npm ci。
+
+## 全校课程库 0054_school
 
 [全校课程库使用与升级指南](docs/school-library/README.md) · [接口说明](docs/school-library/API.md) · [测试报告](docs/school-library/TESTS.md) · [离线增量包](delivery/school-library/README.md)
 

@@ -1,14 +1,38 @@
 import { SchoolLibrary } from './SchoolLibrary';
 import { useEffect, useState } from 'react';
 import { api } from '../api';
-import { Course, Named, Draft, root, modes, states, duration, copyDraft } from './model';
+import { Course, Named, Draft, root, modes, states, copyDraft } from './model';
 import { CourseEditor } from './CourseEditor';
 import { Player } from './Player';
 import { Report } from './Report';
 import './offerings.css';
 
 import { Pages } from './Pages';
-export default function CourseCenter({ role, initialClass }: { role: string; initialClass: string }) {
+export default function CourseCenter({
+  role,
+  initialClass,
+}: {
+  role: string;
+  initialClass: string;
+}) {
+  useEffect(() => {
+    function dismiss(event: MouseEvent | KeyboardEvent) {
+      const menu = document.querySelector<HTMLDetailsElement>('.oc-more[open]');
+      if (!menu) return;
+      if (event instanceof KeyboardEvent) {
+        if (event.key !== 'Escape') return;
+        menu.querySelector('summary')?.focus();
+      } else if (event.target instanceof Node && menu.contains(event.target)) return;
+      menu.open = false;
+    }
+    document.addEventListener('click', dismiss);
+    document.addEventListener('keydown', dismiss);
+    return () => {
+      document.removeEventListener('click', dismiss);
+      document.removeEventListener('keydown', dismiss);
+    };
+  }, []);
+  const [unsaved, setUnsaved] = useState(false);
   const student = role === 'student',
     teacher = role === 'teacher';
   const [view, setView] = useState(student ? 'mine' : 'manage');
@@ -107,27 +131,49 @@ export default function CourseCenter({ role, initialClass }: { role: string; ini
         <Report course={report} back={back} />
       ) : course ? (
         <>
-          <button onClick={back}>← 返回课程列表</button>
-          <section className="card">
-            <span className="oc-tag">{modes[course.mode]}</span>
-            <h2>{course.title}</h2>
-            <p>
-              {course.teacher_name} · {course.class_name || '全校'} · {course.lesson_count} 课时
-            </p>
-            <p>{course.description}</p>
-            <p>先修建议 · {course.prerequisites || '无特殊要求'}</p>
-            {student && !course.enrolled && (
-              <button className="primary" disabled={busy} onClick={() => enroll(course, true)}>
-                加入学习
-              </button>
-            )}
-          </section>
-          <Player key={course.id + String(course.enrolled)} course={course} student={student} />
+          <button
+            onClick={() => {
+              if (unsaved && !confirm('测验答案还没暂存，确定返回课程列表？')) return;
+              setUnsaved(false);
+              back();
+            }}
+          >
+            ← 返回课程列表
+          </button>
+          {(!student || !course.enrolled) && (
+            <section className="card">
+              <span className="oc-tag">{modes[course.mode]}</span>
+              <h2>{course.title}</h2>
+              <p>
+                {course.teacher_name} · {course.class_name || '全校'} · {course.lesson_count} 课时
+              </p>
+              <p>{course.description?.replace(/^【公开课试验 v1】/, '')}</p>
+              {course.prerequisites && <p>先修建议 · {course.prerequisites}</p>}
+              {student && !course.enrolled && (
+                <button className="primary" disabled={busy} onClick={() => enroll(course, true)}>
+                  加入学习
+                </button>
+              )}
+            </section>
+          )}
+          <Player
+            onDirty={setUnsaved}
+            key={course.id + String(course.enrolled)}
+            course={course}
+            student={student}
+          />
         </>
       ) : (
         <>
-          {!student && <SchoolLibrary teacher={teacher} classes={active} refresh={refresh}
-            reload={back} edit={id=>load(id,edit)}/>}
+          {!student && (
+            <SchoolLibrary
+              teacher={teacher}
+              classes={active}
+              refresh={refresh}
+              reload={back}
+              edit={(id) => load(id, edit)}
+            />
+          )}
           <div className="oc-row oc-tabs">
             {student ? (
               <>
@@ -249,58 +295,78 @@ export default function CourseCenter({ role, initialClass }: { role: string; ini
             <>
               <div className="oc-grid">
                 {list.items.map((c) => {
-                  const archived = c.status === 'archived',
-                    done = c.completed_required_count === c.required_count;
+                  const archived = c.status === 'archived';
+                  const done =
+                    c.required_count > 0 && c.completed_required_count === c.required_count;
+                  const learning = student && c.enrolled;
+                  const minutes = Math.ceil(c.video_seconds / 60);
+                  const time = [
+                    minutes >= 60 && Math.floor(minutes / 60) + ' 小时',
+                    minutes % 60 > 0 && (minutes % 60) + ' 分钟',
+                  ]
+                    .filter(Boolean)
+                    .join(' ');
+                  const facts = [
+                    c.lesson_count + ' 课时',
+                    !learning &&
+                      c.required_count > 0 &&
+                      c.required_count < c.lesson_count &&
+                      '必学 ' + c.required_count + ' 节',
+                    c.video_count > 0 && c.video_count + ' 个视频',
+                    c.timed_count > 0 &&
+                      time &&
+                      (c.timed_count < c.video_count ? '已知时长 ' : '约 ') + time,
+                  ].filter(Boolean);
+                  const raw = c.description || '';
+                  const note = '原导学资料标注待审核，仅用于试学。';
+                  const intro = raw
+                    .replace(/^【公开课试验 v1】/, '')
+                    .replace(note, '')
+                    .trim();
+                  const context = [
+                    student && c.teacher_name !== '管理员' && c.teacher_name,
+                    c.class_name,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ');
                   return (
                     <article key={c.id} className="card oc-card">
-                      <div className="oc-row">
-                        <span className="oc-tag">{modes[c.mode]}</span>
-                        <small>
-                          {!student || archived
-                            ? states[c.status]
-                            : c.enrolled
-                              ? done
-                                ? '已完成'
-                                : '已加入'
-                              : '可选'}
-                        </small>
+                      <div className="oc-row oc-heading">
+                        <span className="oc-tag">
+                          {c.mode === 'school_optional' ? '全校选修' : modes[c.mode]}
+                        </span>
+                        {(!student || archived) && <small>{states[c.status]}</small>}
+                        {raw.includes(note) && (
+                          <small className="oc-warning">资料待审核，仅供试学</small>
+                        )}
                       </div>
                       <h2>{c.title}</h2>
-                      <div>
-                        {c.teacher_name} · {c.class_name || '全校'}
-                      </div>
-                      {c.video_count > 0 && (
-                        <div>
-                          <span className="oc-tag">▶ {c.video_count} 个视频</span>{' '}
-                          {c.timed_count > 0 && (
-                            <small>
-                              {c.timed_count < c.video_count ? '已知时长' : '预计'}约{' '}
-                              {Math.ceil(c.video_seconds / 60)} 分钟
-                            </small>
-                          )}{' '}
-                          {!!c.external_count && <small> · 含 {c.external_count} 个原站链接</small>}
+                      {context && <small>{context}</small>}
+                      <div className="oc-facts">{facts.join(' · ')}</div>
+                      {learning ? (
+                        <div className="oc-progress">
+                          <div>
+                            {done ? '必学课时已完成' : '必学进度'}{' '}
+                            <strong>
+                              {c.completed_required_count} / {c.required_count}
+                            </strong>
+                          </div>
+                          <progress
+                            aria-label="必学进度"
+                            value={c.completed_required_count}
+                            max={c.required_count || 1}
+                          />
+                          {!done && c.last_title && <small>上次学到「{c.last_title}」</small>}
                         </div>
-                      )}
-                      <p>{c.description || '暂无简介'}</p>
-                      <div>
-                        {c.lesson_count} 课时 · 必学 {c.required_count} 节
-                      </div>
-                      {student && c.enrolled && (
-                        <>
-                          <progress value={c.completed_required_count} max={c.required_count} />
-                          <small>
-                            已完成 {c.completed_required_count}/{c.required_count}{' '}
-                            {c.last_title &&
-                              ' · 上次学习 ' + c.last_title + ' ' + duration(c.last_seconds)}
-                          </small>
-                        </>
+                      ) : (
+                        intro && <p>{intro}</p>
                       )}
                       <div className="oc-row oc-bottom">
                         {student ? (
                           !archived && (
                             <>
                               <button
-                                className="primary"
+                                className={c.enrolled ? 'primary' : undefined}
                                 disabled={busy}
                                 onClick={() => load(c.id, open)}
                               >
@@ -313,27 +379,29 @@ export default function CourseCenter({ role, initialClass }: { role: string; ini
                                   : '查看课程'}
                               </button>
                               {!c.enrolled ? (
-                                <button disabled={busy} onClick={() => enroll(c, true)}>
+                                <button
+                                  className="primary"
+                                  disabled={busy}
+                                  onClick={() => enroll(c, true)}
+                                >
                                   加入学习
                                 </button>
                               ) : (
                                 c.mode !== 'class_required' && (
-                                  <button disabled={busy} onClick={() => enroll(c, false)}>
-                                    退出课程
-                                  </button>
+                                  <details className="oc-more" name="course-actions">
+                                    <summary>更多</summary>
+                                    <div className="oc-actions">
+                                      <button disabled={busy} onClick={() => enroll(c, false)}>
+                                        退出课程
+                                      </button>
+                                    </div>
+                                  </details>
                                 )
                               )}
                             </>
                           )
                         ) : (
                           <>
-                            {teacher && !archived && <button disabled={busy} onClick={()=>{
-                              const note=prompt('仅限已授权的全校资料，提交后冻结当前大纲。填写入库说明');
-                              if(note!==null) void act(async()=>{
-                                await api('/school-courses/submissions','POST',{offering_id:c.id,revision:c.revision,note});
-                                back();alert('已提交，请在我的申请查看进度');
-                              });
-                            }}>提交入库</button>}
                             {c.status === 'draft' ? (
                               <button
                                 className="primary"
@@ -350,28 +418,56 @@ export default function CourseCenter({ role, initialClass }: { role: string; ini
                             <button disabled={busy} onClick={() => load(c.id, open)}>
                               预览
                             </button>
-                            <button
-                              disabled={busy}
-                              onClick={() => load(c.id, (d) => edit(copyDraft(d)))}
-                            >
-                              复制开课
-                            </button>
-                            {c.status === 'published' && (
-                              <button
-                                disabled={busy}
-                                onClick={() => {
-                                  if (confirm('归档后学生将无法继续学习，确定归档？'))
-                                    void act(async () => {
-                                      await api(root + '/' + c.id + '/archive', 'POST', {
-                                        revision: c.revision,
-                                      });
-                                      back();
-                                    });
-                                }}
-                              >
-                                归档
-                              </button>
-                            )}
+                            <details className="oc-more" name="course-actions">
+                              <summary>更多</summary>
+                              <div className="oc-actions">
+                                {' '}
+                                {teacher && !archived && (
+                                  <button
+                                    disabled={busy}
+                                    onClick={() => {
+                                      const note = prompt(
+                                        '仅限已授权的全校资料，提交后冻结当前大纲。填写入库说明',
+                                      );
+                                      if (note !== null)
+                                        void act(async () => {
+                                          await api('/school-courses/submissions', 'POST', {
+                                            offering_id: c.id,
+                                            revision: c.revision,
+                                            note,
+                                          });
+                                          back();
+                                          alert('已提交，请在我的申请查看进度');
+                                        });
+                                    }}
+                                  >
+                                    提交入库
+                                  </button>
+                                )}
+                                <button
+                                  disabled={busy}
+                                  onClick={() => load(c.id, (d) => edit(copyDraft(d)))}
+                                >
+                                  复制开课
+                                </button>
+                                {c.status === 'published' && (
+                                  <button
+                                    disabled={busy}
+                                    onClick={() => {
+                                      if (confirm('归档后学生将无法继续学习，确定归档？'))
+                                        void act(async () => {
+                                          await api(root + '/' + c.id + '/archive', 'POST', {
+                                            revision: c.revision,
+                                          });
+                                          back();
+                                        });
+                                    }}
+                                  >
+                                    归档
+                                  </button>
+                                )}
+                              </div>
+                            </details>{' '}
                           </>
                         )}
                       </div>

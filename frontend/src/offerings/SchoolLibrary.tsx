@@ -333,7 +333,8 @@ export function SchoolLibrary({ teacher, classes, refresh, reload, edit }: Props
                     <div className="oc-row">
                       <strong>{x.title}</strong>
                       <span className="oc-tag">V{x.number}</span>
-                      {x.subject || '未分类'} · {x.teacher_name} · {states[x.status]}
+                      {x.subject && x.subject + ' · '}
+                      {x.mine ? '我负责' : x.teacher_name} · {states[x.status]}
                       {x.status !== 'archived' && (
                         <small>
                           {x.selectable ? '全校选修' : '停招'} ·{' '}
@@ -447,47 +448,50 @@ export function SchoolLibrary({ teacher, classes, refresh, reload, edit }: Props
                         ) : (
                           x.mine &&
                           x.status !== 'archived' && (
-                            <form
-                              className="oc-row"
-                              onSubmit={(e) => {
-                                e.preventDefault();
-                                const f = new FormData(e.currentTarget);
-                                void call(
-                                  path + '/availability',
-                                  {
-                                    revision,
-                                    subject: f.get('subject'),
-                                    selectable: f.has('selectable'),
-                                    reusable: f.has('reusable'),
-                                  },
-                                  'PUT',
-                                );
-                              }}
-                            >
-                              <input
-                                name="subject"
-                                placeholder="设置学科"
-                                maxLength={60}
-                                defaultValue={x.subject}
-                              />
-                              <label>
+                            <details className="oc-settings">
+                              <summary>设置开放范围</summary>
+                              <form
+                                className="oc-row"
+                                onSubmit={(e) => {
+                                  e.preventDefault();
+                                  const f = new FormData(e.currentTarget);
+                                  void call(
+                                    path + '/availability',
+                                    {
+                                      revision,
+                                      subject: f.get('subject'),
+                                      selectable: f.has('selectable'),
+                                      reusable: f.has('reusable'),
+                                    },
+                                    'PUT',
+                                  );
+                                }}
+                              >
                                 <input
-                                  type="checkbox"
-                                  name="selectable"
-                                  defaultChecked={!!x.selectable}
-                                />{' '}
-                                开放选课
-                              </label>
-                              <label>
-                                <input
-                                  type="checkbox"
-                                  name="reusable"
-                                  defaultChecked={!!x.reusable}
-                                />{' '}
-                                教师可引用
-                              </label>
-                              <button>保存范围</button>
-                            </form>
+                                  name="subject"
+                                  placeholder="设置学科"
+                                  maxLength={60}
+                                  defaultValue={x.subject}
+                                />
+                                <label>
+                                  <input
+                                    type="checkbox"
+                                    name="selectable"
+                                    defaultChecked={!!x.selectable}
+                                  />{' '}
+                                  开放选课
+                                </label>
+                                <label>
+                                  <input
+                                    type="checkbox"
+                                    name="reusable"
+                                    defaultChecked={!!x.reusable}
+                                  />{' '}
+                                  教师可引用
+                                </label>
+                                <button>保存范围</button>
+                              </form>
+                            </details>
                           )
                         )}
                       </>

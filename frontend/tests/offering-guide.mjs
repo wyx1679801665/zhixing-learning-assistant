@@ -59,7 +59,7 @@ try {
         title: '编程',
         lessons: [
           {
-            title: '变量赋值',
+            extensions:['h0'], title: '变量赋值',
             videos: [{ source_type:'external', title:'变量讲解', source_url:'https://example.org/lesson', source_license:'测试' }],
             skill_ids: ['study-demo-variable'],
             resources: [{ resource_id: resource.id, version_id: resource.version_id }],
@@ -76,19 +76,33 @@ try {
   await s.goto(base + '/#offerings');
   await click('选课中心');
   await click('加入学习');
-  await s.getByLabel('测验用途').selectOption('diagnostic');
+  await s.getByText('拓展阅读（1）',{exact:true}).click();
+  await text('时间复杂度');
+  await s.getByText('拓展阅读（1）',{exact:true}).click();
+  await click('学习规划');
+  await click('制定学习计划 · 先做初测');
+  await s.getByText('自定义练习',{exact:true}).click();
+  assert.equal(await s.getByLabel('测验类型').inputValue(),'diagnostic');
+  await click('课时资料');
+  await click('随堂测验');
+  await s.getByText('自定义练习',{exact:true}).click();
+  await s.getByLabel('测验类型').selectOption('diagnostic');
   await click('开始初测（1 题）');
   await s.getByLabel('未定义').check();
   await text('尚未暂存');
+  await click('课时资料');
+  await click('随堂测验');
+  assert.ok(await s.getByLabel('未定义').isChecked());
   await click('暂存答案');
   await text('答案已同步');
   await s.reload();
   await click('继续学习');
+  await click('随堂测验');
   await click(/恢复初测/);
   assert.ok(await s.getByLabel('未定义').isChecked());
   await click('AI 答疑');
   await text('暂无可辅导知识点');
-  await click('课时测验');
+  await click('随堂测验');
   await click('提交测验');
   await text('得分 0.0');
   await click('请 AI 讲解这道题');
@@ -96,7 +110,9 @@ try {
   await text('未调用大模型');
   await text('来源：guide.txt');
   await click('返回知识点提问');
-  await s.getByLabel('答疑时间点').fill('08:35');
+  await click('总结本节重点');
+  assert.match(await s.getByLabel('我的学习问题').inputValue(),/总结本节重点/);
+  await s.getByLabel('关联视频时间').fill('08:35');
   await click('引用视频时间点');
   assert.match(await s.getByLabel('我的学习问题').inputValue(),/变量讲解 · 08:35/);
   await click('学习规划');
@@ -106,8 +122,9 @@ try {
   await click(/第 1 次规划的学习路径/);
   await click('保存学习路径');
   await text('当前学习路径');
-  await click('课时测验');
-  await s.getByLabel('测验用途').selectOption('practice');
+  await click('随堂测验');
+  await s.getByText('自定义练习',{exact:true}).click();
+  await s.getByLabel('测验类型').selectOption('practice');
   await click('开始练习（1 题）');
   await text('练习 · 作答中');
   await s.getByLabel('未定义').check();

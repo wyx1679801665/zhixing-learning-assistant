@@ -78,16 +78,19 @@ export function PublicLinks({
   }
   if (!links.length) return null;
   return (
-    <section aria-label="拓展学习资源">
-      <h3>拓展学习资源</h3>
-      <p>原站打开，部分平台需登录。仅记录点击和自报完成，不计观看时长、必学进度或成绩。</p>
+    <details className="study-links" aria-label="拓展阅读">
+      <summary>拓展阅读（{links.length}）</summary>
+      <p>站外选学，部分平台需登录。仅记录访问和手动完成，不计入必学进度或成绩。</p>
       {error && <p role="alert">{error}</p>}
       {links.map((link) => {
         const r = records[link.link_key] || link;
         return (
-          <article className="card" key={r.link_key}>
-            <small>{r.source}</small>
-            <h4>{r.title}</h4>
+          <article className="study-file" key={r.link_key}>
+            <div>
+              <strong>{r.title}</strong>
+              <br />
+              <small>{r.source}</small>
+            </div>
             <div className="oc-row">
               <a
                 href={r.url}
@@ -99,19 +102,17 @@ export function PublicLinks({
               </a>
               {student &&
                 (r.finished_at ? (
-                  <span className="oc-tag">已标记学完</span>
+                  <span className="oc-tag">✓ 已完成</span>
                 ) : r.visited_at ? (
                   <>
                     <span>已访问</span>
-                    <button onClick={() => track(r, 'finished')}>标记拓展已学</button>
+                    <button onClick={() => track(r, 'finished')}>标记已读</button>
                   </>
-                ) : (
-                  <small>未访问</small>
-                ))}
+                ) : null)}
             </div>
           </article>
         );
       })}
-    </section>
+    </details>
   );
 }

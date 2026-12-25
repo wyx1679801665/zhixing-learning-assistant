@@ -3,6 +3,7 @@ import { api } from '../api';
 import { Guide, Goal, Paper, Answers, Phase, Question, phases, papers } from './guide';
 
 type Props = {
+  initialPhase: Phase;
   mark: (value: boolean) => void;
   savedAnswers: (a: Answers) => void;
   data: Guide;
@@ -17,6 +18,7 @@ type Props = {
 };
 
 export function LessonQuiz({
+  initialPhase,
   mark,
   savedAnswers,
   data,
@@ -29,7 +31,8 @@ export function LessonQuiz({
   plan,
   afterSubmit,
 }: Props) {
-  const [phase, selectPhase] = useState<Phase>('practice');
+  const [custom, expand] = useState(false);
+  const [phase, selectPhase] = useState<Phase>(initialPhase);
   const [count, setCount] = useState(1),
     [selected, select] = useState<string[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>(),
@@ -72,7 +75,8 @@ export function LessonQuiz({
     };
   }, [phase, choices, count, data, retry]);
   const relevant = data.goals.filter(
-    (g) => g.status !== 'archived' && paper?.questions.some((q) => g.skill_ids.includes(q.skill_id)),
+    (g) =>
+      g.status !== 'archived' && paper?.questions.some((q) => g.skill_ids.includes(q.skill_id)),
   );
   const matching = relevant.filter((g) => !g.auto_enabled);
   const submitted = paper?.status === 'submitted';
@@ -108,36 +112,6 @@ export function LessonQuiz({
         </p>
       )}
       {data.project_mode && <p>项目课仅提供辅助练习，项目评价沿用教师量规。</p>}
-      <div className="oc-row">
-        <label>
-          测验用途{' '}
-          <select disabled={busy} value={phase} onChange={(e) => selectPhase(e.target.value as Phase)}>
-            <option value="practice">练习</option>
-            {!data.project_mode && (
-              <>
-                <option value="diagnostic">初测</option>
-                <option value="retest">重测</option>
-              </>
-            )}
-          </select>
-        </label>
-        <label>
-          每点题数{' '}
-          <select value={count} onChange={(e) => setCount(Number(e.target.value))}>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <option key={n}>{n}</option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <p>
-        {phase === 'diagnostic'
-          ? '初测使用选择题，提交后可以创建学习目标。'
-          : phase === 'retest'
-            ? '重测排除已见题。'
-            : '练习支持选择题和填空题。'}{' '}
-        可选最多 30 个知识点。
-      </p>
       {error ? (
         <p className="error">
           {error} <button onClick={() => again(retry + 1)}>重试</button>
@@ -146,26 +120,69 @@ export function LessonQuiz({
         <p>正在核对题库…</p>
       ) : (
         <>
-          {data.skills.map((s) => (
-            <label key={s.id} className="oc-check">
-              <input
-                type="checkbox"
-                checked={selected.includes(s.id)}
-                disabled={
-                  busy ||
-                  s.pending ||
-                  !(counts[s.id] >= count) ||
-                  (!selected.includes(s.id) && selected.length >= 30)
-                }
-                onChange={(e) =>
-                  select(e.target.checked ? [...selected, s.id] : selected.filter((id) => id !== s.id))
-                }
-              />
-              {s.name} · {s.pending ? '待交卷' : '可用 ' + (counts[s.id] || 0) + ' 题'}
-            </label>
-          ))}
+          <details
+            className="study-options"
+            open={custom}
+            onToggle={(e) => expand(e.currentTarget.open)}
+          >
+            <summary>自定义练习</summary>
+            <div className="oc-row">
+              <label>
+                测验类型{' '}
+                <select
+                  disabled={busy}
+                  value={phase}
+                  onChange={(e) => selectPhase(e.target.value as Phase)}
+                >
+                  <option value="practice">练习</option>
+                  {!data.project_mode && (
+                    <>
+                      <option value="diagnostic">初测</option>
+                      <option value="retest">重测</option>
+                    </>
+                  )}
+                </select>
+              </label>
+              <label>
+                每个知识点的题数{' '}
+                <select value={count} onChange={(e) => setCount(Number(e.target.value))}>
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <option key={n}>{n}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <p>
+              {phase === 'diagnostic'
+                ? '初测使用选择题，提交后可以创建学习目标。'
+                : phase === 'retest'
+                  ? '重测排除已见题。'
+                  : '练习支持选择题和填空题。'}{' '}
+              可选最多 30 个知识点。
+            </p>
+            {data.skills.map((s) => (
+              <label key={s.id} className="oc-check">
+                <input
+                  type="checkbox"
+                  checked={selected.includes(s.id)}
+                  disabled={
+                    busy ||
+                    s.pending ||
+                    !(counts[s.id] >= count) ||
+                    (!selected.includes(s.id) && selected.length >= 30)
+                  }
+                  onChange={(e) =>
+                    select(
+                      e.target.checked ? [...selected, s.id] : selected.filter((id) => id !== s.id),
+                    )
+                  }
+                />
+                {s.name} · {s.pending ? '待交卷' : '可用 ' + (counts[s.id] || 0) + ' 题'}
+              </label>
+            ))}
+          </details>
           {!data.skills.some((s) => counts[s.id] >= count) && (
-            <p>题量不足，可切换用途、减少题数或请管理员补题。视频和讲义仍可学习。</p>
+            <p>题量不足，可切换测验类型、减少题数或请管理员补题。视频和讲义仍可学习。</p>
           )}
           <button
             className="primary"
@@ -194,7 +211,9 @@ export function LessonQuiz({
           <h3>
             {phases[paper.phase]} · {submitted ? '已交卷' : '作答中'}
           </h3>
-          {unavailable && !submitted && <p className="error">试卷中有停用题目，请联系管理员处理。</p>}
+          {unavailable && !submitted && (
+            <p className="error">试卷中有停用题目，请联系管理员处理。</p>
+          )}
           {paper.evaluation && (
             <p className="notice">
               得分 {paper.evaluation.score.toFixed(1)} · 答对 {paper.evaluation.correct_count}/
@@ -300,23 +319,25 @@ export function LessonQuiz({
           )}
         </section>
       )}
-      <details className="og-history">
-        <summary>相关测验记录（{data.history.length}）</summary>
-        <p>同一基础课程中，试题范围完全属于本课时的个人试卷。</p>
-        {data.history.map((a) => (
-          <button
-            className="oc-line"
-            key={a.id}
-            disabled={busy || paper?.id === a.id}
-            onClick={() => {
-              if (a.id !== paper?.id && canSwitch()) run(() => open(a.id));
-            }}
-          >
-            {phases[a.phase]} · {new Date(a.created_at).toLocaleString()} ·{' '}
-            {a.status === 'open' ? '恢复作答' : a.score?.toFixed(1) + ' 分'}
-          </button>
-        ))}
-      </details>
+      {!!data.history.length && (
+        <details className="og-history">
+          <summary>历史测验记录（{data.history.length}）</summary>
+          <p>同一基础课程中，试题范围完全属于本课时的个人试卷。</p>
+          {data.history.map((a) => (
+            <button
+              className="oc-line"
+              key={a.id}
+              disabled={busy || paper?.id === a.id}
+              onClick={() => {
+                if (a.id !== paper?.id && canSwitch()) run(() => open(a.id));
+              }}
+            >
+              {phases[a.phase]} · {new Date(a.created_at).toLocaleString()} ·{' '}
+              {a.status === 'open' ? '恢复作答' : a.score?.toFixed(1) + ' 分'}
+            </button>
+          ))}
+        </details>
+      )}
     </div>
   );
 }

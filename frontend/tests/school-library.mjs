@@ -55,6 +55,10 @@ try {
     ],
   });
   await t.goto(base + '/#offerings');
+  await t.locator('.oc-card summary').first().click();
+  await t.keyboard.press('Escape');
+  assert.equal(await t.locator('.oc-more[open]').count(),0);
+  await t.locator('.oc-card summary').first().click();
   await click(t, '提交入库');
   await t.getByRole('button', { name: /我的申请.*1/ }).waitFor();
   await a.goto(base + '/#offerings');
@@ -65,6 +69,7 @@ try {
   await click(a, '通过入库');
   await a.getByRole('button', { name: /入库审核.*0/ }).waitFor();
   await a.locator('.school-library').getByRole('button', { name: '全校课程', exact: true }).click();
+  await a.getByText('设置开放范围', { exact: true }).click();
   await a.getByLabel('开放选课').check();
   await a.getByLabel('教师可引用').check();
   await click(a, '保存范围');

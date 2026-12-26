@@ -226,7 +226,7 @@ export function SchoolStatistics({ refresh }: { refresh: number }) {
               <div>
                 <b>{x.title}</b>
                 <small>
-                  第 {x.number} 版 · {x.subject || '未分类'} ·{' '}
+                  {x.subject || '未分类'} ·{' '}
                   {x.status === 'archived' ? '已归档' : x.selectable ? '在招' : '停招'}
                 </small>
               </div>

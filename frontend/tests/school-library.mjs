@@ -108,7 +108,9 @@ try {
   assert.ok(await t.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   await t.getByLabel('班级类型').selectOption('class_optional');
   await click(t, '确认引用');
-  await visible(t, '已引用 V1');
+  await visible(t, '引用班级 已引用');
+  const versionLabel = /\b[vV]\s*\d+|第\s*\d+\s*版/;
+  assert.doesNotMatch(await t.locator('.school-catalog').innerText(), versionLabel);
   await s.goto(base + '/#offerings');
   await click(s, '选课中心');
   await visible(s, '校级算法');
@@ -165,6 +167,7 @@ try {
   await click(a, '← 返回');
   await click(a, '课程管理');
   assert.equal(await a.locator('.sg-course').count(), 1);
+  assert.doesNotMatch(await a.locator('.sg-course').innerText(), versionLabel);
   await a.locator('.sg-more summary').click();
   await click(a, '版本记录');
   await visible(a, '第 2 版');

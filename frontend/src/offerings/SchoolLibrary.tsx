@@ -290,7 +290,7 @@ export function SchoolLibrary({ requestOpen, teacher, classes, refresh, reload, 
                     <option value="reusable">可引用课程</option>
                   </select>
                 )}
-                {!loading && !error && <small>共 {total} 个版本</small>}
+                {!loading && !error && <small>共 {total} 条结果</small>}
               </div>
               <div className={teacher ? 'oc-grid school-catalog' : undefined}>
               {items.map((x) => {
@@ -310,7 +310,6 @@ export function SchoolLibrary({ requestOpen, teacher, classes, refresh, reload, 
                   <article key={x.id + ':' + revision}>
                     <div className="oc-row">
                       <strong>{x.title}</strong>
-                      <span className="oc-tag">V{x.number}</span>
                       {x.subject && x.subject + ' · '}
                       {x.mine ? '我负责' : x.teacher_name} · {states[x.status]}
                       {x.status !== 'archived' && (
@@ -468,7 +467,7 @@ export function SchoolLibrary({ requestOpen, teacher, classes, refresh, reload, 
               <p>{preview.snapshot.description}</p>
               {preview.previous && (
                 <p>
-                  相比 V{preview.previous}，变动项为{' '}
+                  与此前引用的课程相比，变动项为{' '}
                   {preview.changes?.map((k) => fields[k] || k).join('、') || '无'}
                 </p>
               )}
@@ -520,18 +519,18 @@ function TeacherCourseCard({ course, classes, preview, adopt }: {
         <span className={course.reusable ? 'oc-tag' : 'school-readonly'}>
           {course.reusable ? '可引用' : '仅可预览'}
         </span>
-        <small>{course.subject && course.subject + ' · '}第 {course.number} 版</small>
+        {course.subject && <small>{course.subject}</small>}
       </div>
       <h2>{course.title}</h2>
       {intro && <p>{intro}</p>}
       {used.map(a => (
         <small key={a.class_id + ':' + a.number}>
-          {classes.find(c => c.id === a.class_id)?.name || '原班级'} 已引用 V{a.number}
-          {a.number < course.number && '，可查看新版'}
+          {classes.find(c => c.id === a.class_id)?.name || '原班级'} 已引用
+          {a.number < course.number ? '，课程有更新' : a.number > course.number ? '，已使用更新的内容' : ''}
         </small>
       ))}
       {!course.reusable ? <small>如需引用，请联系管理员。</small>
-        : !available.length && <small>{classes.length ? '所有班级均已引用此版本' : '请先创建班级，再引用课程。'}</small>}
+        : !available.length && <small>{classes.length ? '所有班级均已引用' : '请先创建班级，再引用课程。'}</small>}
       <div className="oc-row oc-bottom">
         {!!course.reusable && available.length > 0 && (
           <button className="primary" aria-expanded={open} onClick={() => setOpen(!open)}>

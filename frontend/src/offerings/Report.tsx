@@ -170,12 +170,7 @@ export function Report({ course, back, start = '', end = '' }: Props) {
           : course.class_name +
             ' · ' +
             (course.mode === 'class_required' ? '按当前有效班级名单统计' : '按当前在选学生统计')}
-        {stats?.school && (
-          <>
-            {' '}
-            · 第 {stats.school.number} 版 {stats.school.subject}
-          </>
-        )}
+        {stats?.school?.subject && <> · {stats.school.subject}</>}
       </p>
       {school && notice && <p role="alert">{notice}</p>}
       {error ? (

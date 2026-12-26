@@ -232,7 +232,6 @@ function CourseCard({
     <article className="sg-box sg-course">
       <div className="sg-row">
         <span className="sg-tag">{states[v.status]}</span>
-        <small>第 {v.number} 版</small>
         {versions[0].number > v.number && <small>{draft ? '有新版草稿' : '历史版本'}</small>}
       </div>
       <h3>{v.title}</h3>
@@ -383,7 +382,7 @@ export function Resources({
       {list.slice((page - 1) * 9, page * 9).map(({ v, c, i, detail, tips }) => (
         <article className="sg-box" key={v.id + c.id}>
           <small>
-            {v.title} · 第 {v.number} 版 · {states[v.status]} · {v.teacher_name}
+            {v.title} · {states[v.status]} · {v.teacher_name}
           </small>
           <h3>
             {detail && detail.chapter + ' / '}

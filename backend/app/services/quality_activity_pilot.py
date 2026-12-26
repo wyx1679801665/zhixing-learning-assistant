@@ -1,4 +1,5 @@
 """Admin-only single-case pilot for the offline teaching-v5 activity contract."""
+from app.services.ai_runtime import secret as ai_secret
 import json
 from pathlib import Path
 import hashlib
@@ -90,7 +91,7 @@ def run_pilot(config_id,topic,actor,scenario='default',material_version='v1'):
     elif scenario=='missing_source':sample['sources']=[source for source in sample['sources'] if source['role']!='target']
     if scenario!='default':sample['id']+='-'+scenario
     spec=request(sample)
-    if spec['status']=='candidate' and not os.getenv(config['secret_env']):fail(409,'服务端没有模型密钥','MODEL_KEY_MISSING')
+    if spec['status']=='candidate' and not ai_secret(config['secret_env']):fail(409,'服务端没有模型密钥','MODEL_KEY_MISSING')
     started=now()
     response=None
     metadata=None

@@ -114,10 +114,12 @@ def fetch_page(url):
     raise ValueError('网页重定向次数超过限制')
 
 
+from app.services import ai_runtime as rt
+
 def search_status():
-    provider=os.getenv('ZHIXING_SEARCH_PROVIDER','tavily')
+    provider=rt.get('search',os.getenv('ZHIXING_SEARCH_PROVIDER','tavily'))
     key_name='DASHSCOPE_API_KEY' if provider=='dashscope' else 'TAVILY_API_KEY'
-    return {'provider':provider,'configured':bool(os.getenv(key_name)) and provider in ('tavily','dashscope')}
+    return {'provider':provider,'configured':rt.ready(key_name) and rt.get('mode')!='local' and provider in ('tavily','dashscope')}
 
 
 class SearchProviderError(ValueError):
@@ -139,6 +141,18 @@ class SearchProviderError(ValueError):
 def search_web(query, *, timeout=None):
     status=search_status()
     if not status['configured']:raise ValueError('实时搜索尚未配置，请联系管理员配置搜索服务')
+    ticket=rt.reserve(status['provider'],'web-search')
+    try:
+        result=_search_web(query,timeout=timeout)
+    except Exception:
+        rt.finish(ticket)
+        raise
+    rt.finish(ticket,ok=True)
+    return result
+
+def _search_web(query, *, timeout=None):
+    status=search_status()
+    if not status['configured']:raise ValueError('实时搜索尚未配置，请联系管理员配置搜索服务')
     if timeout is None:
         default=90.0 if status['provider']=='dashscope' else 30.0
         try:timeout=float(os.getenv('ZHIXING_SEARCH_TIMEOUT_SECONDS',str(default)))
@@ -148,7 +162,7 @@ def search_web(query, *, timeout=None):
             trust_env=os.getenv('ZHIXING_CLOUD_TRUST_ENV','0')=='1') as client:
         if status['provider']=='dashscope':
             response=client.post('https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation',
-                headers={'Authorization':'Bearer '+os.environ['DASHSCOPE_API_KEY']},
+                headers={'Authorization':'Bearer '+rt.secret('DASHSCOPE_API_KEY')},
                 json={'model':os.getenv('ZHIXING_SEARCH_MODEL','qwen-plus'),'input':{'messages':[{'role':'user','content':query}]},
                       'parameters':{'enable_search':True,'result_format':'message','search_options':{'forced_search':True,'enable_source':True}}})
             if response.status_code!=200:raise SearchProviderError(status['provider'],response.status_code)
@@ -156,7 +170,7 @@ def search_web(query, *, timeout=None):
             if not isinstance(info,dict) or not isinstance(info.get('search_results'),list):raise SearchProviderError(status['provider'],missing_sources=True)
             raw=info['search_results']
         else:
-            response=client.post('https://api.tavily.com/search',json={'api_key':os.environ['TAVILY_API_KEY'],'query':query,'max_results':5,'search_depth':'basic','include_raw_content':False})
+            response=client.post('https://api.tavily.com/search',json={'api_key':rt.secret('TAVILY_API_KEY'),'query':query,'max_results':5,'search_depth':'basic','include_raw_content':False})
             if response.status_code!=200:raise SearchProviderError(status['provider'],response.status_code)
             raw=response.json().get('results')
     if not isinstance(raw,list):raise ValueError('搜索服务返回格式异常')

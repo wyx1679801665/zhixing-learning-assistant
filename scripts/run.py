@@ -3,11 +3,19 @@ import argparse, json, os, socket, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
+parser.add_argument('--lan',action='store_true')
 parser.add_argument('--check', action='store_true')
 parser.add_argument('--port', type=int, default=8000)
 parser.add_argument('--open-browser', action='store_true')
 args = parser.parse_args()
 os.chdir(ROOT)
+sys.path.insert(0,str(ROOT/'scripts'))
+if args.lan:
+    from ipaddress import ip_address
+    addresses=[ip for ip in socket.gethostbyname_ex(socket.gethostname())[2]
+               if ip_address(ip).is_private and not ip_address(ip).is_loopback]
+    if not addresses:raise SystemExit('No private IPv4 interface')
+    os.environ['ZHIXING_ALLOWED_HOSTS']=','.join(addresses)
 sys.path.insert(0, str(ROOT / 'backend'))
 os.environ['PYTHONPATH'] = str(ROOT / 'backend')
 os.environ.setdefault('ZHIXING_DATA', str(ROOT / 'backend' / 'data'))
@@ -53,4 +61,4 @@ else:
                 except Exception:
                     print(f'Open http://127.0.0.1:{args.port}/ in your browser.')
 
-    LocalServer(uvicorn.Config(app, host='127.0.0.1', port=args.port)).run()
+    LocalServer(uvicorn.Config(app, host='0.0.0.0' if args.lan else '127.0.0.1', port=args.port)).run()

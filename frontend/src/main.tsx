@@ -16,6 +16,7 @@ import {QuestionBank,TeacherAssessments} from './QuestionBank';
 import {PhoneSecurity} from './PhoneSecurity';
 import {ModelQuality} from './ModelQuality';
 import {ModelActivation} from './ModelActivation';
+import {AiDeployment} from './AiDeployment';
 import {SearchSettings} from './SearchSettings';
 import {CodeCasesEditor} from './CodeCasesEditor';
 import {QuestionEditor} from './QuestionEditor';
@@ -76,6 +77,7 @@ function WorkspaceNavigation({role,page}:{role:User['role'];page:string}){
 }
 
 const modelPresets: Record<string, {label:string;model:string;endpoint:string;secretEnv:string}> = {
+    ollama: {label:'本机 Ollama',model:'qwen3:0.6b',endpoint:'http://127.0.0.1:11434',secretEnv:'ZHIXING_LOCAL_OLLAMA'},
     dashscope: {label:'阿里云千问',model:'qwen-plus',endpoint:'https://dashscope.aliyuncs.com/compatible-mode/v1',secretEnv:'DASHSCOPE_API_KEY'},
     openai: {label:'OpenAI GPT',model:'',endpoint:'https://api.openai.com/v1',secretEnv:'OPENAI_API_KEY'},
     deepseek: {label:'DeepSeek',model:'deepseek-flash',endpoint:'https://api.deepseek.com',secretEnv:'DEEPSEEK_API_KEY'},
@@ -133,6 +135,7 @@ function App() {
  const [changingPassword,setChangingPassword]=useState(false);
     const [registering,setRegistering]=useState(false),[registeredName,setRegisteredName]=useState('');
     const [resourceFilters,setResourceFilters]=useState<Record<string,string>>({});
+    const [verifiedModel,setVerifiedModel]=useState('');
     const [modelProvider,setModelProvider]=useState('dashscope');
     const modelPreset=modelPresets[modelProvider]||modelPresets.dashscope;
     const [user, setUser] = useState<User | null>(null), [ready, setReady] = useState(false), [page, setPage] = useState(location.hash.slice(1).split('?')[0] || 'home');
@@ -357,14 +360,14 @@ function App() {
     else if (page === 'projects'&&user.role!=='student')
         content = <ProjectReviewInbox/>;
     else if (page === 'settings')
-        content = <><SearchSettings/><Card><h2>云端模型配置</h2><form key={modelProvider} onSubmit={e => { const f = form(e); action(() => api('/admin/model-configs', 'POST', {...Object.fromEntries(f),timeout_seconds:Number(f.get('timeout_seconds')),max_tokens:Number(f.get('max_tokens')),temperature:Number(f.get('temperature'))})); }}><Field label="服务商"><select value={modelProvider} onChange={event=>setModelProvider(event.target.value)}>{Object.entries(modelPresets).map(([id,preset])=><option key={id} value={id}>{preset.label}</option>)}</select></Field><Field label="模型名称"><input name="model" defaultValue={modelPreset.model} placeholder="填写API账号可用的模型ID" required/></Field><Field label="兼容接口Base URL"><input name="endpoint" type="url" defaultValue={modelPreset.endpoint} required/></Field><Field label="服务端密钥环境变量名"><input name="secret_env" defaultValue={modelPreset.secretEnv} required/></Field><p className="footnote">密钥由服务器环境配置，这里不接收或回显API Key。保存后进行真实能力评估，再激活。</p><Field label="请求超时秒数"><input name="timeout_seconds" type="number" defaultValue={45} min={3} max={60} required/></Field><Field label="输出令牌上限"><input name="max_tokens" type="number" defaultValue={2048} min={256} max={8192} required/></Field><Field label="生成温度"><input name="temperature" type="number" disabled={modelProvider==='openai'} defaultValue={modelProvider==='openai'?1:0.2} min={0} max={2} step={0.1} required/></Field>{modelProvider==='openai'&&<p>GPT请求使用模型默认采样参数，请选择支持Chat Completions及JSON输出的模型。</p>}{modelProvider==='deepseek'&&<p>DeepSeek默认使用非思考模式和JSON输出，实际可用性以服务端能力试验为准。</p>}<Field label="提示词版本"><input name="prompt_version" defaultValue="zhixing-v1" required/></Field><button disabled={busy}>登记配置</button></form></Card>{(data || []).map((c: Obj) => <Card key={c.id}><div className="row"><h2>{c.model}</h2><Tag>{c.status}</Tag></div><p>{c.endpoint}</p><button type="button" className="danger" disabled={busy} onClick={()=>{
+        content = <><AiDeployment choose={(p,m)=>{setModelProvider(p);setVerifiedModel(m)}}/><SearchSettings/><Card><h2>登记模型</h2><form key={modelProvider+verifiedModel} onSubmit={e => { const f = form(e); action(() => api('/admin/model-configs', 'POST', {...Object.fromEntries(f),timeout_seconds:Number(f.get('timeout_seconds')),max_tokens:Number(f.get('max_tokens')),temperature:Number(f.get('temperature'))})); }}><Field label="服务商"><select value={modelProvider} onChange={event=>{setVerifiedModel('');setModelProvider(event.target.value)}}>{Object.entries(modelPresets).map(([id,preset])=><option key={id} value={id}>{preset.label}</option>)}</select></Field><Field label="模型名称"><input name="model" defaultValue={verifiedModel||modelPreset.model} placeholder="填写API账号可用的模型ID" required/></Field><Field label="兼容接口Base URL"><input name="endpoint" readOnly={modelProvider==='ollama'} type="url"  defaultValue={modelPreset.endpoint} required/></Field><Field label="服务端密钥环境变量名"><input name="secret_env" readOnly defaultValue={modelPreset.secretEnv} required/></Field><p className="footnote">请在上方配置密钥，本机 Ollama 无需密钥。保存后进行真实能力评估，再激活。</p><Field label="请求超时秒数"><input name="timeout_seconds" type="number" defaultValue={modelProvider==='ollama'?60:45} min={3} max={60} required/></Field><Field label="输出令牌上限"><input name="max_tokens" type="number" defaultValue={2048} min={256} max={8192} required/></Field><Field label="生成温度"><input name="temperature" type="number" disabled={modelProvider==='openai'} defaultValue={modelProvider==='openai'?1:0.2} min={0} max={2} step={0.1} required/></Field>{modelProvider==='openai'&&<p>GPT请求使用模型默认采样参数，请选择支持Chat Completions及JSON输出的模型。</p>}{modelProvider==='deepseek'&&<p>DeepSeek默认使用非思考模式和JSON输出，实际可用性以服务端能力试验为准。</p>}<Field label="提示词版本"><input name="prompt_version" defaultValue="zhixing-v1" required/></Field><button disabled={busy}>登记配置</button></form></Card>{(data || []).map((c: Obj) => <Card key={c.id}><div className="row"><h2>{c.model}</h2><Tag>{c.status}</Tag></div><p>{c.endpoint}</p><button type="button" className="danger" disabled={busy} onClick={()=>{
             const warning=c.status==='active'?'删除当前激活配置会停止新请求使用此模型。确认删除？':'确认删除这份模型配置？';
             if(!window.confirm(warning))return;
             void action(async()=>{
                 try {await api('/admin/model-configs/'+encodeURIComponent(c.id),'DELETE')}
                 catch(e){if(e instanceof ApiError&&(e.status===405||(e.status===404&&e.message==='Not Found')))throw new Error('当前后端尚未载入删除接口，请重启云端服务后重试。');throw e}
             },'模型配置已删除');
-        }}>删除配置</button><p>密钥环境变量：{c.secret_env} · {c.key_ready?'当前服务进程已配置密钥':'当前服务进程缺少密钥'}</p><p>评估：{c.evaluation}</p><ModelQuality configId={c.id} onChanged={refresh}/><button disabled={busy} onClick={() => action(() => api(`/admin/model-configs/${c.id}/evaluate`, 'POST'), '已完成真实JSON连通性评估；搜索能力仍未验证')}>真实能力试验</button><ModelActivation config={c} onChanged={refresh}/></Card>)}</>;
+        }}>删除配置</button><p>{c.secret_env==='ZHIXING_LOCAL_OLLAMA'?'本地推理 · 无需密钥':c.key_ready?'密钥已配置':'尚未配置密钥'}</p><p>评估：{c.evaluation}</p><ModelQuality configId={c.id} onChanged={refresh}/><button disabled={busy} onClick={() => action(() => api(`/admin/model-configs/${c.id}/evaluate`, 'POST'), '已完成真实JSON连通性评估；搜索能力仍未验证')}>真实能力试验</button><ModelActivation config={c} onChanged={refresh}/></Card>)}</>;
     else if (page === 'graphs')
         content = <><GraphManager/><QuestionCandidates/></>;
     else if (page === 'audit')

@@ -1,0 +1,2 @@
+# Core/widgets/network only; no Qt WebEngine or Qt Addons.
+PySide6-Essentials>=6.10,<7

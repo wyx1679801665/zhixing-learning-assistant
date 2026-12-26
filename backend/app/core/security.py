@@ -40,6 +40,7 @@ def current_user(request: Request):
         fail(401, '请登录或重新登录', 'UNAUTHENTICATED')
     if user['must_change'] and request.url.path not in ('/api/v1/auth/me','/api/v1/auth/change-password','/api/v1/auth/logout'):
         fail(403, '首次登录请先修改密码', 'PASSWORD_CHANGE_REQUIRED')
+    request.state.identity=(user['id'],user['role'])
     request.state.actor_id=user['id']
     return user
 

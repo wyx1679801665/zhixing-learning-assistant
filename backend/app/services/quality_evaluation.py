@@ -1,4 +1,5 @@
 """Record real provider outputs for a synthetic 60-case learning-plan evaluation."""
+from app.services.ai_runtime import secret as ai_secret
 import json
 from pathlib import Path
 from app.core.db import transaction,one,now,dump,uid,insert
@@ -90,7 +91,7 @@ def evaluate(config_id,output,operator,previous=None):
         config=one(db,'SELECT * FROM model_configs WHERE id=:id',id=config_id)
         if not config:raise ValueError('模型配置不存在')
     import os
-    if not os.getenv(config['secret_env']):raise ValueError('服务端模型密钥尚未配置，未执行评价')
+    if not ai_secret(config['secret_env']):raise ValueError('服务端模型密钥尚未配置，未执行评价')
     destination=Path(output).resolve()
     if destination.exists():raise ValueError('评价输出目标已存在，请使用新文件名')
     import hashlib

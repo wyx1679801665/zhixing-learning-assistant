@@ -3,6 +3,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 import os
 import asyncio
+from app.api import ai_setup
+from app.services import ai_runtime as rt
 from fastapi import FastAPI,Request,HTTPException
 from fastapi.responses import JSONResponse,FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -58,6 +60,7 @@ app.add_middleware(TrustedHostMiddleware,allowed_hosts=['127.0.0.1','localhost',
 
 @app.middleware('http')
 async def safety(request:Request,call_next):
+    rt.actor.set(request.scope.setdefault("state",{}))
     request.state.request_id=uid()
     if request.method not in ('GET','HEAD','OPTIONS'):
         # All browser mutations must originate from the same host, including login.
@@ -83,7 +86,7 @@ async def errors(request,exc):
     detail=exc.detail if isinstance(exc.detail,dict) else {'message':str(exc.detail),'code':'REQUEST_FAILED'}
     return JSONResponse({**detail,'request_id':getattr(request.state,'request_id','')},status_code=exc.status_code,headers=exc.headers)
 
-for router in (discovery.router,project_work.router,projects.router,tutor.router,auth.router,classes.router,resources.router,tasks.router,goals.router,profiles.router,models.router,management.router,evidence.router,question_bank.router):
+for router in (ai_setup.router,discovery.router,project_work.router,projects.router,tutor.router,auth.router,classes.router,resources.router,tasks.router,goals.router,profiles.router,models.router,management.router,evidence.router,question_bank.router):
     app.include_router(router,prefix='/api/v1')
 
 @app.get('/api/v1/health')
@@ -98,7 +101,7 @@ def health():
             config = one(db, "SELECT secret_env FROM model_configs WHERE status='active' LIMIT 1")
             checks['database'] = 'ok'
             if config:
-                checks['model'] = 'configured' if os.getenv(config['secret_env']) else 'missing_key'
+                checks['model'] = 'configured' if rt.ready(config['secret_env']) else 'missing_key'
             else:
                 checks['model'] = 'not_configured'
     except SQLAlchemyError:

@@ -1,3 +1,4 @@
+from app.services.ai_runtime import secret as ai_secret
 """Free engineering goals use catalogue identities, never semantic alias guessing."""
 import hashlib,json,os
 from datetime import datetime,timedelta
@@ -74,7 +75,7 @@ def scope(db,selected,pilot=False):
 def model_call(agent,payload,timeout_budget=None):
     with transaction() as db:
         config=one(db,"SELECT * FROM model_configs WHERE status='active' ORDER BY created_at DESC LIMIT 1")
-        if not config or not os.getenv(config['secret_env']):fail(503,'目标解析模型尚未启用或服务端没有密钥，请管理员启用模型并通过云端入口启动服务','MODEL_KEY_MISSING')
+        if not config or not ai_secret(config['secret_env']):fail(503,'目标解析模型尚未启用或服务端没有密钥，请管理员启用模型并通过云端入口启动服务','MODEL_KEY_MISSING')
         from app.services.quality_policy import activation_state
         if not activation_state(db,config)['allowed']:fail(409,'请管理员完成复核或带风险激活模型','MODEL_QUALITY_REQUIRED')
     if timeout_budget is not None:

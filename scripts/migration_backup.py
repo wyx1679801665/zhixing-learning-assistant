@@ -26,7 +26,7 @@ def before_migration(data, target_revision):
             if copied.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
                 raise RuntimeError('Upgrade backup integrity check failed')
         for item in data.iterdir():
-            if item.name in ('upgrade-backups', 'zhixing.db', 'zhixing.db-wal', 'zhixing.db-shm'):
+            if item.name.startswith('ai-runtime.sqlite') or item.name in ('upgrade-backups', 'zhixing.db', 'zhixing.db-wal', 'zhixing.db-shm'):
                 continue
             if item.is_symlink():
                 raise RuntimeError('Data backup refuses symbolic links')

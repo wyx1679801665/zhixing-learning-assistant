@@ -1,4 +1,5 @@
 """Evidence-grounded tutoring; never writes assessment, mastery or progress facts."""
+from app.services.ai_runtime import secret as ai_secret
 import json,os,time
 from datetime import datetime,timezone
 from typing import Literal
@@ -41,11 +42,13 @@ def evidence(db,user,cid,sid,cloud=False):
 
 def active_config(db):
     config=one(db,"SELECT * FROM model_configs WHERE status='active' ORDER BY created_at DESC LIMIT 1")
+    from app.services.ai_runtime import local_tutor
+    config=local_tutor(db,config)
     if not config:fail(409,'请管理员先配置、评估并激活模型，或选择本地阅读引导','TUTOR_MODEL_NOT_READY')
     from app.services.quality_policy import activation_state
     if not activation_state(db,config)['allowed']:
         fail(409,'模型尚未完成当前teaching-v4基础质量复核，暂不开放云端辅导；该报告不代替辅导专项验收','MODEL_QUALITY_REQUIRED')
-    if not os.getenv(config['secret_env']):fail(503,'服务端尚未配置模型密钥，可使用本地阅读引导','MODEL_KEY_MISSING')
+    if not ai_secret(config['secret_env']):fail(503,'服务端尚未配置模型密钥，可使用本地阅读引导','MODEL_KEY_MISSING')
     return config
 
 def validate_reply(reply,sources):

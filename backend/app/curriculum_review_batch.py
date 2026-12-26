@@ -1,4 +1,5 @@
 """Resume evidence-only teaching reviews of published curriculum questions."""
+from app.services.ai_runtime import secret as ai_secret
 import argparse
 import os
 from collections import Counter
@@ -11,7 +12,7 @@ def review_batch(limit):
     counts=Counter()
     with transaction() as db:
         config=one(db,"SELECT id,secret_env FROM model_configs WHERE status='active' ORDER BY created_at DESC LIMIT 1")
-        if not config or not os.getenv(config['secret_env']):
+        if not config or not ai_secret(config['secret_env']):
             return {'unavailable':'MODEL_KEY_MISSING'}
         candidates=rows(db,"SELECT id FROM learning_question_versions WHERE status='published' ORDER BY id")
     for candidate in candidates:

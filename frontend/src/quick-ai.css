@@ -1,0 +1,16 @@
+.quick{overflow-wrap:anywhere}
+.quick fieldset{padding:0;border:0;min-width:0;margin:0}
+.quick .qrow,.quick .qgrid{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin:16px 0}
+.quick .qgrid>*{flex:1 1 145px;min-width:0}
+.quick .qgrid button,.quick .qgrid span{display:grid;text-align:left;padding:16px;border-radius:14px;background:#f4f8f6;gap:6px}
+.quick button[aria-pressed=true]{background:#dbf1e9;border-color:#267361;color:#195647}
+.quick small,.quick p{color:#486960;line-height:1.65;font-weight:400}
+.quick label,.quick details,.quick-advanced{display:block;margin:14px 0;line-height:1.65}
+.quick-advanced{min-width:0;max-width:100%}
+.quick summary,.quick-advanced>summary{cursor:pointer;font-weight:650;color:#166451;padding:12px 0}
+.quick [role=alert]{color:#943513;background:#fff2e7;padding:12px}
+.quick [role=status]{padding:12px;background:#eef8f3}
+.quick input[type=checkbox]{width:auto;display:inline}
+.quick input,.quick select{max-width:100%}
+.quick .qgrid b{font-size:1.1rem}
+@media(max-width:520px){.quick .qgrid>*{flex-basis:120px}.quick .qgrid button{padding:10px}}

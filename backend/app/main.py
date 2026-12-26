@@ -3,7 +3,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 import os
 import asyncio
-from app.api import ai_setup
+from app.api import ai_setup, deployment, quick_ai
 from app.services import ai_runtime as rt
 from fastapi import FastAPI,Request,HTTPException
 from fastapi.responses import JSONResponse,FileResponse
@@ -32,10 +32,13 @@ async def lifespan(app):
     from app.services.vector_index import drain_once as vector_once
     from app.services.engineering_goals import auto_replan_once
     from app.services.diagnostic_preparation import drain_once as diagnostic_once
-    workers=[asyncio.create_task(consume(diagnostic_once)),asyncio.create_task(consume(auto_replan_once)),asyncio.create_task(consume(profile_once)),asyncio.create_task(consume(parse_once)),asyncio.create_task(consume(vector_once))]
+    from app.services.deploy_backup import periodic
+    workers=[asyncio.create_task(consume(periodic)),asyncio.create_task(consume(diagnostic_once)),asyncio.create_task(consume(auto_replan_once)),asyncio.create_task(consume(profile_once)),asyncio.create_task(consume(parse_once)),asyncio.create_task(consume(vector_once))]
     try: yield
     finally:
         stop.set()
+        from app.services.managed_ollama import stop as stop_local
+        await asyncio.to_thread(stop_local)
         await asyncio.gather(*workers)
 
 app=FastAPI(title='知行智能学习平台',version='0.1.0',lifespan=lifespan)
@@ -86,7 +89,7 @@ async def errors(request,exc):
     detail=exc.detail if isinstance(exc.detail,dict) else {'message':str(exc.detail),'code':'REQUEST_FAILED'}
     return JSONResponse({**detail,'request_id':getattr(request.state,'request_id','')},status_code=exc.status_code,headers=exc.headers)
 
-for router in (ai_setup.router,discovery.router,project_work.router,projects.router,tutor.router,auth.router,classes.router,resources.router,tasks.router,goals.router,profiles.router,models.router,management.router,evidence.router,question_bank.router):
+for router in (quick_ai.router,deployment.router,ai_setup.router,discovery.router,project_work.router,projects.router,tutor.router,auth.router,classes.router,resources.router,tasks.router,goals.router,profiles.router,models.router,management.router,evidence.router,question_bank.router):
     app.include_router(router,prefix='/api/v1')
 
 @app.get('/api/v1/health')

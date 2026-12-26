@@ -21,6 +21,7 @@ def main():
     root = Path(__file__).resolve().parents[1]
     data = Path(QStandardPaths.writableLocation(QStandardPaths.AppLocalDataLocation))
     data.mkdir(parents=True, exist_ok=True)
+    sys.path.insert(0,str(root/'scripts'))
     state = data / 'browser-service.json'
     lock = QLockFile(str(data / 'desktop.lock'))
     lock.setStaleLockTime(0)
@@ -45,17 +46,27 @@ def main():
         lan = False
     with socket.socket() as probe:
         probe.bind(('127.0.0.1', 0))
-        port = 8001 if lan else probe.getsockname()[1]
+        port = probe.getsockname()[1]
+    if lan:
+        with socket.socket() as available:
+            try:available.bind(('0.0.0.0',8001))
+            except OSError:
+                QMessageBox.warning(None,'无法开启局域网','端口 8001 已被占用，请关闭旧服务或改用单机启动。')
+                return 1
+        port=8001
     address = f'http://127.0.0.1:{port}/'
     token = secrets.token_urlsafe(32)
     if lan:
         from ipaddress import ip_address
         urls = [f'http://{ip}:{port}/' for ip in socket.gethostbyname_ex(socket.gethostname())[2]
                 if ip_address(ip).is_private and not ip_address(ip).is_loopback]
+        if not urls:
+            QMessageBox.information(None,'未连接专用网络','请检查 Wi-Fi 或网线，也可以用单机方式启动。')
+            return 1
     process = QProcess(app)
     env = QProcessEnvironment.systemEnvironment()
     env.insert('ZHIXING_DATA', str(data / 'data'))
-    env.insert('ZHIXING_MODEL_DIR', str(root / 'models' if (root/'models').is_dir() else data/'models'))
+    env.insert('ZHIXING_MODEL_DIR', str(data/'models'))
     env.insert('ZHIXING_DESKTOP_SETUP_TOKEN', token)
     env.insert('PYTHONUTF8', '1')
     process.setProcessEnvironment(env)
@@ -70,8 +81,10 @@ def main():
     open_action.triggered.connect(lambda: webbrowser.open(address + 'desktop-setup#' + token))
     menu.addAction(open_action)
     if lan:
-        menu.addAction('显示局域网网址').triggered.connect(
-            lambda: QMessageBox.information(None,'局域网访问','\n'.join(urls)))
+        from lan_panel import show as show_lan
+        menu.addAction('局域网网址与二维码').triggered.connect(lambda:show_lan(urls))
+    menu.addAction('系统维护与备份').triggered.connect(lambda:webbrowser.open(address+'#deployment'))
+    menu.addAction('AI 服务配置').triggered.connect(lambda:webbrowser.open(address+'#settings'))
     logs = menu.addAction('打开日志目录')
     logs.triggered.connect(lambda: os.startfile(str(data)))
     stop = menu.addAction('停止服务并退出')

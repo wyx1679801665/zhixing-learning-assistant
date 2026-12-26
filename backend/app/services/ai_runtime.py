@@ -1,5 +1,6 @@
 """Deployment settings are local to a data directory, independent of learning records."""
 import ctypes
+from pathlib import Path
 import os
 import sqlite3
 from contextvars import ContextVar
@@ -17,6 +18,7 @@ PROVIDERS = {
     'openai': ('OPENAI_API_KEY', 'https://api.openai.com/v1'),
     'ollama': ('ZHIXING_LOCAL_OLLAMA', LOCAL),
 }
+trial = ContextVar('quick_trial',default=None)
 actor = ContextVar('ai_request', default=None)
 
 
@@ -42,7 +44,7 @@ def protect(value, decrypt=False):
 
 @contextmanager
 def store():
-    conn = sqlite3.connect(DATA / 'ai-runtime.sqlite', timeout=8)
+    conn = sqlite3.connect(Path(os.environ.get('ZHIXING_INSTANCE', DATA)) / 'ai-runtime.sqlite', timeout=8)
     conn.row_factory = sqlite3.Row
     try:
         with conn:
@@ -71,6 +73,8 @@ def put(k, value):
 
 
 def secret(name):
+    candidate=trial.get()
+    if candidate and candidate[0]==name:return candidate[1]
     if name == 'ZHIXING_LOCAL_OLLAMA':
         return 'local'
     if name == 'TAVILY_API_KEY' or name in [p[0] for p in PROVIDERS.values()]:
@@ -111,9 +115,11 @@ def reserve(p, model, probe=False):
     today = date.today().isoformat()
     with store() as db:
         db.execute('BEGIN IMMEDIATE')
-        if p != 'ollama' and not probe:
+        if p != 'ollama':
+            if db.execute("SELECT 1 FROM settings WHERE k='paused' AND v=1").fetchone():
+                fail(409,'云端服务已暂停，请联系管理员','AI_PAUSED')
             settings = dict(db.execute("SELECT k,v FROM settings WHERE k IN ('student','teacher','mode','global')"))
-            if settings.get('mode') == 'local':
+            if not probe and settings.get('mode') == 'local':
                 fail(409,'当前仅允许本地推理，请启用本地模型','LOCAL_ONLY')
             for name in (role,'global'):
                 limit = settings.get(name,0)
@@ -155,3 +161,34 @@ def local_tutor(db, default):
     if not candidate or not activation_state(db,candidate)['allowed']:
         fail(409,'混合模式下的本地答疑模型未通过审核，请联系管理员')
     return candidate
+
+
+def backup_model(db,ident):
+    from app.core.db import one
+    from app.services.quality_policy import activation_state
+    c=one(db,"SELECT * FROM model_configs WHERE id=:i AND endpoint=:e AND status IN ('approved','active')",
+          i=ident,e=LOCAL)
+    if not c or not activation_state(db,c)['approved']:
+        fail(409,'请选择已通过质量复核的本地模型','BACKUP_NOT_READY')
+    return c
+
+
+def tutor_request(config,prompt,call):
+    from fastapi import HTTPException
+    from app.core.db import transaction
+    fallback=get('fallback')
+    if config['endpoint']==LOCAL or not fallback:
+        return call(config,prompt),config
+    if not get('held'):
+        try:
+            return call(config,prompt),config
+        except HTTPException as exc:
+            code=exc.detail.get('code') if isinstance(exc.detail,dict) else ''
+            if code not in ('AI_PAUSED','AI_DAILY_LIMIT','MODEL_TIMEOUT','MODEL_NETWORK_ERROR',
+                            'MODEL_PROVIDER_UNAVAILABLE','MODEL_QUOTA_EXHAUSTED','MODEL_RATE_LIMIT','MODEL_AUTH_ERROR'):
+                raise
+            put('incident',code)
+            if not get('resume',1) and code!='AI_DAILY_LIMIT':put('held',1)
+    with transaction() as db:
+        other=backup_model(db,fallback)
+    return call(other,prompt),other

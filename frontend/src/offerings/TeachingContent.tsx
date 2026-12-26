@@ -1,3 +1,4 @@
+import {requestId} from '../requestId';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { Asset, Lesson, root, duration } from './model';
@@ -47,7 +48,7 @@ function upload(data: FormData, progress: (n: number) => void) {
   return new Promise<{ id: string; error?: string; parse_status: string }[]>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/v1/resources');
-    xhr.setRequestHeader('Idempotency-Key', crypto.randomUUID());
+    xhr.setRequestHeader('Idempotency-Key', requestId());
     xhr.responseType = 'json';
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) progress(Math.round((e.loaded * 100) / e.total));

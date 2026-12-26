@@ -11,6 +11,7 @@ args = parser.parse_args()
 os.chdir(ROOT)
 sys.path.insert(0,str(ROOT/'scripts'))
 if args.lan:
+    os.environ['ZHIXING_LAN_ACTIVE']='1'
     from ipaddress import ip_address
     addresses=[ip for ip in socket.gethostbyname_ex(socket.gethostname())[2]
                if ip_address(ip).is_private and not ip_address(ip).is_loopback]
@@ -20,6 +21,10 @@ sys.path.insert(0, str(ROOT / 'backend'))
 os.environ['PYTHONPATH'] = str(ROOT / 'backend')
 os.environ.setdefault('ZHIXING_DATA', str(ROOT / 'backend' / 'data'))
 os.environ.setdefault('ZHIXING_MODEL_DIR', str(ROOT / 'backend/data/models'))
+from instance import select_instance,initialize_models
+service_lock,pending=select_instance(args.check)
+if not args.check and (ROOT/'scripts/ZhixingAI.marker').exists():
+    initialize_models(ROOT,Path(os.environ['ZHIXING_MODEL_DIR']))
 from app.runtime_version import runtime_info
 from app.core.db import DATA
 from app.cli import migrate
@@ -51,9 +56,13 @@ if args.check:
         print(response.text)
 else:
     import uvicorn
+    from app.services.deploy_backup import startup_backup
+    startup_backup()
     class LocalServer(uvicorn.Server):
         async def startup(self, sockets=None):
             await super().startup(sockets=sockets)
+            if self.started and pending:
+                pending.replace(pending.with_name('active.json'))
             if self.started and args.open_browser:
                 import webbrowser
                 try:

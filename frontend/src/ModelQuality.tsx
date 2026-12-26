@@ -7,7 +7,7 @@ function qualityError(error:unknown){
   return (error as Error).message;
 }
 
-export function ModelQuality({configId,onChanged}:{configId:string;onChanged?:()=>void}){
+export function ModelQuality({configId,onChanged,onApproved}:{configId:string;onChanged?:()=>void;onApproved?:()=>Promise<void>}){
   const [reports,setReports]=useState<any[]>([]);
   const [selected,setSelected]=useState<any>(null);
   const [reviewed,setReviewed]=useState<string[]>([]);
@@ -36,6 +36,7 @@ export function ModelQuality({configId,onChanged}:{configId:string;onChanged?:()
     setBusy(true);
     try{
       await api(base+'/'+selected.quality_report_id+'/review','POST',{approved,comment,reviewed_case_ids:reviewed});
+      if(approved&&onApproved)await onApproved();
       setMessage(approved?'质量报告已批准，可激活模型配置':'已拒绝，请修正后重新评价');
       setSelected(null);await load();onChanged?.();
     }catch(error){setMessage((error as Error).message)}finally{setBusy(false)}
@@ -65,7 +66,7 @@ export function ModelQuality({configId,onChanged}:{configId:string;onChanged?:()
     </div>)}
     {selected&&<details open><summary>60场景响应 · {selected.rubric_version||"旧版判据"}</summary>
       <div role="group" aria-label="批量复核选择">
-        <p role="status">已选择 {reviewed.length}/{selected.results.length} 项</p>
+        <p role="status">{onApproved?'批准后将自动启用。':''}已选择 {reviewed.length}/{selected.results.length} 项</p>
         <button type="button" disabled={busy||selected.review_status!=='pending'||!selected.current_rubric||reviewed.length===selected.results.length} onClick={()=>setReviewed(selected.results.map((entry:any)=>entry.case.id))}>全选</button>
         <button type="button" disabled={busy||!reviewed.length} onClick={()=>setReviewed([])}>取消全选</button>
         <p>全选仅批量勾选复核项；填写复核依据并点击批准后才提交。</p>
@@ -83,4 +84,3 @@ export function ModelQuality({configId,onChanged}:{configId:string;onChanged?:()
     </details>}
   </section>;
 }
-

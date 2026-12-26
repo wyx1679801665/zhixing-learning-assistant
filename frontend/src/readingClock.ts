@@ -1,3 +1,4 @@
+import {requestId} from './requestId';
 type Reading = {materialId:string; resourceId:string; sessionId:string; seconds:number; lastTick:number};
 const key='zhixing-active-reading';
 let viewingResource:string|null=null;
@@ -19,7 +20,7 @@ export function setReadingResourceVisible(resourceId:string,visible:boolean){tic
 export function beginReading(materialId:string,resourceId:string){
  const old=current();if(old&&old.materialId!==materialId)throw new Error('请先保存当前资料的阅读记录');
  if(old)return old;
- const value={materialId,resourceId,sessionId:crypto.randomUUID(),seconds:0,lastTick:Date.now()};save(value);return value;
+ const value={materialId,resourceId,sessionId:requestId(),seconds:0,lastTick:Date.now()};save(value);return value;
 }
 export function finishReading(materialId:string){tick();const value=readingSession(materialId);if(!value)throw new Error('请先打开资料开始计时');return {sessionId:value.sessionId,minutes:Math.min(1440,Math.max(1,Math.ceil(value.seconds/60))),seconds:Math.floor(value.seconds)}}
 export function clearReading(materialId:string){if(readingSession(materialId))localStorage.removeItem(key)}

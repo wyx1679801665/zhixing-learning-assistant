@@ -37,16 +37,20 @@ def status(request: Request):
 
 
 @router.post('/api/v1/desktop-setup/content')
-def prepare_content(request: Request):
+def prepare_content(request: Request, foundation:bool=True, samples:bool=False):
     authorize(request)
     with transaction() as db:
-        if not one(db, "SELECT id FROM users WHERE role='admin'"):
+        owner=one(db, "SELECT id,role FROM users WHERE role='admin' AND status='active' ORDER BY created_at LIMIT 1")
+        if not owner:
             raise HTTPException(409, '请先创建管理员')
     from app.services.python_foundations import import_pack
     # Only the project-authored foundation pack is installed automatically.
     # Source catalogs and unreviewed question candidates remain opt-in.
     try:
-        result = import_pack()
+        result = import_pack() if foundation else {}
+        if samples:
+            from app.services.deploy_content import seed
+            seed(owner,['ds','rag'])
     except Exception:
         import logging
         logging.getLogger(__name__).exception('Desktop foundation preparation failed')
@@ -81,10 +85,12 @@ def page():
 <label>姓名<input name="name" required></label>
 <label>密码（至少10位）<input name="password" type="password" required minlength="10" autocomplete="new-password"></label>
 <label>确认密码<input name="confirm_password" type="password" required autocomplete="new-password"></label>
+<label><input style="display:inline;width:auto" type="checkbox" id="foundation" checked> 导入 Python 基础讲义与 36 道题</label>
+<label><input style="display:inline;width:auto" type="checkbox" id="samples"> 发布两门全校示例课，允许学生选课及教师引用</label>
 <button>创建管理员并进入登录</button></form><p id="message" role="status"></p>
 <script>const token=location.hash.slice(1);history.replaceState(null,'',location.pathname);
 const headers={'X-Desktop-Setup':token,'Content-Type':'application/json'};
-async function content(){document.querySelector('#setup').hidden=true;document.querySelector('#message').textContent='正在准备基础课程……';try{const r=await fetch('/api/v1/desktop-setup/content',{method:'POST',headers});if(!r.ok)throw Error();location.replace('/')}catch(e){document.querySelector('#message').textContent='基础课程准备失败，请检查安装内容后重新启动。';}}
-fetch('/api/v1/desktop-setup',{headers}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(x=>{if(x.complete)content()}).catch(()=>{document.querySelector('#setup').hidden=true;document.querySelector('#message').textContent='初始化授权失效，请重新启动应用。'});
+async function content(){document.querySelector('#setup').hidden=true;document.querySelector('#message').textContent='正在准备基础课程……';try{const r=await fetch('/api/v1/desktop-setup/content?foundation='+document.querySelector('#foundation').checked+'&samples='+document.querySelector('#samples').checked,{method:'POST',headers});if(!r.ok)throw Error();sessionStorage.setItem('quickAI','1');location.replace('/')}catch(e){document.querySelector('#message').textContent='基础课程准备失败，请检查安装内容后重新启动。';}}
+fetch('/api/v1/desktop-setup',{headers}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(x=>{if(x.complete)location.replace('/')}).catch(()=>{document.querySelector('#setup').hidden=true;document.querySelector('#message').textContent='初始化授权失效，请重新启动应用。'});
 document.querySelector('form').onsubmit=async e=>{e.preventDefault();const b=document.querySelector('button');b.disabled=true;
 try{const r=await fetch('/api/v1/desktop-setup',{method:'POST',headers,body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});if(r.ok)await content();else document.querySelector('#message').textContent='设置失败，请检查账号格式、密码是否一致，或重新启动应用。'}catch(e){document.querySelector('#message').textContent='连接失败，请重新启动应用。'}finally{b.disabled=false}};</script></html>''', headers={'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'})

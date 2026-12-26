@@ -1,9 +1,10 @@
+import {requestId} from './requestId';
 export class ApiError extends Error {
     constructor(public status: number, message: string) { super(message); }
 }
 export async function api<T = any>(path: string, method = 'GET', body?: unknown): Promise<T> {
     const form = body instanceof FormData;
-    const response = await fetch('/api/v1' + path, { method, credentials: 'same-origin', headers: { ...(!form && body ? { 'Content-Type': 'application/json' } : {}), ...(method === 'POST' ? { 'Idempotency-Key': crypto.randomUUID() } : {}) }, body: body ? (form ? body : JSON.stringify(body)) : undefined });
+    const response = await fetch('/api/v1' + path, { method, credentials: 'same-origin', headers: { ...(!form && body ? { 'Content-Type': 'application/json' } : {}), ...(method === 'POST' ? { 'Idempotency-Key': requestId() } : {}) }, body: body ? (form ? body : JSON.stringify(body)) : undefined });
     const data = await response.json().catch(() => ({ message: '服务响应格式错误' }));
     if (!response.ok) {
         if (response.status === 401)

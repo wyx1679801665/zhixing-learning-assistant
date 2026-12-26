@@ -70,9 +70,9 @@ Source: "{#PayloadDir}\release.json"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 #ifdef AIRelease
-Name: "{group}\知行"; Filename: "{app}\知行启动.exe"; WorkingDir: "{app}"
-Name: "{autodesktop}\知行"; Filename: "{app}\知行启动.exe"; WorkingDir: "{app}"; Tasks: desktopicon
-Name: "{group}\知行局域网服务"; Filename: "{app}\知行启动.exe"; Parameters: "--lan"; Tasks: lan
+Name: "{group}\知行"; Filename: "{app}\知行启动.exe"; WorkingDir: "{app}"; Check: not IsVerification
+Name: "{autodesktop}\知行学习平台"; Filename: "{app}\知行启动.exe"; Check: not IsVerification; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{group}\知行局域网服务"; Filename: "{app}\知行启动.exe"; Parameters: "--lan"; Tasks: lan; Check: not IsVerification
 [Run]
 Filename: "{app}\知行启动.exe"; Description: "启动知行"; Flags: postinstall nowait skipifsilent
 #else

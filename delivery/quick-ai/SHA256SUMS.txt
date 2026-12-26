@@ -1,0 +1,2 @@
+540b03f615338b98cd542c91fd339ec4aa7c7c876dea92529d5386a6b62fa26d  Zhixing-Complete-Setup.exe
+fb73f529817eb62083a6ee2d5866b28ade9e84b8802f30de4cfa9d0513db8015  Zhixing-Deploy-QuickAI-1.2.0.zip

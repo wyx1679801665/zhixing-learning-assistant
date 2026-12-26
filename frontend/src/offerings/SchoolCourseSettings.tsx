@@ -59,7 +59,9 @@ export function SchoolDraft({
 export function SchoolCourseSettings({
   value,
   onChange,
+  draft = true,
 }: {
+  draft?: boolean;
   value: Access;
   onChange: (v: Access) => void;
 }) {
@@ -89,9 +91,9 @@ export function SchoolCourseSettings({
             : '仅向学生开放选课。'
           : value.reusable
             ? '仅供教师引用到班级。'
-            : '发布后暂不开放选课和引用，可在全校课程库调整。'}
+            : '暂不开放选课和引用，可在全校课程库调整。'}
       </small>
-      {value.number > 1 && (
+      {draft && value.number > 1 && (
         <p>发布第 {value.number} 版会停止旧版选课和引用，已选学生可继续学习旧版。</p>
       )}
     </section>

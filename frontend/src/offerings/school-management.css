@@ -1,0 +1,307 @@
+.sg,
+.sg fieldset {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sg fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.sg .sg-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+}
+.sg .sg-fill {
+  flex: 1 1 200px;
+  margin: 0;
+}
+.sg .sg-row input:not([type='checkbox']),
+.sg .sg-row select {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+.sg .sg-row input:not([type='checkbox']) {
+  flex: 1 1 200px;
+}
+.sg .sg-row button[aria-pressed='true'],
+.sg nav button[aria-pressed='true'] {
+  background: #206b59;
+  color: #fff;
+  border-color: #206b59;
+}
+.sg-overview,
+.sg-grid,
+.sg-review,
+.sg-create {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 18px 0;
+}
+.sg .sg-overview button,
+.sg .sg-create button,
+.sg-box {
+  background: white;
+  border: 1px solid #d5e6df;
+  border-radius: 16px;
+  padding: 18px;
+  text-align: left;
+  font-weight: 500;
+  white-space: normal;
+}
+.sg .sg-overview button:hover,
+.sg .sg-create button:hover {
+  background: #eff8f4;
+  border-color: #237459;
+}
+.sg-overview strong {
+  display: inline-block;
+  margin: 10px 6px 0 0;
+  font-size: 30px;
+  color: #146850;
+}
+.sg-overview strong:before {
+  content: '';
+  display: block;
+}
+.sg-overview button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: end;
+}
+.sg-overview strong {
+  grid-column: 1;
+}
+.sg-overview button.sg-attention strong,
+.sg .sg-warn {
+  color: #9a480f;
+}
+.sg .sg-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.sg .sg-box {
+  margin: 12px 0;
+}
+.sg .sg-course {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-top: 4px solid #418878;
+  min-width: 0;
+}
+.sg-course h3,
+.sg-course .sg-row:first-child {
+  margin: 0;
+}
+.sg .sg-course > .sg-row:last-child {
+  margin: auto 0 0;
+  padding-top: 6px;
+}
+.sg .sg-tag,
+.sg .sg-success {
+  color: #14644f;
+  background: #e2f3ec;
+  border-radius: 12px;
+  padding: 6px 10px;
+}
+.sg .sg-more {
+  position: relative;
+}
+.sg summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 9px 38px 9px 6px;
+}
+.sg .sg-more[open] {
+  flex-basis: 100%;
+}
+.sg .sg-more button {
+  margin: 3px;
+  font-size: 14px;
+}
+.sg small {
+  color: #526b64;
+  line-height: 1.6;
+}
+.sg nav {
+  border-bottom: 1px solid #d4e5de;
+  padding-bottom: 14px;
+}
+.sg .te-dialog {
+  width: min(640px, 94vw);
+  max-height: 90vh;
+}
+.sg .te-dialog[aria-label='申请审核'] {
+  width: min(1040px, 96vw);
+}
+.sg-review {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 24px;
+}
+.sg-create {
+  grid-template-columns: 1fr;
+}
+.sg-create small {
+  display: block;
+  margin-top: 6px;
+}
+.sg-review > div,
+.sg-outline {
+  min-width: 0;
+}
+.sg-outline section,
+.sg .sg-material {
+  background: #f2f8f5;
+  padding: 10px 16px;
+  margin: 8px 0;
+  border-radius: 12px;
+}
+.sg-outline h4 {
+  margin: 8px 0;
+}
+.sg .sg-material {
+  padding: 6px;
+}
+.sg .sg-material :is(video, iframe) {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+  border: 0;
+}
+.sg .te-dialog label {
+  display: block;
+}
+.sg .te-dialog textarea,
+.sg .te-dialog input:not([type='checkbox']) {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+.sg .te-dialog textarea {
+  min-height: 90px;
+}
+.sg .te-dialog input[type='checkbox'] {
+  width: auto;
+  margin-right: 8px;
+}
+.sg [role='alert'] {
+  color: #993911;
+}
+.sg .te-dialog fieldset[disabled] {
+  opacity: 0.75;
+}
+@media (max-width: 1150px) {
+  .sg .sg-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 850px) {
+  .sg-review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sg-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .sg .sg-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sg-overview {
+    gap: 9px;
+  }
+  .sg .sg-box,
+  .sg .sg-overview button {
+    padding: 12px;
+  }
+  .sg .sg-row {
+    gap: 7px;
+  }
+  .sg .sg-row button {
+    padding: 9px;
+  }
+  .sg .sg-row input:not([type='checkbox']) {
+    width: 100%;
+  }
+}
+
+.sg .sg-overview button > span {
+  grid-column: 1/-1;
+  font-weight: 600;
+}
+.sg .sg-overview button > small {
+  margin: 0 0 5px 4px;
+}
+.sg .sg-overview button {
+  grid-template-columns: max-content 1fr;
+}
+.sg .sg-course progress {
+  width: 100%;
+  accent-color: #206b59;
+}
+.sg .sg-box > small {
+  display: block;
+}
+.sg .te-dialog > .te-row {
+  position: sticky;
+  top: -22px;
+  z-index: 1;
+  background: white;
+  padding: 8px 0;
+}
+@media (max-width: 680px) {
+  .sg nav.sg-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sg .sg-row h2.sg-fill {
+    flex-basis: 100%;
+  }
+  .sg .te-dialog > .te-row {
+    top: -15px;
+  }
+  .sg .sg-overview button {
+    padding: 12px;
+  }
+  .sg .sg-review .primary {
+    position: sticky;
+    bottom: 0;
+  }
+}
+
+.sg .sg-more > summary:after {
+  display: none;
+}
+.sg .sg-more > summary {
+  padding: 8px 12px;
+  border: 1px solid #d5e6df;
+  border-radius: 10px;
+}
+.sg .sg-more > summary:hover {
+  background: #eaf5ef;
+}
+.sg .sg-row button,
+.sg .sg-more > summary {
+  white-space: normal;
+}
+.sg .sg-course .sg-row:last-child {
+  gap: 7px;
+}
+.sg .sg-course .sg-row:last-child button {
+  padding-inline: 10px;
+}
+.sg .sg-course .sg-row:first-child {
+  margin: 0;
+}
+.sg .sg-course h3 {
+  margin: 0;
+}
+.sg .sg-overview button {
+  padding: 14px 18px;
+}

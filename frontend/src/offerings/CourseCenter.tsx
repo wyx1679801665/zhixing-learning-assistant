@@ -1,3 +1,4 @@
+import { AdminSchool } from './AdminSchool';
 import { TeacherEditor } from './TeacherEditor';
 import { SchoolLibrary } from './SchoolLibrary';
 import { useEffect, useState } from 'react';
@@ -16,6 +17,15 @@ export default function CourseCenter({
   role: string;
   initialClass: string;
 }) {
+  if (role === 'admin')
+    return (
+      <div className="offerings">
+        <AdminSchool />
+      </div>
+    );
+  return <PersonalCourses role={role} initialClass={initialClass} />;
+}
+function PersonalCourses({ role, initialClass }: { role: string; initialClass: string }) {
   useEffect(() => {
     function dismiss(event: MouseEvent | KeyboardEvent) {
       const menu = document.querySelector<HTMLDetailsElement>('.oc-more[open]');

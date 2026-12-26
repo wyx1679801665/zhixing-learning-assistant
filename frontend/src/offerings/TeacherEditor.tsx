@@ -21,7 +21,13 @@ import {
 import './teacher-editor.css';
 
 type Panel = 'video' | 'files' | 'reading' | 'skills' | 'publish';
-type Props = { access?: Access; initial: Draft; classes: Named[]; back: () => void };
+type Props = {
+  position?: { ci: number; li: number; message?: string };
+  access?: Access;
+  initial: Draft;
+  classes: Named[];
+  back: () => void;
+};
 const titles = {
   video: '课程视频',
   files: '添加教学资料',
@@ -38,7 +44,7 @@ function fresh(d: Draft) {
   }
   return copy;
 }
-export function TeacherEditor({ initial, classes, back, access }: Props) {
+export function TeacherEditor({ initial, classes, back, access, position }: Props) {
   const [range, setRange] = useState(access);
   const persisted = useRef(initial.id ? access : undefined);
   function configure(value: Access) {
@@ -53,8 +59,8 @@ export function TeacherEditor({ initial, classes, back, access }: Props) {
   );
   const [info, setup] = useState(!initial.id),
     [dirty, mark] = useState(!initial.id);
-  const [ci, chapter] = useState(0),
-    [li, lesson] = useState(0);
+  const [ci, chapter] = useState(position?.ci ?? 0),
+    [li, lesson] = useState(position?.li ?? 0);
   const [panel, open] = useState<Panel>(),
     [videoIndex, videoAt] = useState(-1),
     [replace, replaceAt] = useState(-1),
@@ -444,6 +450,7 @@ export function TeacherEditor({ initial, classes, back, access }: Props) {
     );
   return (
     <fieldset disabled={busy && !panel} className="te-editor">
+      {position?.message && <p role="status">{position.message}</p>}
       <div className="te-row te-top">
         <button
           onClick={() => {

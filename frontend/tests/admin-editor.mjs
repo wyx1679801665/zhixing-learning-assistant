@@ -48,13 +48,11 @@ try {
   await a.getByLabel('课时名称').fill('向量检索');
   await click(a, '＋ 添加资料');
   await click(a, '上传新文件');
-  await a
-    .locator('input[type=file]')
-    .setInputFiles({
-      name: '向量讲义.txt',
-      mimeType: 'text/plain',
-      buffer: Buffer.from('向量检索示例'),
-    });
+  await a.locator('input[type=file]').setInputFiles({
+    name: '向量讲义.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('向量检索示例'),
+  });
   await a.getByLabel('来源及使用许可').fill('原创，授权全校');
   await click(a, '上传并发布资料');
   await a.locator('dialog').waitFor({ state: 'detached' });
@@ -78,7 +76,7 @@ try {
   const lesson = (await get(a, 'course-offerings/' + first.id)).chapters[0].lessons[0];
   assert.equal((await get(a, 'resources/' + lesson.resources[0].resource_id)).scope, 'school');
   await click(a, '← 返回');
-  await click(a, '编辑课程');
+  await click(a, '继续编辑');
   await visible(a, '人工智能');
   await click(a, '学生预览');
   await visible(a, '学生视角预览');
@@ -135,7 +133,9 @@ try {
     base + '/api/v1/course-offerings/' + first.id + '/enrollment',
   );
   assert.ok(enrolled.ok(), await enrolled.text());
-  await click(a.locator('.oc-card'), '创建新版');
+  await a.locator('.sg-more summary').click();
+  await click(a, '创建新版');
+  await click(a, '确认创建');
   await visible(a, '第 2 版草稿');
   await click(a, '发布课程');
   assert.ok(await a.getByLabel('允许学生自主选课').isChecked());

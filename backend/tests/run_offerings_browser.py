@@ -41,6 +41,10 @@ def main():
                     password_hash=password("TestPassword123!"),
                     must_change=0,
                 )
+            if "--manage" in sys.argv:
+                insert(db, "users", id="admin2", name="管理同事", username="admin2",
+                       role="admin", created_at=now(), password_hash=password("TestPassword123!"),
+                       must_change=0)
             insert(db, "budgets", user_id="student")
         if guide:
             from offering_guide_fixture import seed_content
@@ -75,7 +79,7 @@ def main():
                 subprocess.run(
                     [
                         "node",
-                        "tests/admin-editor.mjs" if "--admin" in sys.argv else "tests/teacher-editor.mjs" if "--editor" in sys.argv else "tests/school-library.mjs" if "--school" in sys.argv else "tests/course-video.mjs"
+                        "tests/school-management.mjs" if "--manage" in sys.argv else "tests/admin-editor.mjs" if "--admin" in sys.argv else "tests/teacher-editor.mjs" if "--editor" in sys.argv else "tests/school-library.mjs" if "--school" in sys.argv else "tests/course-video.mjs"
                         if "--video" in sys.argv
                         else "tests/offering-guide.mjs"
                         if guide

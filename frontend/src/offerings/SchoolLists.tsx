@@ -223,7 +223,7 @@ function CourseCard({
   if (!v.mine) actions.push('接管课程');
   else {
     if (v.status === 'draft') actions.push('继续编辑');
-    if (v.status !== 'archived') actions.push('设置开放范围');
+    if (v.status === 'draft') actions.push('设置开放范围');
     if (v.status === 'published' && versions[0].id === v.id) actions.push('创建新版');
     actions.push('复制课程');
     if (v.status === 'published') actions.push('归档课程');
@@ -254,6 +254,9 @@ function CourseCard({
           {main}
         </button>
         <button onClick={() => act('预览', v)}>预览</button>
+        {v.mine && v.status === 'published' && (
+          <button onClick={() => act('设置开放范围', v)}>设置开放范围</button>
+        )}
         <details className="sg-more" name="sg-more">
           <summary>更多</summary>
           {draft && draft.id !== v.id && draft.mine && (

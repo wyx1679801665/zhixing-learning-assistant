@@ -134,6 +134,26 @@ def test_pause_version_and_counts(clients):
     assert ok(s.get(ROOT + "?view=mine"))["items"][0]["completed_required_count"] == 1
 
 
+def test_teacher_preview_without_reuse(clients):
+    a, t = clients["admin"], clients["teacher"]
+    obj = create(a)
+    path = S + "/" + obj["id"]
+    assert t.get(path + "/preview").status_code == 404
+    assert not ok(t.get(S))["total"]
+    ok(a.post(ROOT + "/" + obj["id"] + "/publish", json=dict(revision=1)))
+    row = ok(t.get(S))["items"][0]
+    assert not row["reusable"]
+    assert ok(t.get(path + "/preview"))["snapshot"]["title"] == "算法"
+    assert not ok(t.get(S + "?status=reusable"))["total"]
+    body = dict(revision=2, class_id="demo", mode="class_required")
+    assert t.post(path + "/versions/1/adopt", json=body).status_code == 404
+    ok(a.put(path + "/availability", json=dict(revision=2, selectable=False, reusable=True)))
+    assert ok(t.get(S + "?status=reusable"))["total"] == 1
+    ok(a.post(ROOT + "/" + obj["id"] + "/archive", json=dict(revision=3)))
+    assert not ok(t.get(S))["total"]
+    assert t.get(path + "/preview").status_code == 404
+
+
 def test_transfer(clients):
     a = clients["admin"]
     obj = create(a)

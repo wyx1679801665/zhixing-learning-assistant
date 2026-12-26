@@ -71,7 +71,7 @@ try {
   await visible(a, '草稿已保存 ·');
   let [first] = await list();
   assert.equal(first.subject, '人工智能');
-  assert.equal(first.selectable + first.reusable, 0);
+  assert.equal(first.selectable + first.reusable, 2);
   assert.equal(first.class_id, null);
   const lesson = (await get(a, 'course-offerings/' + first.id)).chapters[0].lessons[0];
   assert.equal((await get(a, 'resources/' + lesson.resources[0].resource_id)).scope, 'school');

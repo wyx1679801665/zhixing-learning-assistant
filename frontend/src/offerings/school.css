@@ -57,3 +57,29 @@
   border-radius: 12px;
   background: #eef6f6;
 }
+
+.school-library .school-catalog {
+  margin-top: 16px;
+  align-items: start;
+}
+.school-catalog article.oc-card {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.school-catalog .oc-heading { justify-content: space-between; }
+.school-catalog .school-readonly {
+  background: #edf1f3;
+  color: #425661;
+  border-radius: 16px;
+  padding: 3px 9px;
+  font-size: 13px;
+}
+.school-adopt {
+  display: grid;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.school-adopt label { min-width: 0; }
+.school-library .school-adopt select { flex: 1; }

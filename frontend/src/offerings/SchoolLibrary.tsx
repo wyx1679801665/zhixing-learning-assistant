@@ -12,6 +12,7 @@ type Row = {
   revision: number;
   status: keyof typeof states;
   teacher_name: string;
+  description?: string;
   mine: boolean;
   selectable: number;
   reusable: number;
@@ -72,9 +73,11 @@ export function SchoolLibrary({ requestOpen, teacher, classes, refresh, reload, 
   const [busy, wait] = useState(false),
     [error, fail] = useState(''),
     [message, notice] = useState('');
+  const [loading, setLoading] = useState(true);
   const [preview, show] = useState<Preview>();
   useEffect(() => {
     if (requestOpen) {
+      select('');
       setTab(teacher ? '全校课程' : '入库审核');
       search('');
       filter('');
@@ -88,6 +91,7 @@ export function SchoolLibrary({ requestOpen, teacher, classes, refresh, reload, 
     fail('');
     show(undefined);
     setItems([]);
+    setLoading(true);
     if (tab === '学习统计') return;
     const timer = setTimeout(async () => {
       try {
@@ -102,6 +106,8 @@ export function SchoolLibrary({ requestOpen, teacher, classes, refresh, reload, 
         count(data.total);
       } catch (e) {
         if (live) fail((e as Error).message);
+      } finally {
+        if (live) setLoading(false);
       }
     }, 180);
     return () => {
@@ -275,11 +281,31 @@ export function SchoolLibrary({ requestOpen, teacher, classes, refresh, reload, 
                     <option value="archived">已归档</option>
                   </select>
                 )}
-                <small>共 {total} 个版本</small>
+                {teacher && (
+                  <select aria-label="引用范围" value={status} onChange={(e) => {
+                    select(e.target.value);
+                    paginate(1);
+                  }}>
+                    <option value="">全部课程</option>
+                    <option value="reusable">可引用课程</option>
+                  </select>
+                )}
+                {!loading && !error && <small>共 {total} 个版本</small>}
               </div>
+              <div className={teacher ? 'oc-grid school-catalog' : undefined}>
               {items.map((x) => {
                 const path = '/' + x.id,
                   revision = x.revision;
+                if (teacher) return (
+                  <TeacherCourseCard
+                    key={x.id + ':' + revision}
+                    course={x}
+                    classes={classes}
+                    preview={() => call(path + '/preview')}
+                    adopt={(class_id, mode) => call(path + '/versions/' + x.number + '/adopt',
+                      { revision, class_id, mode })}
+                  />
+                );
                 return (
                   <article key={x.id + ':' + revision}>
                     <div className="oc-row">
@@ -354,39 +380,7 @@ export function SchoolLibrary({ requestOpen, teacher, classes, refresh, reload, 
                               </button>
                             ))}
                         </div>
-                        {teacher ? (
-                          <form
-                            className="oc-row"
-                            onSubmit={(e) => {
-                              e.preventDefault();
-                              const f = new FormData(e.currentTarget);
-                              void call(path + '/versions/' + x.number + '/adopt', {
-                                revision,
-                                class_id: f.get('cid'),
-                                mode: f.get('mode'),
-                              });
-                            }}
-                          >
-                            <select name="cid" aria-label="引用班级">
-                              {classes.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                  {c.name}
-                                </option>
-                              ))}
-                            </select>
-                            <select name="mode" aria-label="班级类型">
-                              <option value="class_required">必修</option>
-                              <option value="class_optional">选修</option>
-                            </select>
-                            <button disabled={!classes.length}>引用到班级</button>
-                            {x.adoptions?.map((a) => (
-                              <small key={a.class_id + a.number}>
-                                {classes.find((c) => c.id === a.class_id)?.name} 已引用 V{a.number}
-                                {a.number < x.number ? '，有新版' : ''}
-                              </small>
-                            ))}
-                          </form>
-                        ) : (
+                        {(
                           x.mine &&
                           x.status !== 'archived' && (
                             <details className="oc-settings">
@@ -440,7 +434,12 @@ export function SchoolLibrary({ requestOpen, teacher, classes, refresh, reload, 
                   </article>
                 );
               })}
-              {!items.length && <p>当前没有可显示的课程</p>}
+              </div>
+              {loading ? <p role="status">加载中…</p> : !error && !items.length && (
+                <p>{q.trim() || subject.trim() ? '没有匹配的课程，请调整搜索条件。'
+                  : teacher && status === 'reusable' ? '暂无可引用的全校课程，请联系管理员开放引用权限。'
+                  : teacher ? '暂无已发布的全校课程。' : '当前没有可显示的课程'}</p>
+              )}
               {total > 30 && (
                 <div className="oc-row">
                   <button disabled={page === 1} onClick={() => paginate(page - 1)}>
@@ -501,5 +500,63 @@ export function SchoolLibrary({ requestOpen, teacher, classes, refresh, reload, 
         </fieldset>
       )}
     </section>
+  );
+}
+
+function TeacherCourseCard({ course, classes, preview, adopt }: {
+  course: Row;
+  classes: Named[];
+  preview: () => void;
+  adopt: (classId: string, mode: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const used = course.adoptions || [];
+  const available = classes.filter(c => !used.some(a =>
+    a.class_id === c.id && a.number === course.number));
+  const intro = course.description?.replace(/^【公开课试验 v1】/, '').trim();
+  return (
+    <article className="card oc-card" aria-label={course.title}>
+      <div className="oc-row oc-heading">
+        <span className={course.reusable ? 'oc-tag' : 'school-readonly'}>
+          {course.reusable ? '可引用' : '仅可预览'}
+        </span>
+        <small>{course.subject && course.subject + ' · '}第 {course.number} 版</small>
+      </div>
+      <h2>{course.title}</h2>
+      {intro && <p>{intro}</p>}
+      {used.map(a => (
+        <small key={a.class_id + ':' + a.number}>
+          {classes.find(c => c.id === a.class_id)?.name || '原班级'} 已引用 V{a.number}
+          {a.number < course.number && '，可查看新版'}
+        </small>
+      ))}
+      {!course.reusable ? <small>如需引用，请联系管理员。</small>
+        : !available.length && <small>{classes.length ? '所有班级均已引用此版本' : '请先创建班级，再引用课程。'}</small>}
+      <div className="oc-row oc-bottom">
+        {!!course.reusable && available.length > 0 && (
+          <button className="primary" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {open ? '取消引用操作' : '引用到班级'}
+          </button>
+        )}
+        <button onClick={preview}>预览课程</button>
+      </div>
+      {open && !!course.reusable && available.length > 0 && (
+        <form className="school-adopt" onSubmit={e => {
+          e.preventDefault();
+          const data = new FormData(e.currentTarget);
+          adopt(String(data.get('cid')), String(data.get('mode')));
+        }}>
+          <label>班级<select name="cid" aria-label="引用班级">
+            {available.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select></label>
+          <label>类型<select name="mode" aria-label="班级类型">
+            <option value="class_required">必修</option>
+            <option value="class_optional">选修</option>
+          </select></label>
+          <small>引用后生成班级课程草稿，发布后学生才能学习。</small>
+          <button className="primary">确认引用</button>
+        </form>
+      )}
+    </article>
   );
 }

@@ -3,7 +3,7 @@ import { api } from '../api';
 import { Draft } from './model';
 
 export type Access = { subject: string; selectable: boolean; reusable: boolean; number: number };
-export const closed: Access = { subject: '', selectable: false, reusable: false, number: 1 };
+const newCourseDefaults: Access = { subject: '', selectable: true, reusable: true, number: 1 };
 type Row = Access & { id: string; revision: number; mine: boolean };
 
 // The course detail endpoint doesn't include the library flags. Match by ID and revision.
@@ -35,7 +35,7 @@ export function SchoolDraft({
   back: () => void;
   children: (a: Access) => ReactNode;
 }) {
-  const [data, set] = useState<Access | undefined>(draft.id ? undefined : closed);
+  const [data, set] = useState<Access | undefined>(draft.id ? undefined : newCourseDefaults);
   const [error, fail] = useState('');
   useEffect(() => {
     let live = true;
@@ -68,6 +68,7 @@ export function SchoolCourseSettings({
   return (
     <section className="te-smart">
       <strong>课程开放范围</strong>
+      <small>发布后所有教师均可预览。关闭引用后，已复制的班级课程不受影响。</small>
       <label className="te-check">
         <input
           type="checkbox"

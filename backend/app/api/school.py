@@ -50,12 +50,12 @@ class Check(svc.Revision):
     note: str = Field(default="", max_length=500)
 
 
-def version(db, oid, user, revision=None, owner=False):
+def version(db, oid, user, revision=None, owner=False, *, preview_only=False):
     role(user, "teacher", "admin")
     obj = one(db, BASE + " WHERE o.id=:o", o=oid)
     if not obj or (
         user["role"] == "teacher"
-        and not (obj["reusable"] and obj["status"] == "published")
+        and not ((preview_only or obj["reusable"]) and obj["status"] == "published")
     ):
         fail(404, "课程未开放")
     if owner and obj["owner_id"] != user["id"]:
@@ -164,8 +164,10 @@ def library(
         admin = user["role"] == "admin"
         where = " WHERE instr(lower(o.title),lower(:q)) AND instr(lower(v.subject),lower(:s))"
         if not admin:
-            where += " AND v.reusable=1 AND o.status='published'"
-        if status == "paused":
+            where += " AND o.status='published'"
+        if status == "reusable":
+            where += " AND o.status='published' AND v.reusable=1"
+        elif status == "paused":
             where += " AND o.status='published' AND NOT v.selectable"
         elif status == "open":
             where += " AND o.status='published' AND v.selectable"
@@ -173,9 +175,10 @@ def library(
             where += " AND o.status=:status"
         args = dict(q=q.strip(), s=subject.strip(), status=status)
         total = one(db, "SELECT count(*) n FROM (" + BASE + where + ")", **args)["n"]
+        order = "o.updated_at DESC,o.id" if admin else "v.reusable DESC,o.updated_at DESC,o.id"
         items = rows(
             db,
-            BASE + where + " ORDER BY o.updated_at DESC,o.id LIMIT 30 OFFSET :offset",
+            BASE + where + " ORDER BY " + order + " LIMIT 30 OFFSET :offset",
             offset=(page - 1) * 30,
             **args,
         )
@@ -219,7 +222,7 @@ def library(
 @router.get("/{oid}/preview")
 def preview(oid: str, user=auth):
     with transaction() as db:
-        obj = version(db, oid, user)
+        obj = version(db, oid, user, preview_only=True)
         data = outline(db, obj, user)
         changes = []
         if user["role"] == "admin":

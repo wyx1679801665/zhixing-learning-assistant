@@ -108,7 +108,7 @@ try {
   assert.ok(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   await click(t, '查看学情');
   await t.getByText(/视频学情/).click();
-  await visible(t, '手动 1');
+  await visible(t, '学生手动标记完成 1 人');
   assert.deepEqual(errors, []);
   console.log('PASS dual public player / notes / plan / manual / mobile / teacher');
 } finally {

@@ -88,9 +88,32 @@ try {
   await s.goto(base + '/#offerings');
   await click(s, '选课中心');
   await visible(s, '校级算法');
+  const enrollment = await s.request.put(
+    base + '/api/v1/course-offerings/' + obj.id + '/enrollment',
+  );
+  assert.ok(enrollment.ok(), await enrollment.text());
   await a.reload();
   await click(a, '学习统计');
   await visible(a, '班级引用 1');
+  if (process.env.REPORT_DIR)
+    await a.locator('.lr').screenshot({ path: process.env.REPORT_DIR + '/school-overview.png' });
+  const dl = a.waitForEvent('download');
+  await click(a, '导出统计 CSV');
+  assert.match((await dl).suggestedFilename(), /csv$/);
+  await click(a.locator('.lr'), '查看学情');
+  await a.locator('.lr').getByText('资源使用').waitFor();
+  await visible(a, '学习状态分布');
+  const json = a.waitForEvent('download');
+  await click(a, '导出汇总');
+  assert.match((await json).suggestedFilename(), /json$/);
+  assert.equal(await a.locator('.lr').getByLabel('搜索学生').count(), 0);
+  if (process.env.REPORT_DIR)
+    await a.locator('.lr').screenshot({ path: process.env.REPORT_DIR + '/school-report.png' });
+  await click(a.locator('.lr'), '← 返回');
+  await click(a, '近 7 天');
+  await visible(a, '班级引用 1');
+  await a.setViewportSize({ width: 390, height: 840 });
+  assert(await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2));
   await a.setViewportSize({ width: 390, height: 840 });
   await click(a, '资源检查');
   await visible(a, '标记失效');

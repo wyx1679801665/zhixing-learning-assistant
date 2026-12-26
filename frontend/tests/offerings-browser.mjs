@@ -34,10 +34,10 @@ try {
   await student('class-invites/' + invite.code + '/join', {});
   await t.goto(base + '/#offerings');
   await click(t, '＋ 创建课程');
-  await t.getByRole('button',{name:/创建新课程/}).click();
+  await t.getByRole('button', { name: /创建新课程/ }).click();
   await t.getByLabel('课程名称', { exact: true }).fill('程序设计入门');
-  await t.getByRole('button',{name:/班级选修/}).click();
-  await click(t,'下一步：添加内容');
+  await t.getByRole('button', { name: /班级选修/ }).click();
+  await click(t, '下一步：添加内容');
 
   await t.getByLabel('课时名称').fill('环境配置');
   // Browser-generated WebM exercises the actual decoder and time position.
@@ -63,14 +63,15 @@ try {
     return bytes;
   });
   async function upload(name, mimeType, buffer) {
-    const video=mimeType.startsWith('video/');
-    await click(t,video?'＋ 添加视频':'＋ 添加资料');
-    if(video) await click(t,'本地上传与资料库');
-    await click(t,'上传新文件');
-    await t.locator('input[type=file]').setInputFiles({name,mimeType,buffer});
+    const video = mimeType.startsWith('video/');
+    await click(t, video ? '＋ 添加视频' : '＋ 添加资料');
+    if (video) await click(t, '本地上传与资料库');
+    await click(t, '上传新文件');
+    await t.locator('input[type=file]').setInputFiles({ name, mimeType, buffer });
     await t.getByLabel('来源及使用许可').fill('测试原创');
     await click(t, '上传并发布资料');
-    await t.locator('dialog').waitFor({state:'detached'});await visible(t,name);
+    await t.locator('dialog').waitFor({ state: 'detached' });
+    await visible(t, name);
   }
   await upload('demo.webm', 'video/webm', Buffer.from(data));
   await click(t, '＋ 添加课时');
@@ -80,7 +81,8 @@ try {
   await visible(t, '草稿已保存');
   await click(t, '学生预览');
   await click(t, '← 返回编辑');
-  await click(t, '发布课程');await click(t,'确认发布');
+  await click(t, '发布课程');
+  await click(t, '确认发布');
   await visible(t, '查看学情');
   await s.goto(base + '/#offerings');
   await click(s, '选课中心');
@@ -104,10 +106,27 @@ try {
   await visible(s, '1.1 环境配置');
   await s.locator('.study-list button').first().click();
   await s.locator('video').waitFor();
-  assert.equal(await s.locator('.study-toggle').getAttribute('aria-expanded'),'false');
+  assert.equal(await s.locator('.study-toggle').getAttribute('aria-expanded'), 'false');
   await click(t, '查看学情');
   await visible(t, 'student · student');
   await visible(t, '2/2');
+  if (process.env.REPORT_DIR)
+    await t.locator('.lr').screenshot({ path: process.env.REPORT_DIR + '/teacher-report.png' });
+  await click(t, 'student · student');
+  await t
+    .locator('dialog')
+    .getByText(/已完成.*环境配置/)
+    .waitFor();
+  await click(t, '关闭');
+  await t.getByLabel('搜索学生').fill('missing');
+  await visible(t, '没有符合条件的学生');
+  await click(t, '全部学生');
+  await visible(t, 'student · student');
+  const dl = t.waitForEvent('download');
+  await t.getByRole('button', { name: '导出名单 CSV' }).first().click();
+  assert.match((await dl).suggestedFilename(), /csv$/);
+  await t.setViewportSize({ width: 390, height: 850 });
+  assert.ok(await t.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   await t.getByRole('button', { name: /环境配置.*100%/ }).click();
   await visible(t, '未完成名单（0）');
   assert.deepEqual(errors, []);

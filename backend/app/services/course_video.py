@@ -216,6 +216,8 @@ def stats(db, args, roster):
         + roster
         + """)
       SELECT l.title lesson,json_extract(v.config,'$.title') title,
+      json_extract(v.config,'$.source_type') source_type,
+      json_extract(v.config,'$.duration_seconds') duration_seconds,
       sum(coalesce(p.started,0)) started,count(p.completion_type) completed,
       sum(case when p.completion_type='manual' then 1 else 0 end) manual,
       coalesce(sum(p.watched_seconds),0) seconds FROM offering_lesson_videos v

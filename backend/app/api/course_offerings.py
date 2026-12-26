@@ -290,60 +290,89 @@ def progress(oid: str, lid: str, body: svc.Progress, user=authenticated):
 
 
 @router.get("/{oid}/report")
-def report(oid: str, lesson_id: str = "", page: int = Query(1, ge=1), user=authenticated):
+def report(oid: str, lesson_id: str = "", page: int = Query(1, ge=1), user=authenticated,
+           q: str = "", state: Literal["", "done", "learning", "idle", "pending"] = "",
+           sort: Literal["", "asc", "desc"] = "", student_id: str = ""):
     role(user, "teacher", "admin")
     with transaction() as db:
         obj = svc.get(db, user, oid)
-        if obj["status"] == "draft":
-            fail(409, "草稿暂无学情")
-        roster = """SELECT u.id,u.name,u.username FROM users u WHERE u.role='student' AND u.status='active'"""
-        if obj["class_id"]:
-            roster += " AND EXISTS(SELECT 1 FROM memberships m WHERE m.class_id=:c AND m.user_id=u.id AND m.status='active')"
-        if obj["mode"] != "class_required":
-            roster += " AND EXISTS(SELECT 1 FROM offering_enrollments e WHERE e.offering_id=:o AND e.student_id=u.id AND e.active=1)"
-        args = {"o": oid, "c": obj["class_id"]}
-        students = rows(db, roster + " ORDER BY u.name,u.id", **args)
-        lessons = rows(
-            db,
-            "SELECT l.id,l.title,l.required,c.title chapter"
-            + svc.LESSONS
-            + " ORDER BY c.position,l.position",
-            o=oid,
+        return learning_report(db, obj, user, lesson_id, page, q, state, sort, student_id)
+
+
+def learning_report(db, obj, user, lesson_id="", page=1, q="", state="", sort="", student_id=""):
+    oid = obj["id"]
+    if obj["status"] == "draft":
+        fail(409, "草稿暂无学情")
+    if student_id:
+        role(user, "teacher")
+    roster = """SELECT u.id,u.name,u.username FROM users u WHERE u.role='student' AND u.status='active'"""
+    if obj["class_id"]:
+        roster += " AND EXISTS(SELECT 1 FROM memberships m WHERE m.class_id=:c AND m.user_id=u.id AND m.status='active')"
+    if obj["mode"] != "class_required":
+        roster += " AND EXISTS(SELECT 1 FROM offering_enrollments e WHERE e.offering_id=:o AND e.student_id=u.id AND e.active=1)"
+    args = {"o": oid, "c": obj["class_id"]}
+    students = rows(db, roster + " ORDER BY u.name,u.id", **args)
+    lessons = rows(
+        db,
+        "SELECT l.id,l.title,l.required,c.title chapter"
+        + svc.LESSONS
+        + " ORDER BY c.position,l.position",
+        o=oid,
+    )
+    if lesson_id and not any(l["id"] == lesson_id for l in lessons):
+        fail(404, "课时不存在")
+    done = {s["id"]: set() for s in students}
+    started = set()
+    for p in rows(
+        db,
+        """SELECT p.* FROM offering_progress p JOIN offering_lessons l ON l.id=p.lesson_id
+            JOIN offering_chapters c ON c.id=l.chapter_id WHERE c.offering_id=:o""",
+        o=oid,
+    ):
+        if p["student_id"] in done:
+            started.add(p["student_id"])
+            if p["completed"]:
+                done[p["student_id"]].add(p["lesson_id"])
+    required = {l["id"] for l in lessons if l["required"]}
+    for l in lessons:
+        l["required"] = bool(l["required"])
+        l["completed_count"] = sum(l["id"] in ids for ids in done.values())
+    for s in students:
+        s.update(
+            started=s["id"] in started, completed_required_count=len(required & done[s["id"]])
         )
-        if lesson_id and not any(l["id"] == lesson_id for l in lessons):
-            fail(404, "课时不存在")
-        done = {s["id"]: set() for s in students}
-        started = set()
-        for p in rows(
-            db,
-            """SELECT p.* FROM offering_progress p JOIN offering_lessons l ON l.id=p.lesson_id
-                JOIN offering_chapters c ON c.id=l.chapter_id WHERE c.offering_id=:o""",
-            o=oid,
-        ):
-            if p["student_id"] in done:
-                started.add(p["student_id"])
-                if p["completed"]:
-                    done[p["student_id"]].add(p["lesson_id"])
-        required = {l["id"] for l in lessons if l["required"]}
-        for l in lessons:
-            l["required"] = bool(l["required"])
-            l["completed_count"] = sum(l["id"] in ids for ids in done.values())
-        for s in students:
-            s.update(
-                started=s["id"] in started, completed_required_count=len(required & done[s["id"]])
-            )
-        filtered = [] if user["role"] == "admin" else [s for s in students if lesson_id not in done[s["id"]]]
-        return {
-            "videos": video.stats(db, args, roster),
-            "learner_count": len(students),
-            "not_started_count": len(students) - len(started),
-            "required_count": len(required),
-            "completed_count": sum(required <= ids for ids in done.values()),
-            "lessons": lessons,
-            "students": filtered[(page - 1) * 20 : page * 20],
-            "total": len(filtered),
-            "page": page,
-        }
+    filtered = []
+    if user["role"] == "teacher":
+        term = q.strip().casefold()
+        for student in students:
+            sid = student["id"]
+            if student_id:
+                if sid == student_id:
+                    return {"student": student, "completed": sorted(done[sid])}
+                continue
+            status = ("done" if required <= done[sid] else
+                      "learning" if student["started"] else "idle")
+            if lesson_id in done[sid] or (state and status != state and
+                    not (state == "pending" and status != "done")):
+                continue
+            if term in student["name"].casefold() or term in student["username"].casefold():
+                filtered.append(student)
+        if student_id:
+            fail(404, "学生不在当前课程名单中")
+        if sort:
+            filtered.sort(key=lambda s: s["completed_required_count"], reverse=sort == "desc")
+    return {
+        "report_version": 2,
+        "videos": video.stats(db, args, roster),
+        "learner_count": len(students),
+        "not_started_count": len(students) - len(started),
+        "required_count": len(required),
+        "completed_count": sum(required <= ids for ids in done.values()),
+        "lessons": lessons,
+        "students": filtered[(page - 1) * 20 : page * 20],
+        "total": len(filtered),
+        "page": page,
+    }
 
 
 @router.get("/{oid}/lessons/{lid}/study-guide")

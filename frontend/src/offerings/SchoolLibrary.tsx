@@ -1,3 +1,4 @@
+import { SchoolStatistics } from './SchoolStatistics';
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { Named, Draft, states } from './model';
@@ -37,17 +38,6 @@ type RequestRow = {
   revision: number;
 };
 type Preview = { snapshot: Draft; changes?: string[]; previous?: number };
-type Stats = {
-  enrolled: number;
-  started: number;
-  completed: number;
-  rate: number;
-  adoptions: number;
-  visits: number;
-  self_reports: number;
-  manual: number;
-  coverage: number;
-};
 type Props = {
   requestOpen?: number;
   teacher: boolean;
@@ -82,10 +72,7 @@ export function SchoolLibrary({ requestOpen, teacher, classes, refresh, reload, 
   const [busy, wait] = useState(false),
     [error, fail] = useState(''),
     [message, notice] = useState('');
-  const [preview, show] = useState<Preview>(),
-    [stats, report] = useState<Record<string, Stats>>({});
-  const [start, from] = useState(''),
-    [end, to] = useState('');
+  const [preview, show] = useState<Preview>();
   useEffect(() => {
     if (requestOpen) {
       setTab(teacher ? '全校课程' : '入库审核');
@@ -100,8 +87,8 @@ export function SchoolLibrary({ requestOpen, teacher, classes, refresh, reload, 
     let live = true;
     fail('');
     show(undefined);
-    report({});
     setItems([]);
+    if (tab === '学习统计') return;
     const timer = setTimeout(async () => {
       try {
         const [data, queue] = await Promise.all([
@@ -113,21 +100,6 @@ export function SchoolLibrary({ requestOpen, teacher, classes, refresh, reload, 
         setRequests(queue);
         setItems(data.items);
         count(data.total);
-        if (tab === '学习统计') {
-          const entries = await Promise.all(
-            data.items.map(async (x: Row) => [
-              x.id,
-              await api(
-                base +
-                  '/' +
-                  x.id +
-                  '/statistics?' +
-                  new URLSearchParams({ ...(start && { start }), ...(end && { end }) }),
-              ),
-            ]),
-          );
-          if (live) report(Object.fromEntries(entries));
-        }
       } catch (e) {
         if (live) fail((e as Error).message);
       }
@@ -136,7 +108,7 @@ export function SchoolLibrary({ requestOpen, teacher, classes, refresh, reload, 
       live = false;
       clearTimeout(timer);
     };
-  }, [tab, refresh, q, subject, status, page, start, end]);
+  }, [tab, refresh, q, subject, status, page]);
   async function call(path: string, body?: object, method = 'POST') {
     wait(true);
     fail('');
@@ -157,22 +129,6 @@ export function SchoolLibrary({ requestOpen, teacher, classes, refresh, reload, 
       fail((e as Error).message);
     } finally {
       wait(false);
-    }
-  }
-  async function download(x: Row) {
-    try {
-      const params = new URLSearchParams({ ...(start && { start }), ...(end && { end }) });
-      const data = await api(base + '/' + x.id + '/export?' + params, 'POST');
-      const url = URL.createObjectURL(
-        new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
-      );
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = x.title + '-V' + x.number + '-统计.json';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (e) {
-      fail((e as Error).message);
     }
   }
   function decide(x: RequestRow, decision: string) {
@@ -256,7 +212,9 @@ export function SchoolLibrary({ requestOpen, teacher, classes, refresh, reload, 
       {message && <p role="status">{message}</p>}
       {tab && (
         <fieldset disabled={busy}>
-          {tab === review ? (
+          {tab === '学习统计' ? (
+            <SchoolStatistics refresh={refresh} />
+          ) : tab === review ? (
             <>
               {!requests.length && <p>暂无申请</p>}
               {requests.map((x) => (
@@ -319,29 +277,9 @@ export function SchoolLibrary({ requestOpen, teacher, classes, refresh, reload, 
                 )}
                 <small>共 {total} 个版本</small>
               </div>
-              {tab === '学习统计' && (
-                <div className="oc-row">
-                  活跃与引用日期{' '}
-                  <input
-                    aria-label="开始日期"
-                    type="date"
-                    value={start}
-                    onChange={(e) => from(e.target.value)}
-                  />{' '}
-                  至
-                  <input
-                    aria-label="结束日期"
-                    type="date"
-                    value={end}
-                    onChange={(e) => to(e.target.value)}
-                  />
-                  <small>选课与完成率为当前值，活跃按最近进度更新时间统计。</small>
-                </div>
-              )}
               {items.map((x) => {
                 const path = '/' + x.id,
-                  revision = x.revision,
-                  stat = stats[x.id];
+                  revision = x.revision;
                 return (
                   <article key={x.id + ':' + revision}>
                     <div className="oc-row">
@@ -357,18 +295,7 @@ export function SchoolLibrary({ requestOpen, teacher, classes, refresh, reload, 
                       )}
                       {!teacher && <small>{x.enrolled_count} 人选课</small>}
                     </div>
-                    {tab === '学习统计' ? (
-                      stat && (
-                        <p>
-                          已选 {stat.enrolled}　活跃 {stat.started}　完成 {stat.completed}　完成率{' '}
-                          {stat.rate}%　班级引用 {stat.adoptions}
-                          <br />
-                          拓展访问 {stat.visits} 项　拓展自报完成 {stat.self_reports} 项　视频自报{' '}
-                          {stat.manual} 项　播放覆盖达标 {stat.coverage} 项
-                          <button onClick={() => download(x)}>导出汇总</button>
-                        </p>
-                      )
-                    ) : tab === '资源检查' ? (
+                    {tab === '资源检查' ? (
                       x.checks?.map((c) => (
                         <div className="oc-row" key={c.id}>
                           {c.title} · {c.issues.join('、') || '未发现资料异常'}{' '}

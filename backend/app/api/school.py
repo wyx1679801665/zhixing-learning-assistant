@@ -552,3 +552,70 @@ def export_summary(
     with transaction() as db:
         audit(db, user["id"], "school_export", oid, dump([str(start), str(end)]))
     return {"offering_id": oid, "start": start, "end": end, "summary": result}
+
+
+@router.get("/{oid}/learning-report")
+def school_report(oid: str, user=auth):
+    """School governance can read aggregates across owners, never student rows."""
+    from app.api.course_offerings import learning_report
+
+    role(user, "admin")
+    with transaction() as db:
+        obj = version(db, oid, user)
+        data = learning_report(db, obj, user)
+        data["school"] = {k: obj[k] for k in ("subject", "number", "selectable", "reusable")}
+        return data
+
+
+@router.get("/reports/overview")
+def overview(q: str = "", subject: str = "",
+             status: Literal["", "open", "paused", "archived"] = "",
+             sort: Literal["enrolled", "rate", "adoptions", "started"] = "enrolled",
+             direction: Literal["asc", "desc"] = "desc", page: int = Query(1, ge=1),
+             start: date | None = None, end: date | None = None, user=auth):
+    role(user, "admin")
+    if start and end and start > end:
+        fail(422, "开始日期不能晚于结束日期")
+    with transaction() as db:
+        # One row per version. Group each student's required completions before joining.
+        items = rows(db, """
+        WITH courses AS (
+          SELECT o.id,o.title,v.subject,v.number,v.selectable,v.reusable,o.status
+          FROM course_offerings o JOIN school_versions v ON v.oid=o.id
+          WHERE o.status=CASE WHEN :status='archived' THEN 'archived' ELSE 'published' END
+          AND instr(lower(o.title),lower(:q)) AND instr(lower(v.subject),lower(:subject))
+          AND (:status!='open' OR v.selectable) AND (:status!='paused' OR NOT v.selectable)
+        ), lessons AS (
+          SELECT l.id,l.required,c.offering_id oid FROM offering_lessons l
+          JOIN offering_chapters c ON c.id=l.chapter_id JOIN courses o ON o.id=c.offering_id
+        ), required AS (
+          SELECT oid,count(*) n FROM lessons WHERE required GROUP BY oid
+        ), progress AS (
+          SELECT l.oid,p.student_id,sum(l.required*p.completed) n,
+            max(substr(p.updated_at,1,10) BETWEEN :a AND :b) active
+          FROM lessons l JOIN offering_progress p ON p.lesson_id=l.id GROUP BY l.oid,p.student_id
+        ), watching AS (
+          SELECT DISTINCT l.oid,p.student_id FROM lessons l
+          JOIN offering_lesson_videos v ON v.lesson_id=l.id
+          JOIN offering_video_progress p ON p.video_id=v.id
+          WHERE p.started AND substr(p.updated_at,1,10) BETWEEN :a AND :b
+        ), uses AS (
+          SELECT source,count(*) n FROM school_adoptions
+          WHERE substr(created,1,10) BETWEEN :a AND :b GROUP BY source
+        )
+        SELECT o.*,count(e.student_id) enrolled,coalesce(u.n,0) adoptions,
+          count(CASE WHEN p.active OR w.student_id IS NOT NULL THEN 1 END) started,
+          count(CASE WHEN r.n=p.n THEN 1 END) completed
+        FROM courses o LEFT JOIN offering_enrollments e ON e.offering_id=o.id AND e.active
+        LEFT JOIN required r ON r.oid=o.id LEFT JOIN uses u ON u.source=o.id
+        LEFT JOIN progress p ON p.oid=o.id AND p.student_id=e.student_id
+        LEFT JOIN watching w ON w.oid=o.id AND w.student_id=e.student_id
+        GROUP BY o.id ORDER BY o.title,o.id
+        """, q=q.strip(), subject=subject.strip(), status=status,
+                     a=str(start or date.min), b=str(end or date.max))
+    for item in items:
+        item["rate"] = round(100 * item["completed"] / item["enrolled"], 1) if item["enrolled"] else None
+    items.sort(key=lambda r: r[sort] if r[sort] is not None else (-1 if direction == "desc" else 101),
+               reverse=direction == "desc")
+    totals = {k: sum(row[k] for row in items) for k in ("enrolled", "completed", "adoptions")}
+    return dict(items=items[(page-1)*20:page*20], total=len(items), totals=totals)

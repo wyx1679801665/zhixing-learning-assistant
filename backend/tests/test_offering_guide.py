@@ -311,3 +311,16 @@ def test_cross_lesson_paper_locks_tutoring_without_exposing_other_items(clients)
     assert info["history"] == [] and info["skills"][0]["latest"]["correct_count"] == 0
     assert not info["skills"][0]["pending"]
     assert "写出加法符号" not in str(info)
+
+
+def test_tutor_precision_by_topic_and_level():
+    from app.api.tutor import TutorRequest,tutor_prompt
+    import json
+    def instruction(skill,question,level):
+        body=TutorRequest(skill_id='synthetic',question=question,level=level)
+        return json.loads(tutor_prompt('编程练习',skill,body,None,[]))['instruction']
+    for name,q in [('调用栈','谁先返回？'),('函数','解释栈帧的顺序')]:
+        assert '新建的是被调用函数的帧' in instruction(name,q,3)
+    hint=instruction('递归','先检查哪里？',1)
+    assert '具体边界值' in hint and '被调用函数的帧' not in hint
+    assert '被调用函数的帧' not in instruction('二分查找','复杂度？',2)

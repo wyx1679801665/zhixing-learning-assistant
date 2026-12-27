@@ -146,7 +146,7 @@ def allocate(db,student,minutes,due_date,exclude_goal=None,goal_limit=None,pace=
     if pace=='topic' and topic_minutes and sum(topic_minutes)==minutes:
         for total in topic_minutes:
             if total<=0:continue
-            pieces=max(1,math.ceil(total/50))
+            pieces=max(1,math.ceil(total/max(1,min(50,budget['daily_minutes']))))
             base,extra=divmod(total,pieces)
             sessions.extend(base+(i<extra) for i in range(pieces))
     count=min(len(slots),len(sessions) if sessions else max(1,math.ceil(minutes/session_target)))

@@ -53,6 +53,7 @@ def test_current_cloud_entry_uses_authorized_source_and_model_weights(clients,mo
     assert run_record['status']=='succeeded',run_record
     path=student.get(P+'/paths/'+run_record['result_id']).json()
     assert calls and path['validation']['cloud_called'] is True
+    assert calls[0]['budget']['days']==list(range(7))
     assert '逐字复制每个topics条目的id' in calls[0]['instruction']
     assert run_record['model_applied']==1 and path['model_applied'] is True
     assert any(source['resource_id']==rid for source in path['sources'])
@@ -261,3 +262,13 @@ def test_cloud_candidate_rejects_changed_source_before_accept(clients,monkeypatc
     assert rejected.status_code==(404 if change=='withdrawn' else 409),rejected.text
     with transaction() as db:
         assert one(db,"SELECT count(*) n FROM paths WHERE goal_id=:g AND status='active'",g=gid)['n']==0
+
+
+def test_daily_quiz_guards_recent_low_scores_only():
+    from app.services.planning import guarded_weights
+    weights={'functions':95,'stack':95,'recursion':95,'more':105}
+    feedback={'functions':{'recent_quizzes':[{'score':1/3},{'score':1}]},
+              'stack':{'recent_quizzes':[{'score':2/3},{'score':0}]},
+              'more':{'recent_quizzes':[{'score':0}]}}
+    assert guarded_weights(weights,feedback)=={'functions':100,'stack':95,'recursion':95,'more':105}
+    assert weights['functions']==95

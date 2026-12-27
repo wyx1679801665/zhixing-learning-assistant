@@ -30,7 +30,12 @@ export function QuickAI({refresh,skip}:{refresh:()=>void;skip:()=>void}){
     const state=await api(base+'/quick');set(state);
     limit(state.limits);if(reset)open(!state.active)
   }
-  useEffect(()=>{load(true).catch(e=>fail(e.message))},[]);
+  useEffect(()=>{
+    const sync=()=>{void load().catch(e=>fail(e.message))};
+    void load(true).catch(e=>fail(e.message));
+    window.addEventListener('zhixing-advanced-updated',sync);
+    return ()=>window.removeEventListener('zhixing-advanced-updated',sync);
+  },[]);
   useEffect(()=>{
     if(!result?.job||result.state!=='evaluating')return;
     const t=setInterval(async()=>{
@@ -47,7 +52,7 @@ export function QuickAI({refresh,skip}:{refresh:()=>void;skip:()=>void}){
   },[result]);
   async function act(fn:()=>Promise<void>){
     wait(true);fail('');tell('');
-    try{await fn();await load();refresh()}catch(e){fail(friendly((e as Error).message))}finally{wait(false)}
+    try{await fn();await load();refresh()}catch(e){fail(friendly((e as Error).message))}finally{window.dispatchEvent(new Event('zhixing-quick-updated'));wait(false)}
   }
   function select(x:Provider){
     pick(x);choose(services[x][1]);secret('');reveal(false);agree(false);all(false);show(null);fail('');tell('');
@@ -99,9 +104,9 @@ export function QuickAI({refresh,skip}:{refresh:()=>void;skip:()=>void}){
         <label><input type="checkbox" checked={full} onChange={e=>all(e.target.checked)}/>未通过复核时，继续运行 60 个场景的教学评估（每例最多两次修复重试，云端额外计费）</label>
         <div className="qrow"><button className="primary" disabled={(!local&&(!confirm||(!key.trim()&&d.keys[p]==='未设置')))||!model.trim()||result?.state==='evaluating'}
           onClick={()=>void act(async()=>{
-            show(null);reveal(false);
+            show(null);reveal(false);secret('');
             const r=await api(base+'/quick','POST',{provider:p,model:model.trim(),key:key.trim(),timeout_seconds:timeout,confirmed:confirm,full});
-            secret('');if(r.job)localStorage.setItem('zhixing-quality-job:'+r.id,r.job);show(r);
+            if(r.job)localStorage.setItem('zhixing-quality-job:'+r.id,r.job);show(r);
             tell(r.state==='active'?'已启用，可在课程中体验答疑。':r.state==='evaluating'?'正在进行教学评估…':'回答和出题测试通过，尚未启用。请先完成教学评估和复核。');
           })}>{busy?'正在检查服务与模型能力…':local?'启动并测试本地 AI':'测试并启用 AI'}</button>
           <button onClick={skip}>稍后配置</button></div>

@@ -178,7 +178,7 @@ def generate_topic_graph(body:dict,user=Depends(current_user)):
             if not version:fail(409,'来源正文未就绪')
             sources.append({'version_id':version['id'],'body':version['body'][:5000]})
     from app.api.models import call_model
-    proposal=call_model(config,dump({'goal':goal,'sources':sources,'instruction':'生成待人工审阅的知识图谱与单选题库JSON，返回nodes数组和edges数组。最多30节点。节点含id、name、minutes、aliases、source_version_ids、diagnostic_questions、retest_questions、practice_questions。三套题目须不同，每题含id、skill、prompt、options、answer（从0开始字符串序号）、explanation。仅使用所给资料，不能确定的内容列入gaps。不要自动批准。'}))
+    proposal=call_model(config,dump({'goal':goal,'sources':sources,'instruction':'生成待人工审阅的知识图谱与单选题库JSON，返回nodes数组和edges数组。严格遵守目标指定的节点数，未指定默认1个，最多30个。edges只能是[先修节点id,后续节点id]的二维数组，无依赖返回[]。minutes是正整数，aliases是字符串数组，source_version_ids逐字复制来源版本号组成数组。每个节点三套题默认各1题，skill逐字等于节点id，题目id全局唯一，选项互异。节点含id、name、minutes、aliases、source_version_ids、diagnostic_questions、retest_questions、practice_questions。三套题目须不同，每题含id、skill、prompt、options、answer（从0开始字符串序号）、explanation。仅使用所给资料，不能确定的内容列入gaps。不要自动批准。'}))
     nodes=proposal.get('nodes')
     if not isinstance(nodes,list) or not nodes or len(nodes)>30:fail(503,'模型图谱规模不合法','MODEL_SCHEMA_INVALID')
     allowed={source['version_id'] for source in sources}

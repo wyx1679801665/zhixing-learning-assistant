@@ -96,7 +96,7 @@ def record(path_id, body, user):
             response,config_id=model_call('DailyStudyQuiz', {
                 'topic':item['name'],'learning_notes':content,
                 'planned_minutes':planned_minutes(item,day),'actual_minutes':body.minutes,
-                'instruction':'返回JSON对象：questions恰好3道单选理解题，每题含简短prompt、4个互异的简短options、整数answer(0至3)、简短explanation；analysis用一句话说明任务对应情况、时长差异和待补强点。仅凭时长不判断掌握度。控制篇幅以完整返回所有题目。'})
+                'instruction':'返回JSON对象：questions恰好3道单选理解题，每题含简短prompt、4个同类、互斥且仅一个正确的简短options、整数answer(0至3)、简短explanation；analysis用一句话说明任务对应情况、时长差异和待补强点。只客观陈述用时差异，不凭时长推断掌握度、练习密度或学习深度。问返回值时选项仅列值，不混入正确的执行过程描述。问返回值时选项仅列值，不混入正确的执行过程描述。三题分别考查不同角度，避免重复同一结论。控制篇幅以完整返回所有题目。'})
         except HTTPException as exc:
             if not isinstance(exc.detail,dict) or exc.detail.get('code')!='MODEL_OUTPUT_TRUNCATED':raise
             response={};config_id=None
@@ -108,7 +108,7 @@ def record(path_id, body, user):
             repair,repair_config_id=model_call('DailyStudyQuiz',{
                 'topic':item['name'],'learning_notes':content,
                 'existing_prompts':[q['prompt'] for q in questions],
-                'instruction':f'返回JSON对象，只含questions数组，恰好{missing}道新单选题。每题简短，字段为prompt、options(4个互异简短字符串)、answer(整数0至3)、explanation(简短字符串)。不重复已有题干；控制篇幅，保证JSON完整。'})
+                'instruction':f'返回JSON对象，只含questions数组，恰好{missing}道新单选题。每题简短，字段为prompt、options(4个同类、互斥且仅一个正确的简短字符串)、answer(整数0至3)、explanation(简短字符串)。不重复已有题干；控制篇幅，保证JSON完整。'})
             repair_questions=repair.get('questions')
             candidate_count+=len(repair_questions) if isinstance(repair_questions,list) else 0
             questions.extend(usable_questions(repair_questions,item['skill_id'],{q['prompt'] for q in questions},missing))

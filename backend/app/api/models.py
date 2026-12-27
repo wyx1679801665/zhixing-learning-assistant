@@ -107,6 +107,7 @@ def call_model(config,prompt,*,probe=False,override=''):
         if remaining<=0:fail(503,'模型请求总时限已到','MODEL_TIMEOUT')
         ticket=rt.reserve(rt.provider(config),config['model'],probe)
         counted=False
+        usage={}
         try:
             with httpx.Client(timeout=remaining,follow_redirects=False,
                     trust_env=not local and os.getenv('ZHIXING_CLOUD_TRUST_ENV','0')=='1') as client:
@@ -135,13 +136,14 @@ def call_model(config,prompt,*,probe=False,override=''):
             if local:
                 envelope={'choices':[{'message':envelope['message'],'finish_reason':envelope.get('done_reason')}],
                           'usage':{'prompt_tokens':envelope.get('prompt_eval_count',0),'completion_tokens':envelope.get('eval_count',0)}}
+            # A provider can bill truncated or invalid responses, including repair attempts.
+            raw_usage=envelope.get('usage')
+            usage={name:value for name,value in raw_usage.items() if name in ('prompt_tokens','completion_tokens','total_tokens') and type(value) is int and value>=0} if isinstance(raw_usage,dict) else {}
             if envelope['choices'][0].get('finish_reason')=='length':
                 fail(503,'模型输出达到令牌上限，请调整配置或缩短资料','MODEL_OUTPUT_TRUNCATED')
             content=envelope['choices'][0]['message']['content']
             result=json.loads(content)
             if isinstance(result,dict):
-                raw_usage=envelope.get('usage')
-                usage={name:value for name,value in raw_usage.items() if name in ('prompt_tokens','completion_tokens','total_tokens') and type(value) is int and value>=0} if isinstance(raw_usage,dict) else {}
                 headers=getattr(response,'headers',{}) or {}
                 result['_provider_meta']={'usage':usage or None,'request_id':str(headers.get('x-request-id',''))[:200] or None}
                 rt.finish(ticket,usage,True)
@@ -168,7 +170,7 @@ def call_model(config,prompt,*,probe=False,override=''):
             messages.append({'role':'user','content':'上次响应格式无效，请重新按原任务返回合法JSON对象，不要添加Markdown围栏。'})
 
         finally:
-            if not counted:rt.finish(ticket)
+            if not counted:rt.finish(ticket,usage)
 
 
 @router.get('/admin/model-configs')

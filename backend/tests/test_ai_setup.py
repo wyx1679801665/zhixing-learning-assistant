@@ -105,3 +105,25 @@ def test_search_and_mixed_fail_closed(clients):
     rt.put('mode','mixed')
     with transaction() as db, pytest.raises(models.HTTPException):
         rt.local_tutor(db,{'id':'cloud'})
+
+
+@pytest.mark.parametrize('reason,content,code',[
+    ('length','{"partial":','MODEL_OUTPUT_TRUNCATED'),
+    ('stop','bad json','MODEL_JSON_INVALID'),
+])
+def test_usage_survives_invalid_output(monkeypatch,reason,content,code):
+    class Client:
+        def __init__(self,**kwargs):pass
+        def __enter__(self):return self
+        def __exit__(self,*args):pass
+        def post(self,*args,**kwargs):
+            return models.httpx.Response(200,json={
+                'choices':[{'finish_reason':reason,'message':{'content':content}}],
+                'usage':{'prompt_tokens':479,'completion_tokens':650,'total_tokens':1129}})
+    monkeypatch.setattr(models.httpx,'Client',Client)
+    cfg=dict(endpoint=rt.PROVIDERS['dashscope'][1],model='qwen-plus')
+    with pytest.raises(models.HTTPException) as exc:
+        models.call_model(cfg,'synthetic',probe=True,override='synthetic')
+    assert exc.value.detail['code']==code
+    assert rt.daily()[0]['failures']==1
+    assert rt.daily()[0]['tokens']==1129

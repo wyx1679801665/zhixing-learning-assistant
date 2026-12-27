@@ -27,3 +27,10 @@ def test_topic_boundaries_produce_natural_session_lengths(clients):
         schedule=allocate(db,'student',233,(today+timedelta(days=60)).isoformat(),goal_limit=300,pace='topic',topic_minutes=[118,80,35])
     assert [day['minutes'] for day in schedule]==[40,39,39,40,40,35]
     assert sum(day['minutes'] for day in schedule)==233
+
+def test_topic_split_respects_short_daily_budget(clients):
+    today=datetime.now(ZoneInfo('Asia/Shanghai')).date()
+    with transaction() as db:
+        run(db,"UPDATE budgets SET daily_minutes=45,weekly_minutes=225 WHERE user_id='student'")
+        schedule=allocate(db,'student',128,(today+timedelta(days=10)).isoformat(),goal_limit=300,pace='topic',topic_minutes=[32,48,48])
+    assert [day['minutes'] for day in schedule]==[32,24,24,24,24]

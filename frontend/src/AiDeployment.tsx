@@ -22,7 +22,12 @@ export function AiDeployment({choose}:{choose:(p:string,m:string)=>void}){
     try {setData(await api<Summary>(root));}
     catch(e){tell((e as Error).message);}
   }
-  useEffect(()=>{void load()},[]);
+  useEffect(()=>{
+    const sync=()=>{void load()};
+    sync();
+    window.addEventListener('zhixing-quick-updated',sync);
+    return ()=>window.removeEventListener('zhixing-quick-updated',sync);
+  },[]);
   useEffect(()=>{
     if(data?.pull.state!=='running')return;
     const timer=setInterval(load,3000);
@@ -32,7 +37,7 @@ export function AiDeployment({choose}:{choose:(p:string,m:string)=>void}){
     setBusy(true);tell('');
     try {tell(await fn());}
     catch(e){tell((e as Error).message);}
-    finally {await load();setBusy(false);}
+    finally {window.dispatchEvent(new Event('zhixing-advanced-updated'));await load();setBusy(false);}
   }
   return <section className="card ai-deploy">
     <div className="row"><h2>AI 服务管理</h2><button disabled={busy} onClick={load}>刷新状态</button></div>

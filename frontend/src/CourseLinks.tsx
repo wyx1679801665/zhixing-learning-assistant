@@ -1,5 +1,5 @@
 import {useState} from 'react';
-type Entry={title:string;school:string;platform:string;url:string;note:string;checked_at:string};
+export type Entry={title:string;school:string;platform:string;url:string;note:string;checked_at:string};
 function embeddable(url:string){try{const u=new URL(url);return u.protocol==='https:'&&u.hostname==='www.icourse163.org'&&!u.username&&!u.password&&u.pathname.startsWith('/course/')}catch{return false}}
 export function CourseLinks({links}:{links:Entry[]}){
  const [activeUrl,setActiveUrl]=useState<string|null>(null),[failed,setFailed]=useState(false);

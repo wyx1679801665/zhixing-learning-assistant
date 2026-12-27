@@ -7,12 +7,12 @@ SID = "study-demo-variable"
 TEXT = "变量用于保存数据。赋值语句将右侧表达式的值绑定到左侧变量名。"
 
 
-def seed_content():
+def seed_content(course_id=CID):
     with transaction() as db:
         insert(
             db,
             "curriculum_catalog_courses",
-            id=CID,
+            id=course_id,
             name="编程基础",
             category="test",
             elective=0,
@@ -21,7 +21,7 @@ def seed_content():
             status="published",
         )
         insert(
-            db, "curriculum_catalog_skills", id=SID, name="变量", course_id=CID, status="approved"
+            db, "curriculum_catalog_skills", id=SID, name="变量", course_id=course_id, status="approved"
         )
 
         for n, phase in enumerate(["diagnostic", "practice", "retest", "practice", "retest"]):
@@ -30,7 +30,7 @@ def seed_content():
                 db,
                 "learning_questions",
                 id=qid,
-                course_id=CID,
+                course_id=course_id,
                 owner_id="teacher",
                 created_at=now(),
             )
@@ -39,7 +39,7 @@ def seed_content():
                 "learning_question_versions",
                 id=qid,
                 question_id=qid,
-                course_id=CID,
+                course_id=course_id,
                 skill_id=SID,
                 version=1,
                 phase=phase,

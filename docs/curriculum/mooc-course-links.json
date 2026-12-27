@@ -1,16 +1,316 @@
 {
   "checked_at": "2026-11-15",
-  "verification": "已核对课程主页名称和学校；未代替用户登录验证全部视频播放权限",
+  "verification": "已核对课程页面标题，未验证各学期登录与播放权限。",
   "courses": [
-    {"course_id":"public-C01","title":"C语言程序设计（上）","school":"北京理工大学","url":"https://www.icourse163.org/course/BIT-20019","note":"程序设计基础参考课程；上下两部分结合学习。"},
-    {"course_id":"public-C01","title":"C语言程序设计（下）","school":"北京理工大学","url":"https://www.icourse163.org/course/BIT-46004","note":"衔接上半部分；具体章节以原站课程大纲为准。"},
-    {"course_id":"public-C03","title":"数据结构","school":"浙江大学","url":"https://www.icourse163.org/course/ZJU-93001","note":"陈越、何钦铭课程团队；作为对应知识范围的参考课程。"},
-    {"course_id":"public-C04","title":"离散数学概论","school":"北京大学","url":"https://www.icourse163.org/course/PKU-1002525004","note":"入门参考，不能替代专业课全部深度与考核要求。"},
-    {"course_id":"public-C09","title":"计算机组成原理（上）","school":"哈尔滨工业大学","url":"https://www.icourse163.org/course/HIT-309001","note":"计算机组成原理参考课程，上下两部分结合学习。"},
-    {"course_id":"public-C09","title":"计算机组成原理（下）","school":"哈尔滨工业大学","url":"https://www.icourse163.org/course/HIT-1001527001","note":"衔接上半部分，按原站大纲选择章节。"},
-    {"course_id":"public-C10","title":"操作系统","school":"哈尔滨工业大学","url":"https://www.icourse163.org/course/HIT-1002531008","note":"操作系统原理与实现参考课程。"},
-    {"course_id":"public-C11","title":"计算机网络","school":"哈尔滨工业大学","url":"https://www.icourse163.org/course/HIT-154005","note":"网络原理、协议与应用编程参考课程。"},
-    {"course_id":"public-C08","title":"数据库系统（上）：模型与语言","school":"哈尔滨工业大学","url":"https://www.icourse163.org/course/HIT-1001516002","note":"对应关系模型、数据库语言等内容。"},
-    {"course_id":"public-C08","title":"数据库系统（中）：建模与设计","school":"哈尔滨工业大学","url":"https://www.icourse163.org/course/HIT-1001554030","note":"对应数据建模与数据库设计；不声称覆盖整门课程。"}
+    {
+      "course_id": "public-C01",
+      "title": "C语言程序设计（上）",
+      "school": "北京理工大学",
+      "url": "https://www.icourse163.org/course/BIT-20019",
+      "note": "程序设计基础参考课程；上下两部分结合学习。"
+    },
+    {
+      "course_id": "public-C01",
+      "title": "C语言程序设计（下）",
+      "school": "北京理工大学",
+      "url": "https://www.icourse163.org/course/BIT-46004",
+      "note": "衔接上半部分；具体章节以原站课程大纲为准。"
+    },
+    {
+      "course_id": "public-C03",
+      "title": "数据结构",
+      "school": "浙江大学",
+      "url": "https://www.icourse163.org/course/ZJU-93001",
+      "note": "陈越、何钦铭课程团队；作为对应知识范围的参考课程。"
+    },
+    {
+      "course_id": "public-C04",
+      "title": "离散数学概论",
+      "school": "北京大学",
+      "url": "https://www.icourse163.org/course/PKU-1002525004",
+      "note": "入门参考，不能替代专业课全部深度与考核要求。"
+    },
+    {
+      "course_id": "public-C09",
+      "title": "计算机组成原理（上）",
+      "school": "哈尔滨工业大学",
+      "url": "https://www.icourse163.org/course/HIT-309001",
+      "note": "计算机组成原理参考课程，上下两部分结合学习。"
+    },
+    {
+      "course_id": "public-C09",
+      "title": "计算机组成原理（下）",
+      "school": "哈尔滨工业大学",
+      "url": "https://www.icourse163.org/course/HIT-1001527001",
+      "note": "衔接上半部分，按原站大纲选择章节。"
+    },
+    {
+      "course_id": "public-C10",
+      "title": "操作系统",
+      "school": "哈尔滨工业大学",
+      "url": "https://www.icourse163.org/course/HIT-1002531008",
+      "note": "操作系统原理与实现参考课程。"
+    },
+    {
+      "course_id": "public-C11",
+      "title": "计算机网络",
+      "school": "哈尔滨工业大学",
+      "url": "https://www.icourse163.org/course/HIT-154005",
+      "note": "网络原理、协议与应用编程参考课程。"
+    },
+    {
+      "course_id": "public-C08",
+      "title": "数据库系统（上）：模型与语言",
+      "school": "哈尔滨工业大学",
+      "url": "https://www.icourse163.org/course/HIT-1001516002",
+      "note": "对应关系模型、数据库语言等内容。"
+    },
+    {
+      "course_id": "public-C08",
+      "title": "数据库系统（中）：建模与设计",
+      "school": "哈尔滨工业大学",
+      "url": "https://www.icourse163.org/course/HIT-1001554030",
+      "note": "对应数据建模与数据库设计；不声称覆盖整门课程。"
+    },
+    {
+      "course_id": "project-python-foundations",
+      "title": "Python语言程序设计",
+      "school": "北京理工大学",
+      "url": "https://www.icourse163.org/course/BIT-268001",
+      "note": "专题补充 · 函数与递归相关内容",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C02",
+      "title": "人工智能与计算科学",
+      "school": "北京理工大学",
+      "url": "https://www.icourse163.org/course/BIT-1471750164",
+      "note": "同主题参考课程，章节顺序以原站为准。",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C05",
+      "title": "数字逻辑",
+      "school": "北京理工大学",
+      "url": "https://www.icourse163.org/course/BIT-1473661165",
+      "note": "同主题参考课程，章节顺序以原站为准。",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C06",
+      "title": "程序设计与算法（三）C++面向对象程序设计",
+      "school": "北京大学",
+      "url": "https://www.icourse163.org/course/PKU-1002029030",
+      "note": "同主题参考课程，章节顺序以原站为准。",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C07",
+      "title": "汇编语言程序设计",
+      "school": "郑州大学",
+      "url": "https://www.icourse163.org/course/ZZU-1001796025",
+      "note": "同主题参考课程，章节顺序以原站为准。",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C12",
+      "title": "编译原理",
+      "school": "哈尔滨工业大学",
+      "url": "https://www.icourse163.org/course/HIT-1002123007",
+      "note": "同主题参考课程，章节顺序以原站为准。",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C13",
+      "title": "计算机组成与系统结构",
+      "school": "上海交通大学",
+      "url": "https://www.icourse163.org/course/SJTU-1206676848",
+      "note": "专题补充 · 处理器组成与系统结构",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C14",
+      "title": "算法设计与分析",
+      "school": "信息工程大学网络空间安全学院",
+      "url": "https://www.icourse163.org/course/IEUN-1473688173",
+      "note": "专题补充 · 算法设计与分析，不含完整计算理论",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C15",
+      "title": "软件工程专业导论",
+      "school": "哈尔滨工业大学",
+      "url": "https://www.icourse163.org/course/HIT-298007",
+      "note": "专题补充 · 软件工程概念与方法导论",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C16",
+      "title": "程序设计综合实践",
+      "school": "开课学校见原站",
+      "url": "https://www.icourse163.org/course/detail.htm?cid=1205760803",
+      "note": "专题补充 · 程序设计实践",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C17",
+      "title": "软件项目管理",
+      "school": "北京邮电大学",
+      "url": "https://www.icourse163.org/course/BUPT-1003557005",
+      "note": "专题补充 · 软件项目计划与管理",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C18",
+      "title": "文献检索与论文写作",
+      "school": "开课学校见原站",
+      "url": "https://www.icourse163.org/course/detail.htm?cid=1450460214",
+      "note": "专题补充 · 检索与论文写作，不含毕业设计要求",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C19",
+      "title": "人工智能基础",
+      "school": "开课学校见原站",
+      "url": "https://www.icourse163.org/course/detail.htm?cid=1452807163",
+      "note": "同主题参考课程，章节顺序以原站为准。",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C20",
+      "title": "模式识别",
+      "school": "开课学校见原站",
+      "url": "https://www.icourse163.org/course/detail.htm?cid=1002196006",
+      "note": "专题补充 · 模式识别与分类，不含完整计算机视觉",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C21",
+      "title": "深度学习及其应用",
+      "school": "复旦大学",
+      "url": "https://www.icourse163.org/course/FUDAN-1205806833",
+      "note": "同主题参考课程，章节顺序以原站为准。",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C22",
+      "title": "强化学习的数学原理",
+      "school": "西湖大学",
+      "url": "https://www.icourse163.org/course/0809WE002-1470436188",
+      "note": "专题补充 · 强化学习的数学原理",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C23",
+      "title": "自然语言处理",
+      "school": "西湖大学",
+      "url": "https://www.icourse163.org/course/XHUN-1466082193",
+      "note": "同主题参考课程，章节顺序以原站为准。",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C24",
+      "title": "计算机系统与网络安全技术",
+      "school": "电子科技大学",
+      "url": "https://www.icourse163.org/course/UESTC-235006",
+      "note": "同主题参考课程，章节顺序以原站为准。",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C25",
+      "title": "现代密码学",
+      "school": "电子科技大学",
+      "url": "https://www.icourse163.org/course/UESTC-1003046001",
+      "note": "同主题参考课程，章节顺序以原站为准。",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C27",
+      "title": "云计算与大数据",
+      "school": "南京邮电大学",
+      "url": "https://www.icourse163.org/course/NJUPT-1462473161",
+      "note": "同主题参考课程，章节顺序以原站为准。",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C28",
+      "title": "计算机图形学",
+      "school": "华中科技大学",
+      "url": "https://www.icourse163.org/course/hust-1003636001",
+      "note": "同主题参考课程，章节顺序以原站为准。",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C29",
+      "title": "多媒体技术",
+      "school": "暨南大学",
+      "url": "https://www.icourse163.org/course/JNU-1474336165",
+      "note": "同主题参考课程，章节顺序以原站为准。",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C30",
+      "title": "人机交互设计方法",
+      "school": "华中师范大学",
+      "url": "https://www.icourse163.org/course/CCNU-1474264177",
+      "note": "专题补充 · 交互设计方法",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C31",
+      "title": "STM32嵌入式系统",
+      "school": "浙江大学",
+      "url": "https://www.icourse163.org/course/ZJU-1461550163",
+      "note": "专题补充 · STM32 平台的嵌入式开发",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C32",
+      "title": "并行编程原理与实践",
+      "school": "北京理工大学",
+      "url": "https://www.icourse163.org/course/BIT-1470418179",
+      "note": "专题补充 · 并行编程与实践",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C33",
+      "title": "微处理器与嵌入式系统设计",
+      "school": "电子科技大学",
+      "url": "https://www.icourse163.org/course/UESTC-1003044001",
+      "note": "专题补充 · 微处理器与嵌入式系统基础",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C35",
+      "title": "组合数学",
+      "school": "开课学校见原站",
+      "url": "https://www.icourse163.org/course/detail.htm?cid=1001723001",
+      "note": "同主题参考课程，章节顺序以原站为准。",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C36",
+      "title": "博弈论基础",
+      "school": "浙江大学",
+      "url": "https://www.icourse163.org/course/0201ZJU005-20001",
+      "note": "专题补充 · 博弈论基础，不含完整算法博弈论",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C26",
+      "title": "大数据技术原理与应用",
+      "school": "厦门大学",
+      "url": "https://www.icourse163.org/course/XMU-1002335004",
+      "note": "专题补充 · 分布式文件系统 HDFS 与大数据处理",
+      "checked_at": "2026-12-26"
+    },
+    {
+      "course_id": "public-C34",
+      "title": "数理逻辑",
+      "school": "西南科技大学",
+      "url": "https://www.icourse163.org/course/SWUST-1463188171",
+      "note": "专题补充 · 命题逻辑与证明基础，不含完整模型检测",
+      "checked_at": "2026-12-26"
+    }
   ]
 }

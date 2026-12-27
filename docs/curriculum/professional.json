@@ -1,0 +1,2932 @@
+[
+  {
+    "id": "project-python-foundations",
+    "title": "Python 程序设计基础",
+    "subject": "编程与数学基础",
+    "prior": "",
+    "lessons": [
+      {
+        "skill": "project-python-foundations-functions",
+        "title": "函数基础",
+        "note": "函数把输入映射为返回值，定义后仍需调用。",
+        "questions": 31
+      },
+      {
+        "skill": "project-python-foundations-recursion",
+        "title": "递归与基本情况",
+        "note": "递归要有可直接返回的基本情况，并让参数逐步接近它。",
+        "questions": 32
+      },
+      {
+        "skill": "project-python-foundations-stack",
+        "title": "调用栈与返回过程",
+        "note": "每次调用保存独立局部变量，返回时恢复上一层。",
+        "questions": 21
+      }
+    ],
+    "links": [
+      {
+        "title": "Python语言程序设计",
+        "url": "https://www.icourse163.org/course/BIT-268001",
+        "school": "北京理工大学",
+        "preview": true,
+        "scope": "专题补充 · 函数与递归相关内容"
+      }
+    ]
+  },
+  {
+    "id": "public-C01",
+    "title": "程序设计基础（C语言）",
+    "subject": "编程与数学基础",
+    "prior": "",
+    "lessons": [
+      {
+        "skill": "public-C01-K001",
+        "title": "程序编译与运行",
+        "note": "源文件编译成目标文件，再链接外部符号。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C01-K002",
+        "title": "基本数据类型与表达式",
+        "note": "整数相除截去小数，先转浮点再除可保留小数。",
+        "questions": 7
+      },
+      {
+        "skill": "public-C01-K003",
+        "title": "输入输出",
+        "note": "读取前核对格式与变量类型，检查成功读取项数。",
+        "questions": 4
+      },
+      {
+        "skill": "public-C01-K004",
+        "title": "分支结构",
+        "note": "互斥条件用分支链，先判断最严格条件。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C01-K005",
+        "title": "循环结构",
+        "note": "循环前确定初值，每轮更新并验证终止条件。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C01-K006",
+        "title": "数组与字符串",
+        "note": "字符串末尾需要额外空间存放零字符。",
+        "questions": 20
+      },
+      {
+        "skill": "public-C01-K007",
+        "title": "函数与参数传递",
+        "note": "参数按值传递，传地址可改写原对象。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C01-K008",
+        "title": "递归基础",
+        "note": "用更小子问题求解，先写停止条件。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C01-K009",
+        "title": "指针与内存",
+        "note": "指针保存地址，只能解引用有效对象。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C01-K010",
+        "title": "结构体与联合体",
+        "note": "结构体成员各有空间，联合体成员共享空间。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C01-K011",
+        "title": "动态内存分配",
+        "note": "分配后检查失败分支，明确谁释放内存。",
+        "questions": 8
+      },
+      {
+        "skill": "public-C01-K012",
+        "title": "文件读写",
+        "note": "打开文件后检查返回值，按实际读取量处理。",
+        "questions": 5
+      }
+    ],
+    "links": [
+      {
+        "title": "C语言程序设计（上）",
+        "url": "https://www.icourse163.org/course/BIT-20019",
+        "school": "北京理工大学",
+        "preview": true,
+        "scope": "程序设计基础参考课程；上下两部分结合学习。"
+      },
+      {
+        "title": "C语言程序设计（下）",
+        "url": "https://www.icourse163.org/course/BIT-46004",
+        "school": "北京理工大学",
+        "preview": true,
+        "scope": "衔接上半部分；具体章节以原站课程大纲为准。"
+      }
+    ]
+  },
+  {
+    "id": "public-C02",
+    "title": "人工智能与计算科学A",
+    "subject": "人工智能",
+    "prior": "",
+    "lessons": [
+      {
+        "skill": "public-C02-K001",
+        "title": "计算与信息表示",
+        "note": "n位二进制能区分2的n次方种模式。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C02-K002",
+        "title": "算法与计算思维",
+        "note": "把任务写成有限且可执行的步骤。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C02-K003",
+        "title": "问题建模",
+        "note": "先定义变量、约束和评价目标。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C02-K004",
+        "title": "搜索策略",
+        "note": "广度优先按层搜索，深度优先先走到底。",
+        "questions": 10
+      },
+      {
+        "skill": "public-C02-K005",
+        "title": "知识表示与推理",
+        "note": "规则只有在前提满足时才支持相应结论。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C02-K006",
+        "title": "机器学习基本流程",
+        "note": "训练前固定评价方案，预处理参数从训练集估计。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C02-K007",
+        "title": "训练集与测试集",
+        "note": "测试集留给最终评估，调参使用验证集。",
+        "questions": 5
+      },
+      {
+        "skill": "public-C02-K008",
+        "title": "分类与回归",
+        "note": "分类预测类别，回归预测连续数量。",
+        "questions": 9
+      },
+      {
+        "skill": "public-C02-K009",
+        "title": "模型评价基础",
+        "note": "类别失衡时同时查看召回率与精确率。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C02-K010",
+        "title": "人工智能应用与伦理",
+        "note": "比较各群体误差并提供人工复核渠道。",
+        "questions": 11
+      }
+    ],
+    "links": [
+      {
+        "title": "人工智能与计算科学",
+        "url": "https://www.icourse163.org/course/BIT-1471750164",
+        "school": "北京理工大学",
+        "preview": false,
+        "scope": "同主题参考课程，章节顺序以原站为准。"
+      }
+    ]
+  },
+  {
+    "id": "public-C03",
+    "title": "数据结构",
+    "subject": "专业核心",
+    "prior": "程序设计基础（C语言）",
+    "lessons": [
+      {
+        "skill": "public-C03-K001",
+        "title": "算法复杂度",
+        "note": "比较输入翻倍时操作数的增长。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C03-K002",
+        "title": "顺序表与链表",
+        "note": "数组按下标定位，链表沿链接访问。",
+        "questions": 7
+      },
+      {
+        "skill": "public-C03-K003",
+        "title": "栈",
+        "note": "后进先出可用于匹配嵌套括号。",
+        "questions": 10
+      },
+      {
+        "skill": "public-C03-K004",
+        "title": "队列",
+        "note": "先进先出可维持到达顺序。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C03-K005",
+        "title": "字符串与模式匹配",
+        "note": "失配时可利用已匹配前缀减少回退。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C03-K006",
+        "title": "树与二叉树",
+        "note": "二叉树每个节点至多有两个孩子。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C03-K007",
+        "title": "二叉搜索树",
+        "note": "按键值比较后只进入一个子树。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C03-K008",
+        "title": "堆与优先队列",
+        "note": "小根堆保证根是最小值，内部并非全排序。",
+        "questions": 4
+      },
+      {
+        "skill": "public-C03-K009",
+        "title": "图的表示",
+        "note": "稀疏图用邻接表仅记录存在的边。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C03-K010",
+        "title": "图遍历",
+        "note": "遍历时标记已发现节点以避免重复。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C03-K011",
+        "title": "最短路径与最小生成树",
+        "note": "最短路优化路径长度，生成树优化连通总成本。",
+        "questions": 10
+      },
+      {
+        "skill": "public-C03-K012",
+        "title": "查找与哈希",
+        "note": "不同键可能映射同一位置，仍需比较原键。",
+        "questions": 13
+      },
+      {
+        "skill": "public-C03-K013",
+        "title": "内部排序",
+        "note": "稳定排序保留相等键的相对顺序。",
+        "questions": 5
+      }
+    ],
+    "links": [
+      {
+        "title": "数据结构",
+        "url": "https://www.icourse163.org/course/ZJU-93001",
+        "school": "浙江大学",
+        "preview": false,
+        "scope": "陈越、何钦铭课程团队；作为对应知识范围的参考课程。"
+      }
+    ]
+  },
+  {
+    "id": "public-C04",
+    "title": "离散数学",
+    "subject": "编程与数学基础",
+    "prior": "",
+    "lessons": [
+      {
+        "skill": "public-C04-K001",
+        "title": "命题逻辑",
+        "note": "蕴含仅在前件真且后件假时为假。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C04-K002",
+        "title": "谓词逻辑",
+        "note": "全称命题可由一个反例否定。",
+        "questions": 9
+      },
+      {
+        "skill": "public-C04-K003",
+        "title": "逻辑推理与证明",
+        "note": "区分命题与逆命题，逆否命题与原命题等价。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C04-K004",
+        "title": "集合运算",
+        "note": "交集取共同元素，并集取至少属于一方的元素。",
+        "questions": 7
+      },
+      {
+        "skill": "public-C04-K005",
+        "title": "二元关系",
+        "note": "二元关系是有序对的集合。",
+        "questions": 7
+      },
+      {
+        "skill": "public-C04-K006",
+        "title": "等价关系与偏序",
+        "note": "等价关系划分类，偏序允许不可比较。",
+        "questions": 16
+      },
+      {
+        "skill": "public-C04-K007",
+        "title": "函数与映射",
+        "note": "定义域每个元素必须对应唯一输出。",
+        "questions": 10
+      },
+      {
+        "skill": "public-C04-K008",
+        "title": "数学归纳法",
+        "note": "证明起点，再从任意一步推出下一步。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C04-K009",
+        "title": "计数原理",
+        "note": "互斥选择相加，分步选择按分支计数。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C04-K010",
+        "title": "递推关系",
+        "note": "初值与递推式一起确定序列。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C04-K011",
+        "title": "图论基础",
+        "note": "无向图度数之和等于边数的两倍。",
+        "questions": 5
+      },
+      {
+        "skill": "public-C04-K012",
+        "title": "树与连通性",
+        "note": "树中任意两点间只有一条简单路径。",
+        "questions": 8
+      },
+      {
+        "skill": "public-C04-K013",
+        "title": "代数结构初步",
+        "note": "运算封闭要求结果仍属于原集合。",
+        "questions": 5
+      }
+    ],
+    "links": [
+      {
+        "title": "离散数学概论",
+        "url": "https://www.icourse163.org/course/PKU-1002525004",
+        "school": "北京大学",
+        "preview": true,
+        "scope": "入门参考，不能替代专业课全部深度与考核要求。"
+      }
+    ]
+  },
+  {
+    "id": "public-C05",
+    "title": "数字逻辑",
+    "subject": "硬件与系统",
+    "prior": "离散数学",
+    "lessons": [
+      {
+        "skill": "public-C05-K001",
+        "title": "数制与编码",
+        "note": "按位权求和把二进制转为十进制。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C05-K002",
+        "title": "布尔代数",
+        "note": "德摩根律把整体取反转为逐项取反并交换与或。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C05-K003",
+        "title": "逻辑门与真值表",
+        "note": "n个二值输入有2的n次方种组合。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C05-K004",
+        "title": "逻辑表达式化简",
+        "note": "合并只差一个变量的相邻项可消去该变量。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C05-K005",
+        "title": "组合逻辑设计",
+        "note": "组合电路输出由当前输入决定。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C05-K006",
+        "title": "编码器与译码器",
+        "note": "译码器把输入编码转换为对应输出选择。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C05-K007",
+        "title": "多路选择器",
+        "note": "选择端决定哪一路数据送到输出。",
+        "questions": 5
+      },
+      {
+        "skill": "public-C05-K008",
+        "title": "加法器与比较器",
+        "note": "全加器同时考虑两个输入位和低位进位。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C05-K009",
+        "title": "锁存器与触发器",
+        "note": "锁存器对电平敏感，边沿触发器在指定边沿采样。",
+        "questions": 4
+      },
+      {
+        "skill": "public-C05-K010",
+        "title": "时序逻辑分析",
+        "note": "逐拍记录现态、输入与次态。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C05-K011",
+        "title": "寄存器与计数器",
+        "note": "寄存器保存多位数据，计数器按规则更新。",
+        "questions": 10
+      },
+      {
+        "skill": "public-C05-K012",
+        "title": "有限状态机",
+        "note": "用状态表明确每个输入下的转移。",
+        "questions": 13
+      }
+    ],
+    "links": [
+      {
+        "title": "数字逻辑",
+        "url": "https://www.icourse163.org/course/BIT-1473661165",
+        "school": "北京理工大学",
+        "preview": true,
+        "scope": "同主题参考课程，章节顺序以原站为准。"
+      }
+    ]
+  },
+  {
+    "id": "public-C06",
+    "title": "面向对象程序设计（C++）",
+    "subject": "编程与数学基础",
+    "prior": "程序设计基础（C语言）",
+    "lessons": [
+      {
+        "skill": "public-C06-K001",
+        "title": "C++类型与引用",
+        "note": "引用绑定已有对象，应检查对象寿命。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C06-K002",
+        "title": "函数重载",
+        "note": "仅返回类型不同无法构成重载。",
+        "questions": 7
+      },
+      {
+        "skill": "public-C06-K003",
+        "title": "类与对象",
+        "note": "类定义行为与数据，对象持有实例状态。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C06-K004",
+        "title": "构造析构与对象生命周期",
+        "note": "局部对象离开作用域时自动析构。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C06-K005",
+        "title": "封装与访问控制",
+        "note": "用公开操作维护私有数据的不变量。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C06-K006",
+        "title": "运算符重载",
+        "note": "重载不改变运算符的优先级。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C06-K007",
+        "title": "继承",
+        "note": "公有继承应满足可替代性。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C06-K008",
+        "title": "虚函数与多态",
+        "note": "经基类引用调用虚函数会分派到实际类型。",
+        "questions": 9
+      },
+      {
+        "skill": "public-C06-K009",
+        "title": "模板基础",
+        "note": "模板实例化时替换类型参数。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C06-K010",
+        "title": "异常处理",
+        "note": "异常传播时已构造的局部对象会析构。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C06-K011",
+        "title": "标准容器与迭代器",
+        "note": "容器扩容可能使旧迭代器失效。",
+        "questions": 13
+      },
+      {
+        "skill": "public-C06-K012",
+        "title": "资源管理与RAII",
+        "note": "将资源释放绑定到对象析构。",
+        "questions": 8
+      }
+    ],
+    "links": [
+      {
+        "title": "程序设计与算法（三）C++面向对象程序设计",
+        "url": "https://www.icourse163.org/course/PKU-1002029030",
+        "school": "北京大学",
+        "preview": true,
+        "scope": "同主题参考课程，章节顺序以原站为准。"
+      }
+    ]
+  },
+  {
+    "id": "public-C07",
+    "title": "汇编语言程序设计",
+    "subject": "硬件与系统",
+    "prior": "程序设计基础（C语言）",
+    "lessons": [
+      {
+        "skill": "public-C07-K001",
+        "title": "指令集与寄存器",
+        "note": "寄存器保存指令直接使用的操作数。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C07-K002",
+        "title": "数据表示与字节序",
+        "note": "小端序把最低有效字节放到低地址。",
+        "questions": 10
+      },
+      {
+        "skill": "public-C07-K003",
+        "title": "寻址方式",
+        "note": "基址加偏移可定位字段。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C07-K004",
+        "title": "数据传送指令",
+        "note": "区分加载数据与取得地址。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C07-K005",
+        "title": "算术与逻辑指令",
+        "note": "按位与可保留选定的位。",
+        "questions": 7
+      },
+      {
+        "skill": "public-C07-K006",
+        "title": "条件码与分支",
+        "note": "有符号和无符号比较应选择对应分支。",
+        "questions": 9
+      },
+      {
+        "skill": "public-C07-K007",
+        "title": "循环实现",
+        "note": "将循环拆成测试、主体、更新与回跳。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C07-K008",
+        "title": "栈与过程调用",
+        "note": "调用需保存返回位置和仍需使用的状态。",
+        "questions": 9
+      },
+      {
+        "skill": "public-C07-K009",
+        "title": "参数传递与调用约定",
+        "note": "按目标平台约定确认参数位置与保存责任。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C07-K010",
+        "title": "数组及字符串访问",
+        "note": "数组地址按元素大小乘下标递增。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C07-K011",
+        "title": "汇编与高级语言对应",
+        "note": "高级语句与机器指令没有固定的一一对应。",
+        "questions": 5
+      },
+      {
+        "skill": "public-C07-K012",
+        "title": "调试与反汇编",
+        "note": "结合源代码和寄存器变化验证自编程序。",
+        "questions": 5
+      }
+    ],
+    "links": [
+      {
+        "title": "汇编语言程序设计",
+        "url": "https://www.icourse163.org/course/ZZU-1001796025",
+        "school": "郑州大学",
+        "preview": true,
+        "scope": "同主题参考课程，章节顺序以原站为准。"
+      }
+    ]
+  },
+  {
+    "id": "public-C08",
+    "title": "数据库原理与设计",
+    "subject": "专业核心",
+    "prior": "数据结构",
+    "lessons": [
+      {
+        "skill": "public-C08-K001",
+        "title": "数据库系统基本概念",
+        "note": "数据库管理系统协调查询、存储和并发。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C08-K002",
+        "title": "关系模型",
+        "note": "主键唯一标识行，外键关联被引用键。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C08-K003",
+        "title": "关系代数",
+        "note": "选择筛行，投影取列。",
+        "questions": 7
+      },
+      {
+        "skill": "public-C08-K004",
+        "title": "SQL查询与连接",
+        "note": "左连接保留左表中没有匹配的行。",
+        "questions": 10
+      },
+      {
+        "skill": "public-C08-K005",
+        "title": "聚合与子查询",
+        "note": "先按组聚合再用HAVING过滤组。",
+        "questions": 17
+      },
+      {
+        "skill": "public-C08-K006",
+        "title": "数据更新与完整性约束",
+        "note": "约束在写入阶段拒绝不合法状态。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C08-K007",
+        "title": "ER建模",
+        "note": "先区分实体、属性及联系基数。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C08-K008",
+        "title": "关系模式转换",
+        "note": "多对多联系通常映射为独立关联表。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C08-K009",
+        "title": "函数依赖与规范化",
+        "note": "函数依赖描述一组属性如何决定另一组。",
+        "questions": 4
+      },
+      {
+        "skill": "public-C08-K010",
+        "title": "索引与查询优化基础",
+        "note": "索引减少部分查询开销，同时增加写入成本。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C08-K011",
+        "title": "事务与ACID",
+        "note": "原子性要求事务整体成功或整体撤销。",
+        "questions": 5
+      },
+      {
+        "skill": "public-C08-K012",
+        "title": "并发控制基础",
+        "note": "隔离级别决定并发事务可观察哪些中间变化。",
+        "questions": 8
+      },
+      {
+        "skill": "public-C08-K013",
+        "title": "备份恢复与权限",
+        "note": "用恢复演练验证备份，按职责授予权限。",
+        "questions": 5
+      }
+    ],
+    "links": [
+      {
+        "title": "数据库系统（上）：模型与语言",
+        "url": "https://www.icourse163.org/course/HIT-1001516002",
+        "school": "哈尔滨工业大学",
+        "preview": false,
+        "scope": "对应关系模型、数据库语言等内容。"
+      },
+      {
+        "title": "数据库系统（中）：建模与设计",
+        "url": "https://www.icourse163.org/course/HIT-1001554030",
+        "school": "哈尔滨工业大学",
+        "preview": false,
+        "scope": "对应数据建模与数据库设计；不声称覆盖整门课程。"
+      }
+    ]
+  },
+  {
+    "id": "public-C09",
+    "title": "计算机组成原理",
+    "subject": "硬件与系统",
+    "prior": "数字逻辑",
+    "lessons": [
+      {
+        "skill": "public-C09-K001",
+        "title": "数据表示与运算",
+        "note": "固定位宽限制可表示范围，运算可能溢出。",
+        "questions": 15
+      },
+      {
+        "skill": "public-C09-K002",
+        "title": "指令系统",
+        "note": "指令通常描述操作及操作数位置。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C09-K003",
+        "title": "运算器",
+        "note": "运算器根据控制信号选择算术或逻辑操作。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C09-K004",
+        "title": "控制器",
+        "note": "控制器协调取指、译码与执行。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C09-K005",
+        "title": "流水线基础",
+        "note": "流水重叠提高吞吐量，单条延迟未必降低。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C09-K006",
+        "title": "存储层次",
+        "note": "近端存储通常更快但容量更小。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C09-K007",
+        "title": "Cache",
+        "note": "时间与空间局部性影响命中率。",
+        "questions": 15
+      },
+      {
+        "skill": "public-C09-K008",
+        "title": "主存与地址译码",
+        "note": "地址高位可用于片选，低位选择片内位置。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C09-K009",
+        "title": "总线",
+        "note": "共享总线需要协调不同主设备的访问。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C09-K010",
+        "title": "输入输出与中断",
+        "note": "中断让处理器响应事件并在处理后恢复。",
+        "questions": 9
+      }
+    ],
+    "links": [
+      {
+        "title": "计算机组成原理（下）",
+        "url": "https://www.icourse163.org/course/HIT-1001527001",
+        "school": "哈尔滨工业大学",
+        "preview": false,
+        "scope": "衔接上半部分，按原站大纲选择章节。"
+      },
+      {
+        "title": "计算机组成原理（上）",
+        "url": "https://www.icourse163.org/course/HIT-309001",
+        "school": "哈尔滨工业大学",
+        "preview": false,
+        "scope": "计算机组成原理参考课程，上下两部分结合学习。"
+      }
+    ]
+  },
+  {
+    "id": "public-C10",
+    "title": "操作系统",
+    "subject": "专业核心",
+    "prior": "计算机组成原理",
+    "lessons": [
+      {
+        "skill": "public-C10-K001",
+        "title": "系统调用",
+        "note": "系统调用提供受控的内核服务入口。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C10-K002",
+        "title": "进程与线程",
+        "note": "同进程线程共享地址空间，各自保留调用栈。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C10-K003",
+        "title": "进程调度",
+        "note": "先来先服务中等待时间取决于之前尚未完成的工作。",
+        "questions": 36
+      },
+      {
+        "skill": "public-C10-K004",
+        "title": "同步与互斥",
+        "note": "临界区保护共享状态，条件同步约束先后次序。",
+        "questions": 22
+      },
+      {
+        "skill": "public-C10-K005",
+        "title": "死锁",
+        "note": "统一资源获取顺序有助于避免循环等待。",
+        "questions": 15
+      },
+      {
+        "skill": "public-C10-K006",
+        "title": "内存管理",
+        "note": "分页将地址划分页号和页内偏移。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C10-K007",
+        "title": "虚拟内存",
+        "note": "访问未驻留页可能触发缺页处理。",
+        "questions": 27
+      },
+      {
+        "skill": "public-C10-K008",
+        "title": "文件系统",
+        "note": "目录将名字关联到文件元数据。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C10-K009",
+        "title": "设备管理",
+        "note": "缓冲能协调生产和消费速率差异。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C10-K010",
+        "title": "保护与访问控制",
+        "note": "按最小权限配置主体可执行的操作。",
+        "questions": 1
+      }
+    ],
+    "links": [
+      {
+        "title": "操作系统",
+        "url": "https://www.icourse163.org/course/HIT-1002531008",
+        "school": "哈尔滨工业大学",
+        "preview": false,
+        "scope": "操作系统原理与实现参考课程。"
+      }
+    ]
+  },
+  {
+    "id": "public-C11",
+    "title": "计算机网络",
+    "subject": "专业核心",
+    "prior": "程序设计基础（C语言）",
+    "lessons": [
+      {
+        "skill": "public-C11-K001",
+        "title": "网络分层",
+        "note": "分层通过约定接口隔离实现变化。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C11-K002",
+        "title": "物理层与传输介质",
+        "note": "传播时延与距离有关，发送时延与包长和速率有关。",
+        "questions": 41
+      },
+      {
+        "skill": "public-C11-K003",
+        "title": "数据链路与差错检测",
+        "note": "帧校验用于发现传输差错。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C11-K004",
+        "title": "以太网",
+        "note": "交换机根据源地址学习端口映射。",
+        "questions": 12
+      },
+      {
+        "skill": "public-C11-K005",
+        "title": "IP与子网",
+        "note": "前缀长度决定网络部分的位数。",
+        "questions": 36
+      },
+      {
+        "skill": "public-C11-K006",
+        "title": "路由",
+        "note": "最长前缀匹配优先选择更具体的路由。",
+        "questions": 12
+      },
+      {
+        "skill": "public-C11-K007",
+        "title": "UDP与TCP",
+        "note": "TCP提供可靠字节流，UDP保留报文边界。",
+        "questions": 15
+      },
+      {
+        "skill": "public-C11-K008",
+        "title": "可靠传输与拥塞控制",
+        "note": "接收窗口约束接收能力，拥塞窗口反映网络状况。",
+        "questions": 16
+      },
+      {
+        "skill": "public-C11-K009",
+        "title": "DNS与HTTP",
+        "note": "域名解析与应用请求属于不同步骤。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C11-K010",
+        "title": "网络诊断",
+        "note": "按本机配置、解析和应用响应分层定位故障。",
+        "questions": 1
+      }
+    ],
+    "links": [
+      {
+        "title": "计算机网络",
+        "url": "https://www.icourse163.org/course/HIT-154005",
+        "school": "哈尔滨工业大学",
+        "preview": false,
+        "scope": "网络原理、协议与应用编程参考课程。"
+      }
+    ]
+  },
+  {
+    "id": "public-C12",
+    "title": "编译原理",
+    "subject": "专业核心",
+    "prior": "数据结构",
+    "lessons": [
+      {
+        "skill": "public-C12-K001",
+        "title": "编译阶段",
+        "note": "前端分析源程序，后端生成目标代码。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C12-K002",
+        "title": "词法分析",
+        "note": "词法单元由种类和属性描述。",
+        "questions": 12
+      },
+      {
+        "skill": "public-C12-K003",
+        "title": "正则表达式与自动机",
+        "note": "有限自动机逐字符转移并判断接受状态。",
+        "questions": 22
+      },
+      {
+        "skill": "public-C12-K004",
+        "title": "上下文无关文法",
+        "note": "产生式描述非终结符如何展开。",
+        "questions": 17
+      },
+      {
+        "skill": "public-C12-K005",
+        "title": "自顶向下分析",
+        "note": "预测分析根据向前看符号选择产生式。",
+        "questions": 36
+      },
+      {
+        "skill": "public-C12-K006",
+        "title": "自底向上分析",
+        "note": "移进读入符号，归约把右部替换为左部。",
+        "questions": 12
+      },
+      {
+        "skill": "public-C12-K007",
+        "title": "语法制导翻译",
+        "note": "为语法结构附加属性和计算规则。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C12-K008",
+        "title": "语义分析与类型检查",
+        "note": "符号表记录声明，按作用域查找类型。",
+        "questions": 4
+      },
+      {
+        "skill": "public-C12-K009",
+        "title": "中间代码",
+        "note": "三地址代码将复杂表达式拆为简单步骤。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C12-K010",
+        "title": "代码优化与目标代码生成",
+        "note": "优化应保持可观察语义。",
+        "questions": 11
+      }
+    ],
+    "links": [
+      {
+        "title": "编译原理",
+        "url": "https://www.icourse163.org/course/HIT-1002123007",
+        "school": "哈尔滨工业大学",
+        "preview": true,
+        "scope": "同主题参考课程，章节顺序以原站为准。"
+      }
+    ]
+  },
+  {
+    "id": "public-C13",
+    "title": "计算机体系结构",
+    "subject": "硬件与系统",
+    "prior": "计算机组成原理",
+    "lessons": [
+      {
+        "skill": "public-C13-K001",
+        "title": "指令集设计",
+        "note": "指令集是软件可见的硬件接口。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C13-K002",
+        "title": "性能度量",
+        "note": "执行时间等于指令数乘平均周期数再乘周期时长。",
+        "questions": 22
+      },
+      {
+        "skill": "public-C13-K003",
+        "title": "流水线冒险",
+        "note": "数据依赖可能要求暂停或转发。",
+        "questions": 25
+      },
+      {
+        "skill": "public-C13-K004",
+        "title": "指令级并行",
+        "note": "独立指令有机会重叠执行。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C13-K005",
+        "title": "分支预测",
+        "note": "预测失误需要丢弃错误路径工作。",
+        "questions": 7
+      },
+      {
+        "skill": "public-C13-K006",
+        "title": "多发射与乱序执行",
+        "note": "乱序执行利用就绪操作，提交需维护架构语义。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C13-K007",
+        "title": "存储一致性",
+        "note": "一致性模型规定跨地址操作的可观察次序。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C13-K008",
+        "title": "缓存一致性",
+        "note": "缓存一致性协调同一地址的多个副本。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C13-K009",
+        "title": "多核与并行体系",
+        "note": "共享数据的同步开销会限制加速。",
+        "questions": 16
+      },
+      {
+        "skill": "public-C13-K010",
+        "title": "体系结构权衡",
+        "note": "同时比较性能、能耗和面积。",
+        "questions": 41
+      }
+    ],
+    "links": [
+      {
+        "title": "计算机组成与系统结构",
+        "url": "https://www.icourse163.org/course/SJTU-1206676848",
+        "school": "上海交通大学",
+        "preview": true,
+        "scope": "专题补充 · 处理器组成与系统结构"
+      }
+    ]
+  },
+  {
+    "id": "public-C14",
+    "title": "计算理论与算法分析设计",
+    "subject": "专业核心",
+    "prior": "离散数学",
+    "lessons": [
+      {
+        "skill": "public-C14-K001",
+        "title": "渐近分析",
+        "note": "渐近分析关注大规模下的主导增长项。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C14-K002",
+        "title": "递归与递推",
+        "note": "递推式要计入子问题数及合并成本。",
+        "questions": 7
+      },
+      {
+        "skill": "public-C14-K003",
+        "title": "分治",
+        "note": "分治将独立子问题的结果合并。",
+        "questions": 5
+      },
+      {
+        "skill": "public-C14-K004",
+        "title": "贪心",
+        "note": "贪心选择需要证明局部选择可扩展为最优解。",
+        "questions": 14
+      },
+      {
+        "skill": "public-C14-K005",
+        "title": "动态规划",
+        "note": "用状态保存重复子问题的最优值。",
+        "questions": 20
+      },
+      {
+        "skill": "public-C14-K006",
+        "title": "图算法分析",
+        "note": "邻接表遍历通常按顶点与边的总数计费。",
+        "questions": 16
+      },
+      {
+        "skill": "public-C14-K007",
+        "title": "自动机与形式语言",
+        "note": "自动机通过接受条件刻画语言。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C14-K008",
+        "title": "图灵机与可计算性",
+        "note": "判定程序必须对所有输入停机并给出答案。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C14-K009",
+        "title": "复杂性类别",
+        "note": "可快速验证证书与可快速求解是不同要求。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C14-K010",
+        "title": "归约与NP完全性",
+        "note": "归约方向决定可以传递哪一方的结论。",
+        "questions": 1
+      }
+    ],
+    "links": [
+      {
+        "title": "算法设计与分析",
+        "url": "https://www.icourse163.org/course/IEUN-1473688173",
+        "school": "信息工程大学网络空间安全学院",
+        "preview": false,
+        "scope": "专题补充 · 算法设计与分析，不含完整计算理论"
+      }
+    ]
+  },
+  {
+    "id": "public-C15",
+    "title": "软件工程基础",
+    "subject": "专业核心",
+    "prior": "数据结构",
+    "lessons": [
+      {
+        "skill": "public-C15-K001",
+        "title": "软件生命周期",
+        "note": "每个开发阶段都要定义可检查的交付物。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C15-K002",
+        "title": "需求获取与规格",
+        "note": "将模糊需求改成可测试的验收条件。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C15-K003",
+        "title": "用例与领域建模",
+        "note": "用例描述参与者目标，领域模型描述业务对象。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C15-K004",
+        "title": "软件设计原则",
+        "note": "高内聚让同类变化集中在一起。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C15-K005",
+        "title": "体系结构设计",
+        "note": "通过接口隔离组件依赖。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C15-K006",
+        "title": "版本与配置管理",
+        "note": "给构建记录源码版本与依赖版本。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C15-K007",
+        "title": "测试设计",
+        "note": "按等价类选择样本并覆盖边界。",
+        "questions": 60
+      },
+      {
+        "skill": "public-C15-K008",
+        "title": "质量保证",
+        "note": "评审预防缺陷，测试发现可观察偏差。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C15-K009",
+        "title": "项目估算与风险",
+        "note": "为高影响风险安排验证和备选方案。",
+        "questions": 36
+      },
+      {
+        "skill": "public-C15-K010",
+        "title": "维护与演化",
+        "note": "修改前建立回归样例。",
+        "questions": 1
+      }
+    ],
+    "links": [
+      {
+        "title": "软件工程专业导论",
+        "url": "https://www.icourse163.org/course/HIT-298007",
+        "school": "哈尔滨工业大学",
+        "preview": true,
+        "scope": "专题补充 · 软件工程概念与方法导论"
+      }
+    ]
+  },
+  {
+    "id": "public-C16",
+    "title": "程序设计方法与实践",
+    "subject": "编程与数学基础",
+    "prior": "程序设计基础（C语言）",
+    "lessons": [
+      {
+        "skill": "public-C16-K001",
+        "title": "问题分解与抽象",
+        "note": "把任务分解为输入输出清晰的函数。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C16-K002",
+        "title": "程序契约与不变量",
+        "note": "前置条件限定输入，后置条件描述结果。",
+        "questions": 15
+      },
+      {
+        "skill": "public-C16-K003",
+        "title": "代码风格",
+        "note": "命名表达意图，注释说明设计理由。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C16-K004",
+        "title": "模块化设计",
+        "note": "只公开调用方需要的接口。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C16-K005",
+        "title": "单元测试",
+        "note": "单元测试隔离依赖并断言可观察结果。",
+        "questions": 10
+      },
+      {
+        "skill": "public-C16-K006",
+        "title": "调试与定位",
+        "note": "缩小失败输入再验证原因。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C16-K007",
+        "title": "重构",
+        "note": "小步调整结构并保持行为不变。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C16-K008",
+        "title": "性能分析",
+        "note": "先用测量找出主要耗时。",
+        "questions": 14
+      },
+      {
+        "skill": "public-C16-K009",
+        "title": "协作开发",
+        "note": "小范围提交有利于独立评审。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C16-K010",
+        "title": "工程交付",
+        "note": "在干净环境验证安装与回滚。",
+        "questions": 6
+      }
+    ],
+    "links": [
+      {
+        "title": "程序设计综合实践",
+        "url": "https://www.icourse163.org/course/detail.htm?cid=1205760803",
+        "school": "开课学校见原站",
+        "preview": false,
+        "scope": "专题补充 · 程序设计实践"
+      }
+    ]
+  },
+  {
+    "id": "public-C17",
+    "title": "卓越工程综合训练",
+    "subject": "综合实践",
+    "prior": "软件工程基础",
+    "lessons": [
+      {
+        "skill": "public-C17-K001",
+        "title": "工程问题定义",
+        "note": "确定受益者与需要解决的实际问题。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C17-K002",
+        "title": "需求与约束分析",
+        "note": "区分必须满足的约束和可权衡目标。",
+        "questions": 4
+      },
+      {
+        "skill": "public-C17-K003",
+        "title": "技术选型",
+        "note": "用同一工作负载比较候选方案。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C17-K004",
+        "title": "团队分工与计划",
+        "note": "明确每项任务的责任人与依赖。",
+        "questions": 16
+      },
+      {
+        "skill": "public-C17-K005",
+        "title": "系统设计",
+        "note": "用时序图检查组件协作。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C17-K006",
+        "title": "集成实现",
+        "note": "先打通最小流程再逐步接入功能。",
+        "questions": 9
+      },
+      {
+        "skill": "public-C17-K007",
+        "title": "测试与质量证据",
+        "note": "将需求编号关联到验证证据。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C17-K008",
+        "title": "部署与运行",
+        "note": "记录配置、健康检查和恢复步骤。",
+        "questions": 9
+      },
+      {
+        "skill": "public-C17-K009",
+        "title": "工程伦理与安全",
+        "note": "按必要性减少个人信息采集。",
+        "questions": 5
+      },
+      {
+        "skill": "public-C17-K010",
+        "title": "项目汇报与复盘",
+        "note": "复盘对比计划、实测和偏差原因。",
+        "questions": 5
+      }
+    ],
+    "links": [
+      {
+        "title": "软件项目管理",
+        "url": "https://www.icourse163.org/course/BUPT-1003557005",
+        "school": "北京邮电大学",
+        "preview": true,
+        "scope": "专题补充 · 软件项目计划与管理"
+      }
+    ]
+  },
+  {
+    "id": "public-C18",
+    "title": "本科毕业设计",
+    "subject": "综合实践",
+    "prior": "卓越工程综合训练",
+    "lessons": [
+      {
+        "skill": "public-C18-K001",
+        "title": "选题与研究问题",
+        "note": "把选题收敛为可验证的问题。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C18-K002",
+        "title": "文献检索与综述",
+        "note": "记录检索词与筛选依据，按方法比较文献。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C18-K003",
+        "title": "研究或工程方案",
+        "note": "说明基线和改进点。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C18-K004",
+        "title": "开题论证",
+        "note": "用初步证据说明可行性与资源需求。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C18-K005",
+        "title": "实现与实验设计",
+        "note": "控制其他变量以比较单项变化。",
+        "questions": 4
+      },
+      {
+        "skill": "public-C18-K006",
+        "title": "数据与结果分析",
+        "note": "同时报告样本数、分布和异常值。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C18-K007",
+        "title": "可复现性",
+        "note": "保存版本、随机种子及运行步骤。",
+        "questions": 4
+      },
+      {
+        "skill": "public-C18-K008",
+        "title": "学术规范",
+        "note": "明确标注引用、合作贡献和数据许可。",
+        "questions": 4
+      },
+      {
+        "skill": "public-C18-K009",
+        "title": "论文撰写",
+        "note": "按问题、方法、证据和局限组织正文。",
+        "questions": 10
+      },
+      {
+        "skill": "public-C18-K010",
+        "title": "答辩与成果归档",
+        "note": "用可复现演示支持结论并归档材料。",
+        "questions": 5
+      }
+    ],
+    "links": [
+      {
+        "title": "文献检索与论文写作",
+        "url": "https://www.icourse163.org/course/detail.htm?cid=1450460214",
+        "school": "开课学校见原站",
+        "preview": false,
+        "scope": "专题补充 · 检索与论文写作，不含毕业设计要求"
+      }
+    ]
+  },
+  {
+    "id": "public-C19",
+    "title": "人工智能基础",
+    "subject": "人工智能",
+    "prior": "人工智能与计算科学A",
+    "lessons": [
+      {
+        "skill": "public-C19-K001",
+        "title": "智能体",
+        "note": "智能体根据观察选择动作以实现目标。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C19-K002",
+        "title": "状态空间搜索",
+        "note": "状态、动作与目标共同定义搜索问题。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C19-K003",
+        "title": "启发式搜索",
+        "note": "启发函数估计离目标的代价。",
+        "questions": 15
+      },
+      {
+        "skill": "public-C19-K004",
+        "title": "对抗搜索",
+        "note": "极小极大搜索考虑对手的最优回应。",
+        "questions": 7
+      },
+      {
+        "skill": "public-C19-K005",
+        "title": "约束满足",
+        "note": "提前排除违反约束的取值可减少搜索。",
+        "questions": 10
+      },
+      {
+        "skill": "public-C19-K006",
+        "title": "知识表示",
+        "note": "知识表示决定哪些关系能被直接表达。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C19-K007",
+        "title": "逻辑推理",
+        "note": "从事实和规则推出可支持的新结论。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C19-K008",
+        "title": "概率推理",
+        "note": "后验概率随观察证据更新。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C19-K009",
+        "title": "学习基础",
+        "note": "用未参与训练的数据衡量泛化。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C19-K010",
+        "title": "AI伦理",
+        "note": "高影响决策应保留解释和人工复核。",
+        "questions": 9
+      }
+    ],
+    "links": [
+      {
+        "title": "人工智能基础",
+        "url": "https://www.icourse163.org/course/detail.htm?cid=1452807163",
+        "school": "开课学校见原站",
+        "preview": false,
+        "scope": "同主题参考课程，章节顺序以原站为准。"
+      }
+    ]
+  },
+  {
+    "id": "public-C20",
+    "title": "模式识别与计算机视觉",
+    "subject": "人工智能",
+    "prior": "人工智能基础",
+    "lessons": [
+      {
+        "skill": "public-C20-K001",
+        "title": "特征与表示",
+        "note": "表示应突出与任务有关的变化。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C20-K002",
+        "title": "分类与判别",
+        "note": "决策边界划分特征空间。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C20-K003",
+        "title": "统计决策",
+        "note": "按错误代价比较期望损失。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C20-K004",
+        "title": "模型评价",
+        "note": "混淆矩阵区分漏检与误报。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C20-K005",
+        "title": "图像滤波",
+        "note": "平滑能抑制噪声也可能模糊细节。",
+        "questions": 15
+      },
+      {
+        "skill": "public-C20-K006",
+        "title": "边缘与局部特征",
+        "note": "梯度幅值反映局部变化强度。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C20-K007",
+        "title": "图像分割",
+        "note": "分割给像素或区域分配标签。",
+        "questions": 14
+      },
+      {
+        "skill": "public-C20-K008",
+        "title": "目标识别",
+        "note": "识别关注对象所属类别。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C20-K009",
+        "title": "目标检测",
+        "note": "检测还需定位对象位置。",
+        "questions": 14
+      },
+      {
+        "skill": "public-C20-K010",
+        "title": "视觉系统误差分析",
+        "note": "按光照、遮挡等条件分组检查误差。",
+        "questions": 1
+      }
+    ],
+    "links": [
+      {
+        "title": "模式识别",
+        "url": "https://www.icourse163.org/course/detail.htm?cid=1002196006",
+        "school": "开课学校见原站",
+        "preview": false,
+        "scope": "专题补充 · 模式识别与分类，不含完整计算机视觉"
+      }
+    ]
+  },
+  {
+    "id": "public-C21",
+    "title": "深度学习",
+    "subject": "人工智能",
+    "prior": "人工智能基础",
+    "lessons": [
+      {
+        "skill": "public-C21-K001",
+        "title": "张量与自动微分",
+        "note": "张量形状决定运算能否对齐。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C21-K002",
+        "title": "多层感知机",
+        "note": "非线性激活让多层网络表达更复杂的关系。",
+        "questions": 7
+      },
+      {
+        "skill": "public-C21-K003",
+        "title": "反向传播",
+        "note": "链式法则将输出梯度逐层传回。",
+        "questions": 5
+      },
+      {
+        "skill": "public-C21-K004",
+        "title": "优化算法",
+        "note": "学习率控制每次更新的尺度。",
+        "questions": 16
+      },
+      {
+        "skill": "public-C21-K005",
+        "title": "正则化",
+        "note": "正则化可抑制训练集过拟合。",
+        "questions": 4
+      },
+      {
+        "skill": "public-C21-K006",
+        "title": "卷积网络",
+        "note": "卷积核在不同位置共享参数。",
+        "questions": 12
+      },
+      {
+        "skill": "public-C21-K007",
+        "title": "序列模型",
+        "note": "序列模型需要处理位置与历史依赖。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C21-K008",
+        "title": "注意力与Transformer",
+        "note": "注意力用相关性加权汇聚信息。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C21-K009",
+        "title": "迁移学习",
+        "note": "迁移时比较冻结与微调的效果。",
+        "questions": 9
+      },
+      {
+        "skill": "public-C21-K010",
+        "title": "训练与评估",
+        "note": "验证集选择模型，测试集留作最终评估。",
+        "questions": 6
+      }
+    ],
+    "links": [
+      {
+        "title": "深度学习及其应用",
+        "url": "https://www.icourse163.org/course/FUDAN-1205806833",
+        "school": "复旦大学",
+        "preview": true,
+        "scope": "同主题参考课程，章节顺序以原站为准。"
+      }
+    ]
+  },
+  {
+    "id": "public-C22",
+    "title": "强化学习",
+    "subject": "人工智能",
+    "prior": "人工智能基础",
+    "lessons": [
+      {
+        "skill": "public-C22-K001",
+        "title": "马尔可夫决策过程",
+        "note": "状态应包含预测下一步所需的历史信息。",
+        "questions": 4
+      },
+      {
+        "skill": "public-C22-K002",
+        "title": "回报与价值函数",
+        "note": "折扣回报降低远期奖励的权重。",
+        "questions": 12
+      },
+      {
+        "skill": "public-C22-K003",
+        "title": "Bellman方程",
+        "note": "当前价值可拆为即时奖励与后继价值。",
+        "questions": 17
+      },
+      {
+        "skill": "public-C22-K004",
+        "title": "动态规划",
+        "note": "已知转移模型时可迭代更新价值。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C22-K005",
+        "title": "蒙特卡洛方法",
+        "note": "用完整轨迹的实际回报估计价值。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C22-K006",
+        "title": "时序差分",
+        "note": "用一步奖励和下一状态估值更新。",
+        "questions": 5
+      },
+      {
+        "skill": "public-C22-K007",
+        "title": "Q学习",
+        "note": "动作价值更新可利用下一状态最大估值。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C22-K008",
+        "title": "策略梯度",
+        "note": "增加带来较高回报的动作概率。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C22-K009",
+        "title": "Actor-Critic",
+        "note": "评价器估计价值以辅助策略更新。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C22-K010",
+        "title": "探索与离线评价",
+        "note": "离线数据未覆盖的动作难以可靠评价。",
+        "questions": 9
+      }
+    ],
+    "links": [
+      {
+        "title": "强化学习的数学原理",
+        "url": "https://www.icourse163.org/course/0809WE002-1470436188",
+        "school": "西湖大学",
+        "preview": true,
+        "scope": "专题补充 · 强化学习的数学原理"
+      }
+    ]
+  },
+  {
+    "id": "public-C23",
+    "title": "自然语言处理",
+    "subject": "人工智能",
+    "prior": "人工智能基础",
+    "lessons": [
+      {
+        "skill": "public-C23-K001",
+        "title": "分词与规范化",
+        "note": "分词粒度影响词表大小和序列长度。",
+        "questions": 10
+      },
+      {
+        "skill": "public-C23-K002",
+        "title": "语言模型",
+        "note": "语言模型估计上下文条件下的词元概率。",
+        "questions": 7
+      },
+      {
+        "skill": "public-C23-K003",
+        "title": "词向量",
+        "note": "向量距离可反映语境相似性。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C23-K004",
+        "title": "文本分类",
+        "note": "文本分类为整段输入预测标签。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C23-K005",
+        "title": "序列标注",
+        "note": "序列标注为各位置分配类别。",
+        "questions": 10
+      },
+      {
+        "skill": "public-C23-K006",
+        "title": "句法分析基础",
+        "note": "句法分析描述成分或依存关系。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C23-K007",
+        "title": "注意力模型",
+        "note": "注意力将上下文按权重汇总。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C23-K008",
+        "title": "预训练与微调",
+        "note": "微调用任务数据调整预训练参数。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C23-K009",
+        "title": "生成与解码",
+        "note": "贪心解码逐步选择当前最可能词元。",
+        "questions": 9
+      },
+      {
+        "skill": "public-C23-K010",
+        "title": "任务评价与偏差",
+        "note": "按人群和语域检查错误分布。",
+        "questions": 6
+      }
+    ],
+    "links": [
+      {
+        "title": "自然语言处理",
+        "url": "https://www.icourse163.org/course/XHUN-1466082193",
+        "school": "西湖大学",
+        "preview": true,
+        "scope": "同主题参考课程，章节顺序以原站为准。"
+      }
+    ]
+  },
+  {
+    "id": "public-C24",
+    "title": "网络信息安全",
+    "subject": "专业拓展",
+    "prior": "计算机网络",
+    "lessons": [
+      {
+        "skill": "public-C24-K001",
+        "title": "安全目标与威胁建模",
+        "note": "先列出需要保护的数据与授权边界。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C24-K002",
+        "title": "身份认证",
+        "note": "认证确认身份，授权决定能做什么。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C24-K003",
+        "title": "访问控制",
+        "note": "最小权限只授予当前任务所需操作。",
+        "questions": 20
+      },
+      {
+        "skill": "public-C24-K004",
+        "title": "协议安全",
+        "note": "使用受维护的安全协议并验证对端身份。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C24-K005",
+        "title": "Web安全",
+        "note": "服务端必须独立检查用户权限。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C24-K006",
+        "title": "网络防护",
+        "note": "网络分区限制故障传播范围。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C24-K007",
+        "title": "入侵检测",
+        "note": "告警需结合上下文复核。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C24-K008",
+        "title": "日志与事件响应",
+        "note": "日志去除敏感数据并保存处置记录。",
+        "questions": 14
+      },
+      {
+        "skill": "public-C24-K009",
+        "title": "安全测试授权边界",
+        "note": "只在书面授权的范围和时间内验证。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C24-K010",
+        "title": "隐私保护",
+        "note": "限定采集目的并设置保留期限。",
+        "questions": 10
+      }
+    ],
+    "links": [
+      {
+        "title": "计算机系统与网络安全技术",
+        "url": "https://www.icourse163.org/course/UESTC-235006",
+        "school": "电子科技大学",
+        "preview": true,
+        "scope": "同主题参考课程，章节顺序以原站为准。"
+      }
+    ]
+  },
+  {
+    "id": "public-C25",
+    "title": "密码学",
+    "subject": "专业拓展",
+    "prior": "离散数学",
+    "lessons": [
+      {
+        "skill": "public-C25-K001",
+        "title": "安全定义与攻击模型",
+        "note": "按业务需要区分保密、完整性与身份保证。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C25-K002",
+        "title": "数论基础",
+        "note": "同余描述两个数除以相同正整数余数相同。",
+        "questions": 5
+      },
+      {
+        "skill": "public-C25-K003",
+        "title": "对称密码",
+        "note": "共享密钥需通过受保护渠道管理。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C25-K004",
+        "title": "分组工作模式",
+        "note": "实际应用使用成熟库的认证加密接口。",
+        "questions": 5
+      },
+      {
+        "skill": "public-C25-K005",
+        "title": "公钥密码",
+        "note": "公开部分可分发，私有部分要受保护。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C25-K006",
+        "title": "哈希与MAC",
+        "note": "消息认证需要密钥，普通摘要不证明发送者身份。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C25-K007",
+        "title": "数字签名",
+        "note": "验证签名前应确认验证公钥的可信来源。",
+        "questions": 15
+      },
+      {
+        "skill": "public-C25-K008",
+        "title": "密钥交换",
+        "note": "会话建立应使用成熟的认证协议。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C25-K009",
+        "title": "密钥管理",
+        "note": "记录生成、保管、轮换与注销责任。",
+        "questions": 21
+      },
+      {
+        "skill": "public-C25-K010",
+        "title": "协议安全分析",
+        "note": "验收时核对协议配置和互操作性。",
+        "questions": 1
+      }
+    ],
+    "links": [
+      {
+        "title": "现代密码学",
+        "url": "https://www.icourse163.org/course/UESTC-1003046001",
+        "school": "电子科技大学",
+        "preview": true,
+        "scope": "同主题参考课程，章节顺序以原站为准。"
+      }
+    ]
+  },
+  {
+    "id": "public-C26",
+    "title": "分布式系统",
+    "subject": "专业拓展",
+    "prior": "计算机网络",
+    "lessons": [
+      {
+        "skill": "public-C26-K001",
+        "title": "通信与故障模型",
+        "note": "超时仅说明未及时收到回应。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C26-K002",
+        "title": "逻辑时钟",
+        "note": "逻辑时间用于描述事件先后关系。",
+        "questions": 10
+      },
+      {
+        "skill": "public-C26-K003",
+        "title": "一致性模型",
+        "note": "一致性模型限定读操作可观察的结果。",
+        "questions": 9
+      },
+      {
+        "skill": "public-C26-K004",
+        "title": "复制",
+        "note": "副本增加可用性也带来协调成本。",
+        "questions": 12
+      },
+      {
+        "skill": "public-C26-K005",
+        "title": "共识基础",
+        "note": "共识要求参与者对结果达成一致。",
+        "questions": 7
+      },
+      {
+        "skill": "public-C26-K006",
+        "title": "分布式事务",
+        "note": "跨节点提交需要协调最终结果。",
+        "questions": 9
+      },
+      {
+        "skill": "public-C26-K007",
+        "title": "故障恢复",
+        "note": "检查点与日志支持恢复。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C26-K008",
+        "title": "分区与容错",
+        "note": "网络分区时要明确哪些请求可以继续。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C26-K009",
+        "title": "分布式存储",
+        "note": "分片分摊容量，副本提供冗余。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C26-K010",
+        "title": "系统可观测性",
+        "note": "关联请求标识帮助追踪跨服务延迟。",
+        "questions": 11
+      }
+    ],
+    "links": [
+      {
+        "title": "大数据技术原理与应用",
+        "url": "https://www.icourse163.org/course/XMU-1002335004",
+        "school": "厦门大学",
+        "preview": true,
+        "scope": "专题补充 · 分布式文件系统 HDFS 与大数据处理"
+      }
+    ]
+  },
+  {
+    "id": "public-C27",
+    "title": "云计算与大数据",
+    "subject": "专业拓展",
+    "prior": "分布式系统",
+    "lessons": [
+      {
+        "skill": "public-C27-K001",
+        "title": "虚拟化",
+        "note": "虚拟化为工作负载提供抽象资源。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C27-K002",
+        "title": "容器",
+        "note": "容器通常共享宿主内核。",
+        "questions": 4
+      },
+      {
+        "skill": "public-C27-K003",
+        "title": "资源调度",
+        "note": "调度需同时考虑资源和约束。",
+        "questions": 7
+      },
+      {
+        "skill": "public-C27-K004",
+        "title": "云服务模型",
+        "note": "区分基础设施、平台与软件的维护责任。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C27-K005",
+        "title": "分布式文件系统",
+        "note": "分块存储支持并行读写。",
+        "questions": 7
+      },
+      {
+        "skill": "public-C27-K006",
+        "title": "批处理",
+        "note": "批处理对有界数据执行计算。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C27-K007",
+        "title": "流处理",
+        "note": "流处理需明确窗口和迟到事件策略。",
+        "questions": 10
+      },
+      {
+        "skill": "public-C27-K008",
+        "title": "数据分区",
+        "note": "分区键选择不当会导致数据倾斜。",
+        "questions": 19
+      },
+      {
+        "skill": "public-C27-K009",
+        "title": "数据治理",
+        "note": "记录数据来源、权限与保留周期。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C27-K010",
+        "title": "成本与可靠性",
+        "note": "比较单位任务成本和服务可用性。",
+        "questions": 6
+      }
+    ],
+    "links": [
+      {
+        "title": "云计算与大数据",
+        "url": "https://www.icourse163.org/course/NJUPT-1462473161",
+        "school": "南京邮电大学",
+        "preview": true,
+        "scope": "同主题参考课程，章节顺序以原站为准。"
+      }
+    ]
+  },
+  {
+    "id": "public-C28",
+    "title": "计算机图形学",
+    "subject": "专业拓展",
+    "prior": "数据结构",
+    "lessons": [
+      {
+        "skill": "public-C28-K001",
+        "title": "几何表示",
+        "note": "网格用顶点和面描述表面。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C28-K002",
+        "title": "坐标变换",
+        "note": "旋转和平移的顺序会改变结果。",
+        "questions": 12
+      },
+      {
+        "skill": "public-C28-K003",
+        "title": "投影",
+        "note": "透视投影使远处同尺寸物体显得更小。",
+        "questions": 5
+      },
+      {
+        "skill": "public-C28-K004",
+        "title": "裁剪",
+        "note": "裁剪去掉视野之外的部分。",
+        "questions": 16
+      },
+      {
+        "skill": "public-C28-K005",
+        "title": "光栅化",
+        "note": "光栅化把图元转换成候选片段。",
+        "questions": 10
+      },
+      {
+        "skill": "public-C28-K006",
+        "title": "纹理映射",
+        "note": "纹理坐标决定采样位置。",
+        "questions": 4
+      },
+      {
+        "skill": "public-C28-K007",
+        "title": "光照与着色",
+        "note": "法线方向影响表面受光。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C28-K008",
+        "title": "曲线与曲面",
+        "note": "控制点影响参数曲线形状。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C28-K009",
+        "title": "光线追踪基础",
+        "note": "沿观察射线寻找可见交点。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C28-K010",
+        "title": "渲染评价",
+        "note": "同时记录帧时间和视觉误差。",
+        "questions": 6
+      }
+    ],
+    "links": [
+      {
+        "title": "计算机图形学",
+        "url": "https://www.icourse163.org/course/hust-1003636001",
+        "school": "华中科技大学",
+        "preview": true,
+        "scope": "同主题参考课程，章节顺序以原站为准。"
+      }
+    ]
+  },
+  {
+    "id": "public-C29",
+    "title": "多媒体技术",
+    "subject": "专业拓展",
+    "prior": "程序设计基础（C语言）",
+    "lessons": [
+      {
+        "skill": "public-C29-K001",
+        "title": "媒体采样与量化",
+        "note": "采样离散时间，量化离散幅值。",
+        "questions": 5
+      },
+      {
+        "skill": "public-C29-K002",
+        "title": "音频表示",
+        "note": "未压缩音频码率取决于采样率、位深和声道数。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C29-K003",
+        "title": "图像表示",
+        "note": "分辨率与颜色位深共同决定原始大小。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C29-K004",
+        "title": "压缩编码基础",
+        "note": "无损编码要求精确还原。",
+        "questions": 10
+      },
+      {
+        "skill": "public-C29-K005",
+        "title": "视频编码",
+        "note": "帧间预测利用相邻画面冗余。",
+        "questions": 16
+      },
+      {
+        "skill": "public-C29-K006",
+        "title": "媒体同步",
+        "note": "时间戳用于对齐音画。",
+        "questions": 14
+      },
+      {
+        "skill": "public-C29-K007",
+        "title": "流媒体传输",
+        "note": "缓冲以启动延迟换取播放稳定性。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C29-K008",
+        "title": "媒体检索",
+        "note": "用特征索引缩小候选范围。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C29-K009",
+        "title": "交互媒体",
+        "note": "反馈延迟影响操作体验。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C29-K010",
+        "title": "媒体质量评价",
+        "note": "结合客观指标和主观试听评价。",
+        "questions": 6
+      }
+    ],
+    "links": [
+      {
+        "title": "多媒体技术",
+        "url": "https://www.icourse163.org/course/JNU-1474336165",
+        "school": "暨南大学",
+        "preview": true,
+        "scope": "同主题参考课程，章节顺序以原站为准。"
+      }
+    ]
+  },
+  {
+    "id": "public-C30",
+    "title": "人机交互",
+    "subject": "专业拓展",
+    "prior": "",
+    "lessons": [
+      {
+        "skill": "public-C30-K001",
+        "title": "以用户为中心设计",
+        "note": "从用户目标出发确定设计任务。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C30-K002",
+        "title": "用户研究",
+        "note": "观察实际行为并记录背景。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C30-K003",
+        "title": "任务分析",
+        "note": "拆解步骤找出容易出错的环节。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C30-K004",
+        "title": "交互模型",
+        "note": "及时反馈帮助用户确认操作结果。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C30-K005",
+        "title": "信息架构",
+        "note": "按用户熟悉的概念组织导航。",
+        "questions": 5
+      },
+      {
+        "skill": "public-C30-K006",
+        "title": "原型设计",
+        "note": "低保真原型适合早期验证流程。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C30-K007",
+        "title": "可用性测试",
+        "note": "用具体任务观察完成率和困难。",
+        "questions": 5
+      },
+      {
+        "skill": "public-C30-K008",
+        "title": "无障碍设计",
+        "note": "键盘可达且不用颜色单独表达状态。",
+        "questions": 14
+      },
+      {
+        "skill": "public-C30-K009",
+        "title": "交互评价",
+        "note": "同时比较耗时、错误和满意度。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C30-K010",
+        "title": "隐私与设计伦理",
+        "note": "只在需要时说明并请求相关权限。",
+        "questions": 6
+      }
+    ],
+    "links": [
+      {
+        "title": "人机交互设计方法",
+        "url": "https://www.icourse163.org/course/CCNU-1474264177",
+        "school": "华中师范大学",
+        "preview": true,
+        "scope": "专题补充 · 交互设计方法"
+      }
+    ]
+  },
+  {
+    "id": "public-C31",
+    "title": "嵌入式计算系统",
+    "subject": "硬件与系统",
+    "prior": "计算机组成原理",
+    "lessons": [
+      {
+        "skill": "public-C31-K001",
+        "title": "处理器与外设",
+        "note": "处理器通过接口控制外设。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C31-K002",
+        "title": "存储映射",
+        "note": "映射寄存器让程序按地址访问外设。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C31-K003",
+        "title": "中断",
+        "note": "中断处理尽量短，耗时任务延后。",
+        "questions": 10
+      },
+      {
+        "skill": "public-C31-K004",
+        "title": "定时器",
+        "note": "计数周期由时钟和分频共同决定。",
+        "questions": 10
+      },
+      {
+        "skill": "public-C31-K005",
+        "title": "通信接口",
+        "note": "通信双方需约定速率与帧格式。",
+        "questions": 7
+      },
+      {
+        "skill": "public-C31-K006",
+        "title": "嵌入式软件架构",
+        "note": "分层隔离硬件差异和业务逻辑。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C31-K007",
+        "title": "实时调度",
+        "note": "实时任务还必须满足截止时间。",
+        "questions": 16
+      },
+      {
+        "skill": "public-C31-K008",
+        "title": "驱动基础",
+        "note": "驱动将设备操作封装为稳定接口。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C31-K009",
+        "title": "交叉编译与调试",
+        "note": "构建目标架构应匹配实际设备。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C31-K010",
+        "title": "功耗与可靠性",
+        "note": "休眠节能需要权衡唤醒时间。",
+        "questions": 14
+      }
+    ],
+    "links": [
+      {
+        "title": "STM32嵌入式系统",
+        "url": "https://www.icourse163.org/course/ZJU-1461550163",
+        "school": "浙江大学",
+        "preview": true,
+        "scope": "专题补充 · STM32 平台的嵌入式开发"
+      }
+    ]
+  },
+  {
+    "id": "public-C32",
+    "title": "并行计算与高性能计算",
+    "subject": "专业拓展",
+    "prior": "计算机组成原理",
+    "lessons": [
+      {
+        "skill": "public-C32-K001",
+        "title": "并行性能模型",
+        "note": "串行部分限制总体加速比。",
+        "questions": 7
+      },
+      {
+        "skill": "public-C32-K002",
+        "title": "任务与数据并行",
+        "note": "任务并行分配不同操作，数据并行拆分输入。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C32-K003",
+        "title": "共享内存编程",
+        "note": "共享写入需要明确同步规则。",
+        "questions": 4
+      },
+      {
+        "skill": "public-C32-K004",
+        "title": "消息传递",
+        "note": "消息交换要匹配通信双方。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C32-K005",
+        "title": "GPU计算模型",
+        "note": "大量同类独立运算适合并行执行。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C32-K006",
+        "title": "同步与通信",
+        "note": "减少同步次数需保持数据依赖。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C32-K007",
+        "title": "负载均衡",
+        "note": "最慢工作单元可能决定完成时间。",
+        "questions": 15
+      },
+      {
+        "skill": "public-C32-K008",
+        "title": "访存优化",
+        "note": "连续访问有助于利用局部性。",
+        "questions": 9
+      },
+      {
+        "skill": "public-C32-K009",
+        "title": "并行算法",
+        "note": "分块归约先局部汇总再合并。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C32-K010",
+        "title": "性能测量",
+        "note": "固定问题规模比较多次运行时间。",
+        "questions": 6
+      }
+    ],
+    "links": [
+      {
+        "title": "并行编程原理与实践",
+        "url": "https://www.icourse163.org/course/BIT-1470418179",
+        "school": "北京理工大学",
+        "preview": true,
+        "scope": "专题补充 · 并行编程与实践"
+      }
+    ]
+  },
+  {
+    "id": "public-C33",
+    "title": "SoC设计",
+    "subject": "硬件与系统",
+    "prior": "数字逻辑",
+    "lessons": [
+      {
+        "skill": "public-C33-K001",
+        "title": "系统规格",
+        "note": "把吞吐和功耗目标写成可测指标。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C33-K002",
+        "title": "软硬件划分",
+        "note": "硬件加速需计入数据搬运开销。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C33-K003",
+        "title": "硬件描述语言",
+        "note": "并发硬件描述与顺序程序语义不同。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C33-K004",
+        "title": "IP集成",
+        "note": "集成前核对接口位宽与时钟要求。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C33-K005",
+        "title": "片上互连",
+        "note": "互连需协调多个访问请求。",
+        "questions": 7
+      },
+      {
+        "skill": "public-C33-K006",
+        "title": "存储与外设子系统",
+        "note": "地址映射应避免外设区间重叠。",
+        "questions": 7
+      },
+      {
+        "skill": "public-C33-K007",
+        "title": "时钟与复位",
+        "note": "复位后状态应可预测。",
+        "questions": 4
+      },
+      {
+        "skill": "public-C33-K008",
+        "title": "功能验证",
+        "note": "用参考模型核对输出。",
+        "questions": 19
+      },
+      {
+        "skill": "public-C33-K009",
+        "title": "综合与时序",
+        "note": "关键路径延迟约束时钟周期。",
+        "questions": 14
+      },
+      {
+        "skill": "public-C33-K010",
+        "title": "面积功耗性能权衡",
+        "note": "在相同约束下比较设计方案。",
+        "questions": 6
+      }
+    ],
+    "links": [
+      {
+        "title": "微处理器与嵌入式系统设计",
+        "url": "https://www.icourse163.org/course/UESTC-1003044001",
+        "school": "电子科技大学",
+        "preview": true,
+        "scope": "专题补充 · 微处理器与嵌入式系统基础"
+      }
+    ]
+  },
+  {
+    "id": "public-C34",
+    "title": "形式化方法",
+    "subject": "专业拓展",
+    "prior": "离散数学",
+    "lessons": [
+      {
+        "skill": "public-C34-K001",
+        "title": "形式规格",
+        "note": "将需求写成可检验的状态约束。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C34-K002",
+        "title": "命题与时序逻辑",
+        "note": "时序逻辑可表达始终或最终成立。",
+        "questions": 5
+      },
+      {
+        "skill": "public-C34-K003",
+        "title": "转换系统",
+        "note": "转换系统由初态和可用转移定义。",
+        "questions": 17
+      },
+      {
+        "skill": "public-C34-K004",
+        "title": "不变量",
+        "note": "不变量需在初态成立且被每步保持。",
+        "questions": 15
+      },
+      {
+        "skill": "public-C34-K005",
+        "title": "模型检测",
+        "note": "模型检测在给定模型中核对性质。",
+        "questions": 4
+      },
+      {
+        "skill": "public-C34-K006",
+        "title": "程序逻辑",
+        "note": "前后条件描述程序对状态的改变。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C34-K007",
+        "title": "定理证明基础",
+        "note": "证明时列出假设与待证目标。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C34-K008",
+        "title": "精化",
+        "note": "精化应保留原规格允许的行为。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C34-K009",
+        "title": "工具验证",
+        "note": "验证结果依赖输入模型及假设。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C34-K010",
+        "title": "状态空间问题",
+        "note": "多个变量的取值组合会放大状态空间。",
+        "questions": 2
+      }
+    ],
+    "links": [
+      {
+        "title": "数理逻辑",
+        "url": "https://www.icourse163.org/course/SWUST-1463188171",
+        "school": "西南科技大学",
+        "preview": true,
+        "scope": "专题补充 · 命题逻辑与证明基础，不含完整模型检测"
+      }
+    ]
+  },
+  {
+    "id": "public-C35",
+    "title": "组合数学",
+    "subject": "编程与数学基础",
+    "prior": "离散数学",
+    "lessons": [
+      {
+        "skill": "public-C35-K001",
+        "title": "计数原理",
+        "note": "区分相加的互斥情形和相乘的连续选择。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C35-K002",
+        "title": "排列组合",
+        "note": "排列区分顺序，组合忽略顺序。",
+        "questions": 7
+      },
+      {
+        "skill": "public-C35-K003",
+        "title": "容斥原理",
+        "note": "并集计数要扣除重复计算的交集。",
+        "questions": 5
+      },
+      {
+        "skill": "public-C35-K004",
+        "title": "鸽巢原理",
+        "note": "物品多于盒子必有盒子容纳多个物品。",
+        "questions": 10
+      },
+      {
+        "skill": "public-C35-K005",
+        "title": "生成函数",
+        "note": "系数可编码不同规模下的计数。",
+        "questions": 9
+      },
+      {
+        "skill": "public-C35-K006",
+        "title": "递推关系",
+        "note": "按最后一步分类建立递推。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C35-K007",
+        "title": "组合恒等式",
+        "note": "从两个角度计数同一集合可得恒等式。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C35-K008",
+        "title": "图的计数",
+        "note": "简单无向图每对不同顶点至多一条边。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C35-K009",
+        "title": "设计与构造基础",
+        "note": "构造后逐项验证约束。",
+        "questions": 6
+      },
+      {
+        "skill": "public-C35-K010",
+        "title": "组合证明",
+        "note": "双射通过一一对应证明数量相同。",
+        "questions": 1
+      }
+    ],
+    "links": [
+      {
+        "title": "组合数学",
+        "url": "https://www.icourse163.org/course/detail.htm?cid=1001723001",
+        "school": "开课学校见原站",
+        "preview": false,
+        "scope": "同主题参考课程，章节顺序以原站为准。"
+      }
+    ]
+  },
+  {
+    "id": "public-C36",
+    "title": "算法博弈论",
+    "subject": "专业拓展",
+    "prior": "离散数学",
+    "lessons": [
+      {
+        "skill": "public-C36-K001",
+        "title": "博弈表示",
+        "note": "列出参与者、可选行动和收益。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C36-K002",
+        "title": "占优策略",
+        "note": "逐列比较固定对手行动时的收益。",
+        "questions": 2
+      },
+      {
+        "skill": "public-C36-K003",
+        "title": "Nash均衡",
+        "note": "均衡处单方改变策略不能提高自身收益。",
+        "questions": 4
+      },
+      {
+        "skill": "public-C36-K004",
+        "title": "混合策略",
+        "note": "混合策略为行动分配概率。",
+        "questions": 5
+      },
+      {
+        "skill": "public-C36-K005",
+        "title": "拍卖基础",
+        "note": "拍卖规则分别决定获胜者和支付额。",
+        "questions": 10
+      },
+      {
+        "skill": "public-C36-K006",
+        "title": "机制设计",
+        "note": "从期望结果反推参与规则。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C36-K007",
+        "title": "激励相容",
+        "note": "检查如实报告是否符合自身利益。",
+        "questions": 1
+      },
+      {
+        "skill": "public-C36-K008",
+        "title": "无政府价格",
+        "note": "比较最差均衡与社会最优的目标值。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C36-K009",
+        "title": "均衡计算",
+        "note": "逐一核对各方最佳回应可检查纯策略均衡。",
+        "questions": 11
+      },
+      {
+        "skill": "public-C36-K010",
+        "title": "学习与博弈",
+        "note": "重复互动时策略可依据历史反馈更新。",
+        "questions": 11
+      }
+    ],
+    "links": [
+      {
+        "title": "博弈论基础",
+        "url": "https://www.icourse163.org/course/0201ZJU005-20001",
+        "school": "浙江大学",
+        "preview": true,
+        "scope": "专题补充 · 博弈论基础，不含完整算法博弈论"
+      }
+    ]
+  }
+]

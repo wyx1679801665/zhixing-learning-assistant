@@ -38,7 +38,8 @@ def build(destination, runtime, browser=False,offline=False):
         shutil.copytree(ROOT / name, destination / name,
                         ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
     for name in ('release.json', 'backend/alembic.ini', 'scripts/run.py', 'scripts/migration_backup.py','scripts/instance.py','scripts/lan_panel.py','scripts/course_videos.json',
-                 'docs/curriculum/mooc-course-links.json'):
+                 'docs/curriculum/mooc-course-links.json','docs/curriculum/B01-B06.json','docs/curriculum/professional.json',
+                 'docs/curriculum/bit-cs-all-years-draft.json','docs/curriculum/public-sources-catalog.json'):
         output = destination / name
         output.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / name, output)

@@ -49,7 +49,7 @@ def main():
         if guide:
             from offering_guide_fixture import seed_content
 
-            seed_content()
+            seed_content("project-python-foundations")
         dist = Path(tmp) / "web"
         subprocess.run(
             ["node", "node_modules/vite/bin/vite.js", "build", "--outDir", str(dist)],

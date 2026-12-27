@@ -38,6 +38,7 @@ def catalog(course_id: str | None = None, user=authenticated):
 @router.get("")
 def listing(
     view: Literal["mine", "discover", "manage"],
+    subject: str = "",
     q: str = "",
     class_id: str = "",
     mode: Literal["", "school_optional", "class_required", "class_optional"] = "",
@@ -68,6 +69,9 @@ def listing(
     with transaction() as db:
         query = svc.BASE + " WHERE " + where + " AND instr(lower(o.title),lower(:q))>0"
         args = {"u": user["id"], "c": class_id, "q": q.strip(), "m": mode}
+        if subject:
+            query += " AND EXISTS (SELECT 1 FROM school_versions v WHERE v.oid=o.id AND v.subject=:subject)"
+            args['subject'] = subject
         total = one(db, "SELECT count(*) n FROM (" + query + ")", **args)["n"]
         order = "o.updated_at DESC,o.id"
         if view == "mine":

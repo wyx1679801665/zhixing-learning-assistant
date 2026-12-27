@@ -52,5 +52,5 @@ for name in ['config.json','model_optimized.onnx','special_tokens_map.json','tok
 csc=Path(os.environ['WINDIR'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
 subprocess.run([str(csc),'/target:winexe','/codepage:65001','/out:'+str(dest/'知行启动.exe'),str(ROOT/'scripts/ZhixingLauncher.cs')],check=True)
 subprocess.run([str(dest/'知行启动.exe'),'--check'],check=True,timeout=120)
-subprocess.run([a.compiler,'/Q','/DAIRelease','/DPayloadDir='+str(dest),'/DAppReleaseVersion=1.2.1',
-                '/DInstallerName=Zhixing-Complete-Setup-1.2.1',str(ROOT/'scripts/desktop-installer.iss')],check=True)
+subprocess.run([a.compiler,'/Q','/DAIRelease','/DPayloadDir='+str(dest),'/DAppReleaseVersion=1.2.4',
+                '/DInstallerName=Zhixing-Complete-Setup-1.2.4',str(ROOT/'scripts/desktop-installer.iss')],check=True)

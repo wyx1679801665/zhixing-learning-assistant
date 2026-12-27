@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { Professional } from "./Professional";
 import { api, ApiError } from '../api';
 import { Course, Draft, root, copyDraft } from './model';
 import { SchoolDraft, SchoolCourseSettings, Access } from './SchoolCourseSettings';
@@ -348,6 +349,7 @@ export function AdminSchool() {
             </button>
           ))}
         </div>
+        <Professional refresh={refreshAll} />
         <nav className="sg-row">
           {tabs.map((t, k) => (
             <button key={t} aria-pressed={k === tab} onClick={() => change(k)}>

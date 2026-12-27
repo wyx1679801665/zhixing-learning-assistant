@@ -45,14 +45,14 @@ try {
     true,
   );
   await admin('resources/' + resource.id + '/publish', {});
-  await admin('learning/courses/study-demo/materials', {
+  await admin('learning/courses/project-python-foundations/materials', {
     skill_id: 'study-demo-variable',
     resource_id: resource.id,
     locator: '示例正文',
   });
   const draft = await admin('course-offerings', {
     mode: 'school_optional',
-    course_id: 'study-demo',
+    course_id: 'project-python-foundations',
     title: '变量自学课',
     chapters: [
       {
@@ -76,6 +76,13 @@ try {
   await s.goto(base + '/#offerings');
   await click('选课中心');
   await click('加入学习');
+  {
+    const panel = s.locator('details').filter({hasText:'拓展学习 · 中国大学 MOOC'}).last();
+    await panel.locator('summary').first().click();
+    assert.equal(await panel.locator('a').first().getAttribute('href'),'https://www.icourse163.org/course/BIT-268001');
+    assert.equal(await panel.locator('iframe').count(),0);
+    await panel.locator('summary').first().click();
+  }
   await s.getByText('拓展阅读（1）',{exact:true}).click();
   await text('时间复杂度');
   await s.getByText('拓展阅读（1）',{exact:true}).click();

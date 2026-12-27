@@ -130,7 +130,7 @@ def pickable(skill: str = '', user=Depends(current_user)):
     with transaction() as db:
         records = rows(db, """SELECT v.id,v.question_id,v.version,v.content,v.created_at,u.name AS owner_name
             FROM bank_versions v JOIN users u ON u.id=v.owner_id
-            WHERE v.status='published' ORDER BY v.created_at DESC LIMIT 200""")
+            WHERE v.status='published' AND (:skill='' OR json_extract(v.content,'$.skill')=:skill) ORDER BY v.created_at DESC LIMIT 200""",skill=skill)
         result = []
         for record in records:
             record['content'] = json.loads(record['content'])

@@ -11,6 +11,7 @@ import {StudyTime} from './StudyTime';
 import {DiagnosisWorkspace} from './DiagnosisWorkspace';
 import {EngineeringGoalDetails,EngineeringDraftReview} from './EngineeringGoal';
 import {QuestionCandidates} from './QuestionCandidates';
+import {PracticePack} from './PracticePack';
 import {CurriculumCatalog} from './CurriculumCatalog';
 import {QuestionBank,TeacherAssessments} from './QuestionBank';
 import {PhoneSecurity} from './PhoneSecurity';
@@ -376,8 +377,8 @@ function App() {
     else if (page === 'audit')
         content = <AuditLog refreshToken={version}/>;
     if(page==='bank') content=user.role==='teacher'
-        ?<><CourseQuestionBank/><details className="card"><summary>我的出题与提交审核</summary><QuestionBank role="teacher"/></details></>
-        :<><OpenRubricReviews/><ContentCandidates/><GoalSupplementReview/><QuestionCoverage/><QuestionBank role="admin"/></>;
+        ?<><PracticePack admin={false}/><CourseQuestionBank/><details className="card"><summary>我的出题与提交审核</summary><QuestionBank role="teacher"/></details></>
+        :<><PracticePack admin/><OpenRubricReviews/><ContentCandidates/><GoalSupplementReview/><QuestionCoverage/><QuestionBank role="admin"/></>;
     const currentTitle = navs[user.role].find(n => n[0] === page)?.[1] || '个人账号';
     return <div className="layout"><WorkspaceNavigation role={user.role} page={page}/><div className="main"><header className="top"><div><b>{labels[user.role]}</b></div><div className="role"><span className="avatar">{user.name.slice(0, 1)}</span><span>{user.name}</span><a className="account-settings-link" href="#password">修改密码 / 个人设置</a><button disabled={busy} onClick={() => action(logout, '已安全退出')}>退出登录</button></div></header><main className={'workspace-page workspace-'+page}><div className="heading"><div><div className="eyebrow">知行 / {labels[user.role]}</div><h1>{user.must_change ? '完善账号安全' : currentTitle}</h1></div>{!['publish','resources','offerings'].includes(page)&&<button disabled={busy} onClick={refresh}>刷新</button>}</div>{messages}{editor&&<RecordEditor kind={editor.kind} record={editor.record} members={members} classes={classes} onClose={()=>setEditor(null)} onSave={async(path,body)=>{await api(path,"PATCH",body);setEditor(null);refresh();setNotice("修改已保存，原历史保留。");}}/>}<fieldset disabled={busy} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>{['publish','resources'].includes(page)&&<CurriculumCatalog role={user.role} onOpen={id=>action(async()=>setDetail(await api('/resources/'+id)),'')}/>} {['publish','resources'].includes(page)&&content?<details className="card"><summary>全部资料管理与检索</summary>{content}</details>:content}{user.role==='student'&&page==='home'&&<ProfileExplorer key={page}/>} {/* 班级路径测验记录(TeacherAssessments)为预留功能：学生端尚无路径测验入口，暂不渲染，待入口建成后恢复 */} </fieldset></main></div></div>;
 }

@@ -16,5 +16,5 @@ def course_links():
         if key in seen:raise ValueError('Duplicate course entry')
         seen.add(key)
         grouped.setdefault(item['course_id'],[]).append({**item,'platform':'中国大学MOOC',
-            'checked_at':payload['checked_at'],'verification':payload['verification']})
+            'checked_at':item.get('checked_at',payload['checked_at']),'verification':payload['verification']})
     return grouped

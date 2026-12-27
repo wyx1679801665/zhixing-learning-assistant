@@ -11,8 +11,8 @@ def question_candidates(user=Depends(current_user)):
     role(user,'admin')
     if not inspect(engine).has_table('question_review_candidates'):fail(503,'待审核题库尚未部署')
     with transaction() as db:
-        packs=rows(db,'SELECT id,payload FROM question_source_packs ORDER BY id')
-        items=rows(db,'SELECT id,payload,status FROM question_review_candidates ORDER BY id')
+        packs=rows(db,'SELECT id,payload FROM question_source_packs WHERE id!=:pack ORDER BY id',pack="zx-practice-3000")
+        items=rows(db,'SELECT id,payload,status FROM question_review_candidates WHERE pack_id!=:pack ORDER BY id',pack="zx-practice-3000")
     return {'packs':[json.loads(p['payload']) for p in packs],
             'items':[{**json.loads(q['payload']),'status':q['status']} for q in items],
             'published_questions':0}

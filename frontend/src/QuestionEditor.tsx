@@ -13,7 +13,9 @@ function BankPicker({onPick,onClose,subjectiveOnly=false}:{onPick:(qs:Question[]
  const [checked,setChecked]=useState<Record<string,boolean>>({});
  const [skillNames,setSkillNames]=useState<Record<string,string>>({});
  useEffect(()=>{
-  api<any[]>('/question-bank/pickable').then(list=>{
+  let active=true;
+  api<any[]>('/question-bank/pickable'+(skill?'?skill='+encodeURIComponent(skill):'')).then(list=>{
+   if(!active)return;
    setItems(subjectiveOnly?list.filter(i=>i.content.kind==='subjective'):list);
    [...new Set(list.map(i=>i.content.skill))].forEach(id=>{
     api<{skills:{id:string;name:string}[]}>('/curriculum/skills/search?q='+encodeURIComponent(id as string))
@@ -21,7 +23,8 @@ function BankPicker({onPick,onClose,subjectiveOnly=false}:{onPick:(qs:Question[]
      .catch(()=>{});
    });
   }).catch(e=>setError((e as Error).message));
- },[subjectiveOnly]);
+  return ()=>{active=false};
+ },[subjectiveOnly,skill]);
  const skillName=(id:string)=>skillNames[id]||id;
  const shown=items.filter(i=>(!skill||i.content.skill===skill)&&(!difficulty||i.content.difficulty===difficulty));
  function pick(){
@@ -38,7 +41,7 @@ function BankPicker({onPick,onClose,subjectiveOnly=false}:{onPick:(qs:Question[]
  return <fieldset><legend>从题库选题（仅显示审核通过的正式题，选入后为快照，可再修改）</legend>
   {error&&<p role="alert">{error}</p>}
   <p>
-   <label>知识点 <span className="skillpicker-inline"><SkillPicker value={skill} onChange={setSkill} placeholder="全部，输入关键字筛选"/></span></label>
+   <label>知识点 <span className="skillpicker-inline"><SkillPicker value={skill} onChange={value=>{setSkill(value);setChecked({})}} placeholder="全部，输入关键字筛选"/></span></label>
    <label style={{marginLeft:'1em'}}>难度 <select value={difficulty} onChange={e=>setDifficulty(e.target.value)}><option value="">全部</option><option value="easy">基础</option><option value="medium">中等</option><option value="hard">进阶</option></select></label>
   </p>
   {!items.length&&!error&&<p className="muted">题库中暂无已发布的题目。</p>}

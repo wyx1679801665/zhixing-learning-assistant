@@ -7,7 +7,10 @@ import {CourseKnowledgeOutline} from './CourseKnowledgeOutline';
 import {ChapterManager} from './ChapterManager';
 import {ProjectWork} from './ProjectWork'
 import {CourseReviewers} from './CourseReviewers'
-export function CourseLearning({courseId,role,onOpen}:{courseId:string;role:string;onOpen:(id:string)=>void}){
+import {VideoStudy} from './VideoStudy';
+import type {Entry} from './CourseLinks';
+export function CourseLearning({courseId,role,onOpen,links=[],courseName}:{links?:Entry[];courseName?:string;courseId:string;role:string;onOpen:(id:string)=>void}){
+ const assessment=useRef<HTMLDetailsElement>(null);
  const [data,setData]=useState<any>(null),[progress,setProgress]=useState<any>(null),[paper,setPaper]=useState<any>(null);
  const [answers,setAnswers]=useState<Record<string,number|string>>({}),[selected,setSelected]=useState<string[]>([]),[phase,setPhase]=useState('practice'),[count,setCount]=useState(1);
  const [kind,setKind]=useState('all'),[draftKind,setDraftKind]=useState('choice');
@@ -39,7 +42,16 @@ export function CourseLearning({courseId,role,onOpen}:{courseId:string;role:stri
  {data.chapter_structure?<CourseKnowledgeOutline data={data} role={role} selected={selected} onSelect={setSelected} onOpen={onOpen} onSaved={async()=>{setMessage('阅读用时已自动保存，请通过测验验证掌握情况');await load()}} readiness={readiness}/>:<p role="status">当前服务尚未加载章节展示接口，请重启云端搜索版后刷新。</p>}
  {role==='admin'&&data.chapter_structure&&<ChapterManager courseId={courseId} skills={data.skills} structure={data.chapter_structure} onChanged={load}/>}
  <details><summary>课程资料阅读与导入</summary><CourseMaterials courseId={courseId} role={role} onOpen={onOpen} refreshToken={data.chapter_structure?.revision||''} onCourseChanged={load}/></details>
- <details><summary>测验、评价与路径规划</summary>
+ <VideoStudy courseId={courseId} key={'video-'+courseId} links={links} name={courseName||data.name||courseId}
+   chapters={data.chapter_structure?.chapters||[]} skills={data.skills||[]} available={eligible}
+   student={role==='student'} ready={!busy && !!readiness && validCount} onPractice={ids=>{
+     setSelected(ids);
+     if(assessment.current){
+       assessment.current.open=true;
+       assessment.current.scrollIntoView({block:'start'});
+     }
+   }}/>
+ <details ref={assessment}><summary>测验、评价与路径规划</summary>
  <p>正式教学正文和题目需逐项关联并审核发布，目录导读不会自动成为教学内容。</p>
  {data.bank_releases?.map((r:any)=><p className="notice" key={r.id}>已导入项目原创基础题库：题量和题型以各知识点可用题为准。AI辅助编写并技术校验，未经授课教师审核及难度标定，非北理工官方试题；来源说明：{r.provenance}。重测题用尽后需扩充题库。</p>)}
  {role==='admin'&&<CourseReviewers courseId={courseId}/>}

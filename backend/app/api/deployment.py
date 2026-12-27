@@ -81,6 +81,13 @@ def samples(body:Samples,user=Depends(admin)):
     return {'created':content.seed(user,body.ids)}
 
 
+@router.post('/practice-catalog')
+def practice_catalog(confirm:bool=False):
+    if not confirm:fail(422,'请确认导入候选目录并发布公开导读')
+    from app.services.public_catalog import import_catalog
+    return import_catalog()
+
+
 @router.post('/foundations')
 def foundations():
     from app.services.python_foundations import import_pack

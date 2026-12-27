@@ -59,6 +59,13 @@ try {
   await visible(a, '向量讲义.txt');
   await click(a, '关联知识点');
   await a.locator('dialog select').selectOption({ label: '编程基础' });
+  {
+    const panel = a.locator('dialog').locator('details').filter({hasText:'拓展学习 · 中国大学 MOOC'}).last();
+    await panel.locator('summary').first().click();
+    assert.equal(await panel.locator('a').first().getAttribute('href'),'https://www.icourse163.org/course/BIT-268001');
+    assert.equal(await panel.locator('iframe').count(),0);
+    await panel.locator('summary').first().click();
+  }
   await a.locator('dialog').getByText('变量', { exact: false }).first().click();
   await click(a, '完成设置');
   await visible(a, '已发布练习');

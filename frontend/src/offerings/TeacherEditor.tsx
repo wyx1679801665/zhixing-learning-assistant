@@ -1,3 +1,5 @@
+import {Prep} from "./Professional";
+import { RelatedMooc } from '../VideoStudy';
 import { Access, SchoolCourseSettings } from './SchoolCourseSettings';
 import { useState, useEffect, useRef } from 'react';
 import { api, ApiError } from '../api';
@@ -584,6 +586,7 @@ export function TeacherEditor({ initial, classes, back, access, position }: Prop
           <details>
             <summary>更多设置</summary>
             {library}
+            <RelatedMooc courseId={d.course_id} editor />
             <small>关联后可为课时配置测验、答疑和学习规划。</small>
             <label>
               先修建议
@@ -934,7 +937,7 @@ export function TeacherEditor({ initial, classes, back, access, position }: Prop
                       <p>已关联 {current.skill_ids.length} 项，暂未确认题库和资料状态。</p>
                     ) : (
                       <>
-                        <p>{selected.map((s) => s.name).join('、')}</p>
+                        {selected.map(s=><Prep key={s.id} cid={d.course_id!} sid={s.id} name={s.name}/>)}
                         <p>
                           已发布练习 {selected.reduce((n, s) => n + (s.practice || 0), 0)} 题 · AI
                           答疑资料覆盖 {selected.filter((s) => s.materials).length}/
@@ -1062,6 +1065,7 @@ export function TeacherEditor({ initial, classes, back, access, position }: Prop
                 {panel === 'skills' && (
                   <>
                     {library}
+            <RelatedMooc courseId={d.course_id} editor />
                     {d.course_id && (
                       <>
                         <input

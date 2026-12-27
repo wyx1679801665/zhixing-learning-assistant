@@ -138,6 +138,10 @@ if dist.exists():
 
 app.include_router(phone.router,prefix="/api/v1")
 
+from app.api import professional
+app.include_router(professional.router,prefix="/api/v1")
+from app.api import practice_pack
+app.include_router(practice_pack.router,prefix="/api/v1")
 app.include_router(curriculum_catalog.router,prefix="/api/v1")
 
 app.include_router(learning_catalog.router,prefix="/api/v1")

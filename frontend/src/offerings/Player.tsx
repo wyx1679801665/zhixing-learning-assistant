@@ -1,4 +1,5 @@
 import './student-study.css';
+import { RelatedMooc, matchedCourses } from '../VideoStudy';
 import { VideoDesk, Video } from './VideoDesk';
 import { PublicLinks } from './PublicLinks';
 import { useEffect, useRef, useState } from 'react';
@@ -179,7 +180,8 @@ export function Player({
           </div>
         ))}
       {!lesson.resources.some((r) => r.kind !== 'video' && !r.title.endsWith('.vtt')) &&
-        !lesson.public_links?.length && <p>本节暂无配套资料。</p>}
+        !lesson.public_links?.length && !matchedCourses(course.course_id || '').length && <p>本节暂无配套资料。</p>}
+      <RelatedMooc key={lesson.id} courseId={course.course_id} existing={lesson.public_links} />
       <PublicLinks
         key={lesson.id}
         links={lesson.public_links || []}

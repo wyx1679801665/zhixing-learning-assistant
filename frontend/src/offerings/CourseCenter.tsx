@@ -53,6 +53,7 @@ function PersonalCourses({ role, initialClass }: { role: string; initialClass: s
   const [cid, setCid] = useState(teacher ? initialClass : ''),
     [mode, setMode] = useState(''),
     [q, setQ] = useState('');
+  const [subject,category]=useState('');
   const [completion, filter] = useState('');
   const [page, setPage] = useState(1),
     [refresh, reload] = useState(0);
@@ -76,7 +77,7 @@ function PersonalCourses({ role, initialClass }: { role: string; initialClass: s
         api(
           root +
             '?' +
-            new URLSearchParams({ view, class_id: cid, mode, q, completion, page: String(page) }),
+            new URLSearchParams({ view, subject, class_id: cid, mode, q, completion, page: String(page) }),
         )
           .then((data) => {
             if (live) setList(data);
@@ -90,7 +91,7 @@ function PersonalCourses({ role, initialClass }: { role: string; initialClass: s
       live = false;
       clearTimeout(timer);
     };
-  }, [view, cid, mode, q, completion, page, refresh]);
+  }, [view, subject, cid, mode, q, completion, page, refresh]);
   function back() {
     create(false);
     showLibrary(0);
@@ -131,7 +132,7 @@ function PersonalCourses({ role, initialClass }: { role: string; initialClass: s
     filter('');
     setPage(1);
     setMode('');
-    setQ('');
+    setQ(''); category('');
     setCid('');
     fail('');
   }
@@ -278,6 +279,11 @@ function PersonalCourses({ role, initialClass }: { role: string; initialClass: s
             </p>
           )}
           <div className="oc-row oc-filters">
+              
+            {view==='discover'&&<select aria-label="专业方向" value={subject} onChange={e=>{category(e.target.value);setPage(1)}}>
+              <option value="">全部方向</option>
+              {['编程与数学基础','专业核心','硬件与系统','人工智能','专业拓展','综合实践'].map(g=><option key={g}>{g}</option>)}
+            </select>}
             <input
               type="search"
               aria-label="搜索课程"
@@ -350,7 +356,7 @@ function PersonalCourses({ role, initialClass }: { role: string; initialClass: s
           ) : !list.total ? (
             <div className="card">
               <h3>
-                {q || cid || mode || completion
+                {q || subject || cid || mode || completion
                   ? '没有符合条件的课程'
                   : view === 'mine'
                     ? '还没有加入课程'

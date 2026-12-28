@@ -1,0 +1,43 @@
+import {useState} from 'react'
+import {api} from '../api'
+export type Notes={context:string,issues?:string[],skill:string,title:string,note:string,question:string,answer:string,task:string,lab:string,solution:string,related:string,code?:string,video?:{b:string,p:number,title:string,url:string},reports:number}
+type Group={id:string,title:string,enabled:boolean,items:Notes[]}
+export function Companion({item:x,oid,lid,feedback}:{item:Notes,oid?:string,lid?:string,feedback:boolean}){
+ const [video,start]=useState(false),[tab,set]=useState(0),[msg,say]=useState('')
+ async function copy(value:string){try{await navigator.clipboard.writeText(value);say('已复制')}catch{say('请选中文字手动复制')}}
+ const v=x.video
+ return <section className="lesson-extra">
+ {v&&<div><strong>分集参考 · {v.title}</strong>
+ <div className="sg-row"><button type="button" onClick={()=>start(!video)}>{video?'收起播放器':'试播本节视频'}</button>
+ <a href={v.url} target="_blank" rel="noreferrer">前往哔哩哔哩 ↗</a></div>
+ {video&&<iframe title={v.title} allowFullScreen referrerPolicy="no-referrer" style={{width:'100%',aspectRatio:'16 / 9',border:0}} src={'https://player.bilibili.com/player.html?bvid='+v.b+'&page='+v.p+'&autoplay=0'}/>}
+ <small>原站分集，可能需登录。若播放受限或分集有误，请打开原站核对标题。</small></div>}
+ <div className="sg-row" style={{margin:'16px 0'}}>{['本节讲义','例题解析','动手实践'].map((label,i)=><button type="button" key={i} aria-pressed={tab===i} className={i===tab?'primary':''} onClick={()=>{set(i);say('')}}>{label}</button>)}</div>
+ {tab===0?<><h3>{x.title}</h3><p>{x.note}</p><p>{x.context}</p><p><strong>想一想　</strong>{x.question}</p><p>{x.related}</p><button type="button" onClick={()=>set(1)}>查看例题</button></>:tab===1?<><h3>{x.question}</h3><details><summary>展开解题思路</summary><p>{x.answer}</p></details>
+ <button type="button" onClick={()=>copy(x.title+'：'+x.question+' 请分步解释，并指出容易出错的条件。')}>复制提问</button></>:<>
+ <h3>本节任务</h3><p>{x.task}</p><button type="button" onClick={()=>copy(x.title+'\n'+x.task)}>复制任务</button>
+ {x.code&&<><pre style={{overflowX:'auto'}}>{x.code}</pre><button type="button" onClick={()=>copy(x.code!)}>复制示例代码</button></>}
+ <h3>课程综合案例</h3><p>{x.lab}</p><details><summary>核对案例思路</summary><p>{x.solution}</p></details></>}
+ {feedback&&oid&&lid&&<details style={{marginTop:14}}><summary>反馈本节问题</summary>{['视频无法播放','分集不匹配','讲义需修订'].map(issue=><button key={issue} type="button" onClick={async()=>{try{await api('/professional/feedback','POST',{offering:oid,lesson:lid,issue});say('已反馈给管理员')}catch(e){say((e as Error).message)}}}>{issue}</button>)}</details>}
+ <p role="status">{msg}</p></section>
+}
+export function Quality(){
+ const [data,set]=useState<Group[]>([]),[msg,say]=useState(''),[filter,select]=useState('全部')
+ async function load(g?:Group){try{
+ if(g){if(!confirm((g.enabled?'暂停':'启用')+'《'+g.title+'》补充内容？对保留原始导读的班级和全校课程同时生效，不改变已学记录。'))return
+ await api('/professional/supplements','PUT',{course:g.id,enabled:!g.enabled})}
+ set(await api<Group[]>('/professional/supplements'));say('')
+ }catch(e){say((e as Error).message)}}
+ const all=data.flatMap(g=>g.items)
+ return <details onToggle={e=>{if(e.currentTarget.open)void load()}} style={{margin:'12px 0',padding:16,background:'#f3f9f6',borderRadius:14}}>
+ <summary style={{cursor:'pointer',fontWeight:700}}>教学内容检查与更新</summary>
+ <p role="status">{msg}</p><p>资源包共 {all.length} 课时 · 分集参考 {all.filter(i=>i.video).length} 节 · 历史反馈 {all.reduce((n,x)=>n+x.reports,0)} 条</p>
+ <p>安装后自动补充保留原始导读的课时。开关仅控制补充内容，原讲义和教师编辑保持不变。</p>
+ <select aria-label="资源类型" onChange={e=>select(e.target.value)}>{['全部','缺少分集','有反馈'].map(x=><option key={x}>{x}</option>)}</select>
+ <button onClick={()=>load()}>刷新统计</button>
+ <div style={{maxHeight:'52vh',overflow:'auto'}}>{data.map(g=>{
+ const items=g.items.filter(x=>filter==='全部'||(filter==='有反馈'?x.reports:!x.video))
+ return items.length?<details key={g.id}><summary>{g.title} · 分集 {g.items.filter(x=>x.video).length}/{g.items.length} · {g.enabled?'已启用':'已暂停'}</summary>
+ <button onClick={()=>load(g)}>{g.enabled?'暂停补充内容':'启用补充内容'}</button>
+ {items.map(x=><details key={x.skill}><summary>{x.title} · {x.video?'已有分集':'待补视频'} · 反馈 {x.reports}</summary>{x.issues?.map(i=><p key={i}>{i}</p>)}<Companion item={x} feedback={false}/></details>)}</details>:null})}</div></details>
+}

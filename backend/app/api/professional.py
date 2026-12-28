@@ -138,3 +138,60 @@ def apply(body:Batch,user=Depends(current_user)):
         raise
     return dict(changed=changed,skipped=skipped)
 
+from app.services import lesson_companion as companion
+
+
+class Switch(BaseModel):
+    course: str
+    enabled: StrictBool
+
+
+class Flag(BaseModel):
+    offering: str
+    lesson: str
+    issue: Literal['视频无法播放','分集不匹配','讲义需修订']
+
+
+@router.get('/supplements')
+def quality(user=Depends(current_user)):
+    role(user,'admin')
+    with transaction() as db:
+        flags=companion.switches(db)
+        counts={r['target_id']:r['n'] for r in rows(db,
+            "SELECT target_id,count(*) n FROM audit_logs WHERE action='lesson_issue' GROUP BY target_id")}
+        issues={}
+        for r in rows(db,"SELECT target_id, detail, count(*) n FROM audit_logs WHERE action='lesson_issue' GROUP BY target_id,detail"):
+            issues.setdefault(r['target_id'],[]).append(r['detail']+' · '+str(r['n']))
+        result=[]
+        for c in catalogue():
+            items=[dict(companion.index()[l['skill']], issues=issues.get(l['skill'],[]), reports=counts.get(l['skill'],0)) for l in c['lessons']]
+            result.append(dict(id=c['id'],title=c['title'],enabled=flags.get(c['id'],True),items=items))
+        return result
+
+
+@router.put('/supplements')
+def configure(body:Switch,user=Depends(current_user)):
+    role(user,'admin')
+    if body.course not in {c['id'] for c in catalogue()}:
+        fail(404,'未找到课程')
+    with transaction() as db:
+        companion.toggle(db,body.course,body.enabled)
+        audit(db,user['id'],'lesson_supplement',body.course,str(body.enabled))
+    return {'enabled':body.enabled}
+
+
+@router.post('/feedback')
+def feedback(body:Flag,user=Depends(current_user)):
+    role(user,'student','teacher')
+    with transaction() as db:
+        obj=svc.get(db,user,body.offering)
+        detail=svc.detail(db,obj,user)
+        item=next((l.get('companion') for c in detail['chapters'] for l in c['lessons']
+                   if l['id']==body.lesson),None)
+        if not item:
+            fail(404,'当前课时没有可反馈的补充资料')
+        sid=item['skill']
+        if not one(db,"SELECT id FROM audit_logs WHERE actor_id=:a AND action='lesson_issue' AND target_id=:s AND detail=:d",
+                   a=user['id'],s=sid,d=body.issue):
+            audit(db,user['id'],'lesson_issue',sid,body.issue)
+        return {'recorded':True}

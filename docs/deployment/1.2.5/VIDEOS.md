@@ -1,0 +1,429 @@
+# 视频核验
+
+分集参考 258 节，缺少分集 122 节。时间为原站播放器的观测进度，不是视频总长度。
+
+## 原有 MOOC 入口
+- [C语言程序设计（下）](https://www.icourse163.org/course/BIT-46004) · 预览通过
+- [C语言程序设计（上）](https://www.icourse163.org/course/BIT-20019) · 预览通过
+- [离散数学概论](https://www.icourse163.org/course/PKU-1002525004) · 预览通过
+- [数据结构](https://www.icourse163.org/course/ZJU-93001) · 未确认播放
+- [计算机组成原理（上）](https://www.icourse163.org/course/HIT-309001) · 未确认播放
+- [计算机组成原理（下）](https://www.icourse163.org/course/HIT-1001527001) · 未确认播放
+- [操作系统](https://www.icourse163.org/course/HIT-1002531008) · 未确认播放
+- [计算机网络](https://www.icourse163.org/course/HIT-154005) · 未确认播放
+- [数据库系统（上）：模型与语言](https://www.icourse163.org/course/HIT-1001516002) · 未确认播放
+- [Python语言程序设计](https://www.icourse163.org/course/BIT-268001) · 预览通过
+- [数据库系统（中）：建模与设计](https://www.icourse163.org/course/HIT-1001554030) · 未确认播放
+- [数字逻辑](https://www.icourse163.org/course/BIT-1473661165) · 预览通过
+- [程序设计与算法（三）C++面向对象程序设计](https://www.icourse163.org/course/PKU-1002029030) · 预览通过
+- [人工智能与计算科学](https://www.icourse163.org/course/BIT-1471750164) · 未确认播放
+- [汇编语言程序设计](https://www.icourse163.org/course/ZZU-1001796025) · 预览通过
+- [编译原理](https://www.icourse163.org/course/HIT-1002123007) · 预览通过
+- [软件工程专业导论](https://www.icourse163.org/course/HIT-298007) · 预览通过
+- [计算机组成与系统结构](https://www.icourse163.org/course/SJTU-1206676848) · 预览通过
+- [算法设计与分析](https://www.icourse163.org/course/IEUN-1473688173) · 未确认播放
+- [软件项目管理](https://www.icourse163.org/course/BUPT-1003557005) · 预览通过
+- [程序设计综合实践](https://www.icourse163.org/course/detail.htm?cid=1205760803) · 未确认播放
+- [文献检索与论文写作](https://www.icourse163.org/course/detail.htm?cid=1450460214) · 未确认播放
+- [人工智能基础](https://www.icourse163.org/course/detail.htm?cid=1452807163) · 未确认播放
+- [模式识别](https://www.icourse163.org/course/detail.htm?cid=1002196006) · 未确认播放
+- [深度学习及其应用](https://www.icourse163.org/course/FUDAN-1205806833) · 预览通过
+- [强化学习的数学原理](https://www.icourse163.org/course/0809WE002-1470436188) · 预览通过
+- [计算机系统与网络安全技术](https://www.icourse163.org/course/UESTC-235006) · 预览通过
+- [自然语言处理](https://www.icourse163.org/course/XHUN-1466082193) · 预览通过
+- [现代密码学](https://www.icourse163.org/course/UESTC-1003046001) · 预览通过
+- [云计算与大数据](https://www.icourse163.org/course/NJUPT-1462473161) · 预览通过
+- [计算机图形学](https://www.icourse163.org/course/hust-1003636001) · 预览通过
+- [多媒体技术](https://www.icourse163.org/course/JNU-1474336165) · 预览通过
+- [人机交互设计方法](https://www.icourse163.org/course/CCNU-1474264177) · 预览通过
+- [STM32嵌入式系统](https://www.icourse163.org/course/ZJU-1461550163) · 预览通过
+- [并行编程原理与实践](https://www.icourse163.org/course/BIT-1470418179) · 预览通过
+- [微处理器与嵌入式系统设计](https://www.icourse163.org/course/UESTC-1003044001) · 预览通过
+- [博弈论基础](https://www.icourse163.org/course/0201ZJU005-20001) · 预览通过
+- [大数据技术原理与应用](https://www.icourse163.org/course/XMU-1002335004) · 预览通过
+- [组合数学](https://www.icourse163.org/course/detail.htm?cid=1001723001) · 未确认播放
+- [数理逻辑](https://www.icourse163.org/course/SWUST-1463188171) · 预览通过
+
+## 分集播放记录
+- 数据结构 / 算法复杂度　[1.2_2_算法的时间复杂度](https://www.bilibili.com/video/BV1b7411N798/?p=6) · 3.01 秒
+- 数据结构 / 顺序表与链表　[2.2.1_顺序表的定义](https://www.bilibili.com/video/BV1b7411N798/?p=9) · 3.02 秒
+- 数据结构 / 栈　[3.1.1_栈的基本概念](https://www.bilibili.com/video/BV1b7411N798/?p=20) · 3.01 秒
+- 数据结构 / 队列　[3.2.1_队列的基本概念](https://www.bilibili.com/video/BV1b7411N798/?p=23) · 3.01 秒
+- 数据结构 / 字符串与模式匹配　[4.2_1_朴素模式匹配算法](https://www.bilibili.com/video/BV1b7411N798/?p=35) · 3.01 秒
+- 数据结构 / 树与二叉树　[5.2.1_1_二叉树的定义和基本术语](https://www.bilibili.com/video/BV1b7411N798/?p=43) · 3.01 秒
+- 数据结构 / 二叉搜索树　[7.3.1 二叉排序树](https://www.bilibili.com/video/BV1b7411N798/?p=76) · 3.02 秒
+- 数据结构 / 堆与优先队列　[8.4.2_1_堆排序](https://www.bilibili.com/video/BV1b7411N798/?p=96) · 3.03 秒
+- 数据结构 / 图的表示　[6.2.2_邻接表法](https://www.bilibili.com/video/BV1b7411N798/?p=60) · 3.01 秒
+- 数据结构 / 图遍历　[6.3.1_图的广度优先遍历](https://www.bilibili.com/video/BV1b7411N798/?p=63) · 3.02 秒
+- 数据结构 / 最短路径与最小生成树　[6.4.2_1最短路径问题_BFS算法](https://www.bilibili.com/video/BV1b7411N798/?p=66) · 3.01 秒
+- 数据结构 / 查找与哈希　[7.5.1 散列表的基本概念](https://www.bilibili.com/video/BV1b7411N798/?p=85) · 3.03 秒
+- 数据结构 / 内部排序　[8.2.1+8.2.2_插入排序](https://www.bilibili.com/video/BV1b7411N798/?p=91) · 3.01 秒
+- 数据库原理与设计 / 数据库系统基本概念　[【公开课】数据库系统概论（王珊老师）（完结）](https://www.bilibili.com/video/BV1pW411W7Do/?p=1) · 3.01 秒
+- 数据库原理与设计 / 关系模型　[2.1 关系数据结构及形式化定义](https://www.bilibili.com/video/BV1pW411W7Do/?p=6) · 3.01 秒
+- 数据库原理与设计 / 关系代数　[2.4 关系代数](https://www.bilibili.com/video/BV1pW411W7Do/?p=9) · 3.01 秒
+- 数据库原理与设计 / SQL查询与连接　[3.3数据查询(2)](https://www.bilibili.com/video/BV1pW411W7Do/?p=14) · 3.01 秒
+- 数据库原理与设计 / 聚合与子查询　[3.3数据查询(1)](https://www.bilibili.com/video/BV1pW411W7Do/?p=13) · 3.01 秒
+- 数据库原理与设计 / 数据更新与完整性约束　[5.1 实体完整性](https://www.bilibili.com/video/BV1pW411W7Do/?p=21) · 3.01 秒
+- 数据库原理与设计 / ER建模　[7.3 概念结构设计](https://www.bilibili.com/video/BV1pW411W7Do/?p=33) · 3.11 秒
+- 数据库原理与设计 / 关系模式转换　[7.4 逻辑结构设计](https://www.bilibili.com/video/BV1pW411W7Do/?p=34) · 3.68 秒
+- 数据库原理与设计 / 函数依赖与规范化　[6.2 规范化](https://www.bilibili.com/video/BV1pW411W7Do/?p=28) · 3.01 秒
+- 数据库原理与设计 / 索引与查询优化基础　[9.3 代数优化](https://www.bilibili.com/video/BV1pW411W7Do/?p=41) · 3.51 秒
+- 数据库原理与设计 / 事务与ACID　[数据库事务系列01-白话ACID](https://www.bilibili.com/video/BV11EqZYiEAM/?p=1) · 3.01 秒
+- 数据库原理与设计 / 并发控制基础　[11.1 并发控制概述](https://www.bilibili.com/video/BV1pW411W7Do/?p=47) · 3.01 秒
+- 数据库原理与设计 / 备份恢复与权限　[10.3 恢复策略](https://www.bilibili.com/video/BV1pW411W7Do/?p=45) · 3.55 秒
+- 计算机组成原理 / 数据表示与运算　[【2019版】2.1.1 进位计数法](https://www.bilibili.com/video/BV1BE411D7ii/?p=12) · 3.01 秒
+- 计算机组成原理 / 指令系统　[【2019版】4.1 指令格式](https://www.bilibili.com/video/BV1BE411D7ii/?p=44) · 3.0 秒
+- 计算机组成原理 / 运算器　[4.3常用的组合逻辑模块之加法器](https://www.bilibili.com/video/BV1nkcizWEpR/?p=23) · 3.01 秒
+- 计算机组成原理 / 控制器　[【2019版】5.4.1 控制器1——硬布线](https://www.bilibili.com/video/BV1BE411D7ii/?p=54) · 3.01 秒
+- 计算机组成原理 / 流水线基础　[【2019版】5.5.1 指令流水线的概念及性能指标](https://www.bilibili.com/video/BV1BE411D7ii/?p=56) · 3.01 秒
+- 计算机组成原理 / 存储层次　[【2019版】1.2.6 层次结构——2存储器](https://www.bilibili.com/video/BV1BE411D7ii/?p=9) · 3.01 秒
+- 计算机组成原理 / Cache　[【2019版】3.6.2 Cache-地址映射](https://www.bilibili.com/video/BV1BE411D7ii/?p=40) · 3.01 秒
+- 计算机组成原理 / 主存与地址译码　[【2019版】3.4.1 主存与CPU的连接](https://www.bilibili.com/video/BV1BE411D7ii/?p=36) · 3.01 秒
+- 计算机组成原理 / 总线　[【2019版】6.1.1 总线的概念与分类](https://www.bilibili.com/video/BV1BE411D7ii/?p=58) · 3.01 秒
+- 计算机组成原理 / 输入输出与中断　[【2019版】7.4.2 中断系统](https://www.bilibili.com/video/BV1BE411D7ii/?p=68) · 3.02 秒
+- 操作系统 / 系统调用　[1.3.3_系统调用](https://www.bilibili.com/video/BV1YE411D7nH/?p=7) · 3.01 秒
+- 操作系统 / 进程与线程　[2.1.6_1 线程的概念与特点](https://www.bilibili.com/video/BV1YE411D7nH/?p=17) · 3.01 秒
+- 操作系统 / 进程调度　[2.2.5_1 调度算法：先来先服务、最短作业优先、最高响应比优先](https://www.bilibili.com/video/BV1YE411D7nH/?p=24) · 3.01 秒
+- 操作系统 / 同步与互斥　[2.3.1 同步与互斥的基本概念](https://www.bilibili.com/video/BV1YE411D7nH/?p=28) · 3.01 秒
+- 操作系统 / 死锁　[2.4.1 死锁的概念](https://www.bilibili.com/video/BV1YE411D7nH/?p=39) · 3.01 秒
+- 操作系统 / 内存管理　[3.1.1_2 内存管理的概念](https://www.bilibili.com/video/BV1YE411D7nH/?p=44) · 3.01 秒
+- 操作系统 / 虚拟内存　[3.2.1 虚拟内存的基本概念](https://www.bilibili.com/video/BV1YE411D7nH/?p=55) · 3.01 秒
+- 操作系统 / 文件系统　[4.1_7_文件的基本操作](https://www.bilibili.com/video/BV1YE411D7nH/?p=67) · 3.01 秒
+- 操作系统 / 设备管理　[5.1_1_I-O设备的概念和分类](https://www.bilibili.com/video/BV1YE411D7nH/?p=73) · 3.01 秒
+- 操作系统 / 保护与访问控制　[4.1_9_⽂件保护](https://www.bilibili.com/video/BV1YE411D7nH/?p=69) · 3.06 秒
+- 计算机网络 / 网络分层　[1.2.1 计算机网络分层结构（上）（咸鱼版）](https://www.bilibili.com/video/BV19E411D78Q/?p=9) · 3.01 秒
+- 计算机网络 / 物理层与传输介质　[2.3 物理层设备（咸鱼版）](https://www.bilibili.com/video/BV19E411D78Q/?p=18) · 3.01 秒
+- 计算机网络 / 数据链路与差错检测　[3.3.1_1 检错编码（奇偶校验码）（咸鱼版）](https://www.bilibili.com/video/BV19E411D78Q/?p=21) · 3.01 秒
+- 计算机网络 / 以太网　[3.6.2 以太网与IEEE 802.3（咸鱼版）](https://www.bilibili.com/video/BV19E411D78Q/?p=38) · 3.55 秒
+- 计算机网络 / IP与子网　[4.2.3 子网划分与和子网掩码（咸鱼版）](https://www.bilibili.com/video/BV19E411D78Q/?p=48) · 3.01 秒
+- 计算机网络 / 路由　[4.4.1 路由算法（咸鱼版）](https://www.bilibili.com/video/BV19E411D78Q/?p=57) · 3.01 秒
+- 计算机网络 / UDP与TCP　[5.1 传输层提供的服务（咸鱼版）](https://www.bilibili.com/video/BV19E411D78Q/?p=74) · 3.01 秒
+- 计算机网络 / 可靠传输与拥塞控制　[5.3.6_1 TCP拥塞控制（慢开始和拥塞避免）（咸鱼版）](https://www.bilibili.com/video/BV19E411D78Q/?p=85) · 3.01 秒
+- 计算机网络 / DNS与HTTP　[6.2_2 DNS层次域名空间（咸鱼版）](https://www.bilibili.com/video/BV19E411D78Q/?p=89) · 3.01 秒
+- 计算机网络 / 网络诊断　[05虚拟机不能上网的排查思路](https://www.bilibili.com/video/BV11Z5Y6kEMR/?p=19) · 3.01 秒
+- 人工智能与计算科学A / 计算与信息表示　[【2019版】2.1.1 进位计数法](https://www.bilibili.com/video/BV1BE411D7ii/?p=12) · 3.01 秒
+- 人工智能与计算科学A / 算法与计算思维　[1.2_2_算法的时间复杂度](https://www.bilibili.com/video/BV1b7411N798/?p=6) · 3.01 秒
+- 人工智能与计算科学A / 问题建模　[[1.2]搜索空间](https://www.bilibili.com/video/BV1M24y1x7mM/?p=2) · 3.24 秒
+- 人工智能与计算科学A / 搜索策略　[[2.1]启发式函数](https://www.bilibili.com/video/BV1M24y1x7mM/?p=8) · 3.15 秒
+- 人工智能与计算科学A / 机器学习基本流程　[7机器学习算法分类](https://www.bilibili.com/video/BV1mXZyYtE9o/?p=7) · 3.01 秒
+- 人工智能与计算科学A / 分类与回归　[9回归模型评估和拟合问题](https://www.bilibili.com/video/BV1mXZyYtE9o/?p=9) · 3.01 秒
+- 人工智能与计算科学A / 模型评价基础　[8分类模型评估介绍](https://www.bilibili.com/video/BV1mXZyYtE9o/?p=8) · 3.01 秒
+- 计算理论与算法分析设计 / 渐近分析　[01-03 问题的计算复杂度：排序问题](https://www.bilibili.com/video/BV1Ls411W7PB/?p=3) · 3.44 秒
+- 计算理论与算法分析设计 / 递归与递推　[02-03 递推方程与算法分析](https://www.bilibili.com/video/BV1Ls411W7PB/?p=12) · 3.01 秒
+- 计算理论与算法分析设计 / 分治　[03-02 分治策略的设计思想](https://www.bilibili.com/video/BV1Ls411W7PB/?p=19) · 3.2 秒
+- 计算理论与算法分析设计 / 贪心　[07-02 贪心法的例子](https://www.bilibili.com/video/BV1Ls411W7PB/?p=51) · 3.0 秒
+- 计算理论与算法分析设计 / 动态规划　[05-02 动态规划算法的例子](https://www.bilibili.com/video/BV1Ls411W7PB/?p=36) · 3.35 秒
+- 计算理论与算法分析设计 / 图算法分析　[08-07 单源最短路径问题及算法](https://www.bilibili.com/video/BV1Ls411W7PB/?p=62) · 3.29 秒
+- 计算理论与算法分析设计 / 自动机与形式语言　[[3.1.1]--确定的有限状态自动机接收的语言](https://www.bilibili.com/video/BV1SR4y1T7fu/?p=7) · 3.01 秒
+- 程序设计方法与实践 / 问题分解与抽象　[05函数的声明](https://www.bilibili.com/video/BV1vs411n7TH/?p=57) · 3.07 秒
+- 程序设计方法与实践 / 模块化设计　[[6.2.1]--初始模块结构图的设计](https://www.bilibili.com/video/BV1qp4y1X7s2/?p=23) · 3.0 秒
+- 程序设计方法与实践 / 单元测试　[15-测试用例](https://www.bilibili.com/video/BV1DW411x7GP/?p=70) · 3.01 秒
+- 程序设计方法与实践 / 调试与定位　[03-缺陷的定义和判定标准](https://www.bilibili.com/video/BV1DW411x7GP/?p=105) · 3.01 秒
+- 程序设计方法与实践 / 性能分析　[07-性能测试](https://www.bilibili.com/video/BV1DW411x7GP/?p=166) · 3.02 秒
+- 本科毕业设计 / 选题与研究问题　[[2.2.1]--选题原则.mp4](https://www.bilibili.com/video/BV1yh411J7P6/?p=6) · 3.01 秒
+- 本科毕业设计 / 文献检索与综述　[P2-快速调研一个领域](https://www.bilibili.com/video/BV1T3411q76H/?p=2) · 3.14 秒
+- 本科毕业设计 / 实现与实验设计　[[4.4.1]--实验研究.mp4](https://www.bilibili.com/video/BV1yh411J7P6/?p=24) · 3.01 秒
+- 本科毕业设计 / 学术规范　[[6.1.2]--一分钟了解著录规范.mp4](https://www.bilibili.com/video/BV1yh411J7P6/?p=34) · 3.01 秒
+- 本科毕业设计 / 论文撰写　[[1.4.1]--写作前要知道的那些事儿.mp4](https://www.bilibili.com/video/BV1yh411J7P6/?p=4) · 3.01 秒
+- 本科毕业设计 / 答辩与成果归档　[[7.2.1]--论文答辩.mp4](https://www.bilibili.com/video/BV1yh411J7P6/?p=51) · 3.01 秒
+- 人工智能基础 / 状态空间搜索　[[1.2]搜索空间](https://www.bilibili.com/video/BV1M24y1x7mM/?p=2) · 3.24 秒
+- 人工智能基础 / 启发式搜索　[[2.1]启发式函数](https://www.bilibili.com/video/BV1M24y1x7mM/?p=8) · 3.15 秒
+- 人工智能基础 / 对抗搜索　[[3.1]博弈的类型](https://www.bilibili.com/video/BV1M24y1x7mM/?p=15) · 3.01 秒
+- 人工智能基础 / 约束满足　[[4.1]约束满足问题的定义](https://www.bilibili.com/video/BV1M24y1x7mM/?p=22) · 3.04 秒
+- 人工智能基础 / 知识表示　[1.2预备知识（命题逻辑）](https://www.bilibili.com/video/BV1BW411n7gw/?p=2) · 3.01 秒
+- 人工智能基础 / 逻辑推理　[23.5推理形式](https://www.bilibili.com/video/BV1BW411n7gw/?p=98) · 3.01 秒
+- 人工智能基础 / 概率推理　[[8.2]贝叶斯公式](https://www.bilibili.com/video/BV1M24y1x7mM/?p=51) · 3.02 秒
+- 人工智能基础 / 学习基础　[7机器学习算法分类](https://www.bilibili.com/video/BV1mXZyYtE9o/?p=7) · 3.01 秒
+- 模式识别与计算机视觉 / 特征与表示　[02.特征矢量及特征空间、随机矢量、正态分布特性](https://www.bilibili.com/video/BV1QW411L7tw/?p=2) · 3.58 秒
+- 模式识别与计算机视觉 / 分类与判别　[10.判别域界面方程分类的概念、线性判别函数](https://www.bilibili.com/video/BV1QW411L7tw/?p=10) · 3.01 秒
+- 模式识别与计算机视觉 / 模型评价　[26.错误率估计](https://www.bilibili.com/video/BV1QW411L7tw/?p=26) · 3.01 秒
+- 模式识别与计算机视觉 / 图像滤波　[16 均值滤波](https://www.bilibili.com/video/BV1sD4y1e7Gw/?p=15) · 3.01 秒
+- 模式识别与计算机视觉 / 边缘与局部特征　[24.Canny边缘检测](https://www.bilibili.com/video/BV1A8411i7Vb/?p=24) · 3.0 秒
+- 模式识别与计算机视觉 / 图像分割　[21.全局手动阈值分割](https://www.bilibili.com/video/BV1A8411i7Vb/?p=21) · 3.01 秒
+- 组合数学 / 排列组合　[3.2.1集合的排列数和组合数](https://www.bilibili.com/video/BV13E411p7cb/?p=6) · 3.06 秒
+- 组合数学 / 容斥原理　[4.1.1容斥原理](https://www.bilibili.com/video/BV13E411p7cb/?p=18) · 3.1 秒
+- 组合数学 / 鸽巢原理　[2.1鸽巢原理的简单形式](https://www.bilibili.com/video/BV13E411p7cb/?p=3) · 3.06 秒
+- 组合数学 / 递推关系　[6.1 递推关系的建立](https://www.bilibili.com/video/BV13E411p7cb/?p=29) · 3.24 秒
+- 组合数学 / 组合恒等式　[3.4.3组合恒等式](https://www.bilibili.com/video/BV13E411p7cb/?p=12) · 3.01 秒
+- 组合数学 / 图的计数　[6.1图的基本概念](https://www.bilibili.com/video/BV1BW411n7gw/?p=20) · 3.06 秒
+- 组合数学 / 设计与构造基础　[1.2拉丁方问题](https://www.bilibili.com/video/BV13E411p7cb/?p=2) · 3.03 秒
+- Python 程序设计基础 / 函数基础　[6.2 函数的定义和使用](https://www.bilibili.com/video/BV1JL4y1x7xC/?p=25) · 3.01 秒
+- Python 程序设计基础 / 递归与基本情况　[6.4 代码复用与函数递归](https://www.bilibili.com/video/BV1JL4y1x7xC/?p=27) · 3.01 秒
+- Python 程序设计基础 / 调用栈与返回过程　[6.4 代码复用与函数递归](https://www.bilibili.com/video/BV1JL4y1x7xC/?p=27) · 3.01 秒
+- 程序设计基础（C语言） / 程序编译与运行　[04window中gcc编译程序](https://www.bilibili.com/video/BV1vs411n7TH/?p=4) · 3.01 秒
+- 程序设计基础（C语言） / 基本数据类型与表达式　[08 数据类型-整型](https://www.bilibili.com/video/BV1et411b73Z/?p=8) · 3.01 秒
+- 程序设计基础（C语言） / 输入输出　[03整形的定义和输出](https://www.bilibili.com/video/BV1vs411n7TH/?p=12) · 3.01 秒
+- 程序设计基础（C语言） / 分支结构　[08if语句](https://www.bilibili.com/video/BV1vs411n7TH/?p=31) · 3.01 秒
+- 程序设计基础（C语言） / 循环结构　[12while循环语句](https://www.bilibili.com/video/BV1vs411n7TH/?p=35) · 3.04 秒
+- 程序设计基础（C语言） / 数组与字符串　[03数组定义和使用](https://www.bilibili.com/video/BV1vs411n7TH/?p=41) · 3.01 秒
+- 程序设计基础（C语言） / 函数与参数传递　[05函数的声明](https://www.bilibili.com/video/BV1vs411n7TH/?p=57) · 3.07 秒
+- 程序设计基础（C语言） / 指针与内存　[08指针定义和使用](https://www.bilibili.com/video/BV1vs411n7TH/?p=60) · 3.01 秒
+- 程序设计基础（C语言） / 结构体与联合体　[03结构体定义和使用](https://www.bilibili.com/video/BV1vs411n7TH/?p=103) · 3.07 秒
+- 程序设计基础（C语言） / 动态内存分配　[06内存模型](https://www.bilibili.com/video/BV1vs411n7TH/?p=95) · 3.01 秒
+- 离散数学 / 命题逻辑　[1.2预备知识（命题逻辑）](https://www.bilibili.com/video/BV1BW411n7gw/?p=2) · 3.01 秒
+- 离散数学 / 谓词逻辑　[1.3预备知识（一阶谓词逻辑）](https://www.bilibili.com/video/BV1BW411n7gw/?p=3) · 3.24 秒
+- 离散数学 / 逻辑推理与证明　[23.5推理形式](https://www.bilibili.com/video/BV1BW411n7gw/?p=98) · 3.01 秒
+- 离散数学 / 集合运算　[1.5集合的运算](https://www.bilibili.com/video/BV1BW411n7gw/?p=5) · 3.01 秒
+- 离散数学 / 二元关系　[2.2二元关系](https://www.bilibili.com/video/BV1BW411n7gw/?p=8) · 3.01 秒
+- 离散数学 / 等价关系与偏序　[2.5等价关系和划分](https://www.bilibili.com/video/BV1BW411n7gw/?p=11) · 3.01 秒
+- 离散数学 / 函数与映射　[3.1函数](https://www.bilibili.com/video/BV1BW411n7gw/?p=13) · 3.01 秒
+- 离散数学 / 计数原理　[3.2.1集合的排列数和组合数](https://www.bilibili.com/video/BV13E411p7cb/?p=6) · 3.06 秒
+- 离散数学 / 递推关系　[6.1 递推关系的建立](https://www.bilibili.com/video/BV13E411p7cb/?p=29) · 3.24 秒
+- 离散数学 / 图论基础　[6.1图的基本概念](https://www.bilibili.com/video/BV1BW411n7gw/?p=20) · 3.06 秒
+- 离散数学 / 树与连通性　[8.1树](https://www.bilibili.com/video/BV1BW411n7gw/?p=27) · 3.08 秒
+- 离散数学 / 代数结构初步　[15.1半群与独异点](https://www.bilibili.com/video/BV1BW411n7gw/?p=49) · 3.01 秒
+- 面向对象程序设计（C++） / C++类型与引用　[06 C++中的引用-引用的基本语法](https://www.bilibili.com/video/BV1et411b73Z/?p=89) · 3.01 秒
+- 面向对象程序设计（C++） / 函数重载　[14 函数高级-函数重载-基本语法](https://www.bilibili.com/video/BV1et411b73Z/?p=97) · 3.01 秒
+- 面向对象程序设计（C++） / 类与对象　[16 类和对象-封装-属性和行为作为整体](https://www.bilibili.com/video/BV1et411b73Z/?p=99) · 3.01 秒
+- 面向对象程序设计（C++） / 构造析构与对象生命周期　[23 类和对象-对象特性-构造函数和析构函数](https://www.bilibili.com/video/BV1et411b73Z/?p=106) · 3.01 秒
+- 面向对象程序设计（C++） / 封装与访问控制　[16 类和对象-封装-属性和行为作为整体](https://www.bilibili.com/video/BV1et411b73Z/?p=99) · 3.01 秒
+- 面向对象程序设计（C++） / 运算符重载　[39 类和对象-C++运算符重载-加号运算符重载](https://www.bilibili.com/video/BV1et411b73Z/?p=121) · 3.01 秒
+- 面向对象程序设计（C++） / 继承　[45 类和对象-继承-基本语法](https://www.bilibili.com/video/BV1et411b73Z/?p=127) · 3.07 秒
+- 面向对象程序设计（C++） / 虚函数与多态　[53 类和对象-多态-多态的基本语法](https://www.bilibili.com/video/BV1et411b73Z/?p=135) · 3.01 秒
+- 面向对象程序设计（C++） / 模板基础　[02 模板-函数模板基本语法](https://www.bilibili.com/video/BV1et411b73Z/?p=168) · 3.01 秒
+- 面向对象程序设计（C++） / 标准容器与迭代器　[20 STL初识-vector存放内置数据类型](https://www.bilibili.com/video/BV1et411b73Z/?p=186) · 3.01 秒
+- 编译原理 / 编译阶段　[编译原理 — 中科大](https://www.bilibili.com/video/BV17W41187gL/?p=1) · 3.01 秒
+- 编译原理 / 词法分析　[2.1.1 词法分析的任务](https://www.bilibili.com/video/BV17W41187gL/?p=4) · 3.01 秒
+- 编译原理 / 正则表达式与自动机　[16.从正则表达式到有穷自动机](https://www.bilibili.com/video/BV1cJ411u713/?p=16) · 3.01 秒
+- 编译原理 / 上下文无关文法　[8.文法定义](https://www.bilibili.com/video/BV1cJ411u713/?p=8) · 3.01 秒
+- 编译原理 / 自顶向下分析　[19.自顶向下分析概述](https://www.bilibili.com/video/BV1cJ411u713/?p=19) · 3.0 秒
+- 编译原理 / 自底向上分析　[26.自底向上的分析概述](https://www.bilibili.com/video/BV1cJ411u713/?p=26) · 3.01 秒
+- 编译原理 / 语法制导翻译　[35.语法制导翻译概述](https://www.bilibili.com/video/BV1cJ411u713/?p=35) · 3.01 秒
+- 编译原理 / 语义分析与类型检查　[5.语义分析概述](https://www.bilibili.com/video/BV1cJ411u713/?p=5) · 3.01 秒
+- 编译原理 / 中间代码　[6.中间代码生成和编译器后端](https://www.bilibili.com/video/BV1cJ411u713/?p=6) · 3.01 秒
+- 编译原理 / 代码优化与目标代码生成　[62.常用代码优化方法一](https://www.bilibili.com/video/BV1cJ411u713/?p=62) · 3.01 秒
+- 软件工程基础 / 软件生命周期　[[2.3.1]--软件生存周期模型的概念](https://www.bilibili.com/video/BV1qp4y1X7s2/?p=7) · 3.01 秒
+- 软件工程基础 / 需求获取与规格　[[4.1.1]--需求的作用](https://www.bilibili.com/video/BV1qp4y1X7s2/?p=9) · 3.01 秒
+- 软件工程基础 / 用例与领域建模　[[11.3.1]--UML模型表达工具_动态建模——用况图](https://www.bilibili.com/video/BV1qp4y1X7s2/?p=42) · 3.01 秒
+- 软件工程基础 / 软件设计原则　[[6.1.1]--结构化设计概念](https://www.bilibili.com/video/BV1qp4y1X7s2/?p=22) · 3.0 秒
+- 软件工程基础 / 版本与配置管理　[16.配置管理](https://www.bilibili.com/video/BV1r4411B7Cf/?p=16) · 3.01 秒
+- 软件工程基础 / 测试设计　[18-测试用例设计-等价类划分法](https://www.bilibili.com/video/BV1DW411x7GP/?p=73) · 3.01 秒
+- 软件工程基础 / 质量保证　[11.质量计划](https://www.bilibili.com/video/BV1r4411B7Cf/?p=11) · 3.01 秒
+- 软件工程基础 / 项目估算与风险　[14.风险计划](https://www.bilibili.com/video/BV1r4411B7Cf/?p=14) · 3.01 秒
+- 数字逻辑 / 数制与编码　[1.2数制及数制间的变换](https://www.bilibili.com/video/BV1nkcizWEpR/?p=2) · 3.01 秒
+- 数字逻辑 / 布尔代数　[2.1逻辑代数中的三种基本逻辑运算](https://www.bilibili.com/video/BV1nkcizWEpR/?p=5) · 3.01 秒
+- 数字逻辑 / 逻辑表达式化简　[2.8公式法化简逻辑函数](https://www.bilibili.com/video/BV1nkcizWEpR/?p=12) · 3.02 秒
+- 数字逻辑 / 组合逻辑设计　[4.1组合逻辑电路及其分析方法](https://www.bilibili.com/video/BV1nkcizWEpR/?p=21) · 3.09 秒
+- 数字逻辑 / 编码器与译码器　[1.4信息的编码表示](https://www.bilibili.com/video/BV1nkcizWEpR/?p=4) · 3.18 秒
+- 数字逻辑 / 多路选择器　[4.8常用的组合逻辑模块之数据选择器](https://www.bilibili.com/video/BV1nkcizWEpR/?p=28) · 3.01 秒
+- 数字逻辑 / 加法器与比较器　[4.3常用的组合逻辑模块之加法器](https://www.bilibili.com/video/BV1nkcizWEpR/?p=23) · 3.01 秒
+- 数字逻辑 / 锁存器与触发器　[5.1触发器概述及RS触发器](https://www.bilibili.com/video/BV1nkcizWEpR/?p=35) · 3.01 秒
+- 数字逻辑 / 时序逻辑分析　[6.1时序逻辑电路的特点](https://www.bilibili.com/video/BV1nkcizWEpR/?p=43) · 3.01 秒
+- 数字逻辑 / 寄存器与计数器　[6.3常用的时序逻辑模块之寄存器](https://www.bilibili.com/video/BV1nkcizWEpR/?p=45) · 3.01 秒
+- 数字逻辑 / 有限状态机　[15_语法篇_状态机](https://www.bilibili.com/video/BV1yz4y167YZ/?p=15) · 3.01 秒
+- 汇编语言程序设计 / 指令集与寄存器　[2.2 CPU寄存器结构及其功能](https://www.bilibili.com/video/BV1Bdm2B7Eev/?p=10) · 3.01 秒
+- 汇编语言程序设计 / 数据表示与字节序　[4.2.1 汇编语言数据（汇编语言程序格式）](https://www.bilibili.com/video/BV1Bdm2B7Eev/?p=26) · 3.01 秒
+- 汇编语言程序设计 / 寻址方式　[3.1 .1寻址方式（寻址方式与指令系统）](https://www.bilibili.com/video/BV1Bdm2B7Eev/?p=13) · 3.01 秒
+- 汇编语言程序设计 / 算术与逻辑指令　[7.1.1算术运算调整指令及其应用（汇编语音简单应用程序设计）](https://www.bilibili.com/video/BV1Bdm2B7Eev/?p=62) · 3.01 秒
+- 汇编语言程序设计 / 条件码与分支　[043第九章 转移指令的原理01](https://www.bilibili.com/video/BV13J41117b9/?p=43) · 3.01 秒
+- 汇编语言程序设计 / 循环实现　[5.3.1循环程序设计（程序控制结构及其设计技术)](https://www.bilibili.com/video/BV1Bdm2B7Eev/?p=50) · 3.01 秒
+- 汇编语言程序设计 / 栈与过程调用　[2.4 堆栈及其操作方法](https://www.bilibili.com/video/BV1Bdm2B7Eev/?p=12) · 3.01 秒
+- 计算机体系结构 / 指令集设计　[【2019版】4.1 指令格式](https://www.bilibili.com/video/BV1BE411D7ii/?p=44) · 3.0 秒
+- 计算机体系结构 / 性能度量　[【2019版】1.3.2 性能指标2——速度](https://www.bilibili.com/video/BV1BE411D7ii/?p=11) · 3.01 秒
+- 计算机体系结构 / 流水线冒险　[【2019版】5.5.2 影响流水线的因素及分类](https://www.bilibili.com/video/BV1BE411D7ii/?p=57) · 3.01 秒
+- 计算机体系结构 / 指令级并行　[【计算机组成原理】超标量与乱序执行：从流水线到寄存器重命名、保留站](https://www.bilibili.com/video/BV14Anu6RE6m/?p=1) · 3.01 秒
+- 计算机体系结构 / 多发射与乱序执行　[【计算机组成原理】超标量与乱序执行：从流水线到寄存器重命名、保留站](https://www.bilibili.com/video/BV14Anu6RE6m/?p=1) · 3.01 秒
+- 嵌入式计算系统 / 处理器与外设　[第3讲 STM32学习方法_视频说明](https://www.bilibili.com/video/BV1Jv41177ka/?p=2) · 3.0 秒
+- 嵌入式计算系统 / 中断　[第24讲 NVIC中断优先级管理](https://www.bilibili.com/video/BV1Jv41177ka/?p=23) · 3.03 秒
+- 嵌入式计算系统 / 定时器　[第21讲 Systick滴答定时器-延时函数讲解](https://www.bilibili.com/video/BV1Jv41177ka/?p=20) · 3.02 秒
+- 嵌入式计算系统 / 驱动基础　[第12讲 STM32F1 GPIO工作原理](https://www.bilibili.com/video/BV1Jv41177ka/?p=11) · 3.13 秒
+- 并行计算与高性能计算 / 并行性能模型　[【斯坦福】CS149并行计算](https://www.bilibili.com/video/BV1sA6LYtE2B/?p=1) · 3.07 秒
+- 并行计算与高性能计算 / 任务与数据并行　[高性能计算入门：OpenMP并行编程技术（一）](https://www.bilibili.com/video/BV1ss4y1K7q1/?p=1) · 3.01 秒
+- 并行计算与高性能计算 / 共享内存编程　[OpenMP并行编程技术一——OpenMP基本概念（怎样实施OpenMP）](https://www.bilibili.com/video/BV1ss4y1K7q1/?p=9) · 3.0 秒
+- 并行计算与高性能计算 / GPU计算模型　[52.OpenMP并行编程技术一——并行编程简介（异构并行）](https://www.bilibili.com/video/BV1ss4y1K7q1/?p=6) · 3.01 秒
+- 并行计算与高性能计算 / 访存优化　[【2019版】3.6.2 Cache-地址映射](https://www.bilibili.com/video/BV1BE411D7ii/?p=40) · 3.01 秒
+- SoC设计 / 软硬件划分　[【正点原子】手把手教你学FPGA-MPSoC](https://www.bilibili.com/video/BV1T84y1C7qy/?p=1) · 3.01 秒
+- SoC设计 / 硬件描述语言　[11_语法篇_Verilog简介](https://www.bilibili.com/video/BV1yz4y167YZ/?p=11) · 3.0 秒
+- SoC设计 / IP集成　[92_实战篇_基于FFT IP核的音频频谱仪实验（第二讲）](https://www.bilibili.com/video/BV1yz4y167YZ/?p=62) · 3.01 秒
+- SoC设计 / 存储与外设子系统　[23_实战篇_RAM读写实验](https://www.bilibili.com/video/BV1yz4y167YZ/?p=23) · 3.01 秒
+- SoC设计 / 功能验证　[9_软件篇_Modelsim软件的使用_联合仿真](https://www.bilibili.com/video/BV1yz4y167YZ/?p=9) · 3.01 秒
+- 深度学习 / 多层感知机　[2.【第2课】过拟合、多层感知机、GPU和卷积神经网络(Av63439164,P2)](https://www.bilibili.com/video/BV18h411r7Z7/?p=2) · 3.01 秒
+- 深度学习 / 优化算法　[5.【第5课】Gluon高级和优化算法基础(Av63439164,P5)](https://www.bilibili.com/video/BV18h411r7Z7/?p=5) · 3.01 秒
+- 深度学习 / 正则化　[2.【第2课】过拟合、多层感知机、GPU和卷积神经网络(Av63439164,P2)](https://www.bilibili.com/video/BV18h411r7Z7/?p=2) · 3.01 秒
+- 深度学习 / 卷积网络　[2.【第2课】过拟合、多层感知机、GPU和卷积神经网络(Av63439164,P2)](https://www.bilibili.com/video/BV18h411r7Z7/?p=2) · 3.01 秒
+- 深度学习 / 序列模型　[12.【第12课】循环神经网络(Av63439164,P12)](https://www.bilibili.com/video/BV18h411r7Z7/?p=12) · 3.01 秒
+- 深度学习 / 注意力与Transformer　[18.【第18课】seq2seq（编码器和解码器）和注意力机制(Av63439164,P18)](https://www.bilibili.com/video/BV18h411r7Z7/?p=18) · 3.01 秒
+- 深度学习 / 训练与评估　[2.【第2课】过拟合、多层感知机、GPU和卷积神经网络(Av63439164,P2)](https://www.bilibili.com/video/BV18h411r7Z7/?p=2) · 3.01 秒
+- 强化学习 / 马尔可夫决策过程　[[5.2]马尔可夫决策过程](https://www.bilibili.com/video/BV1M24y1x7mM/?p=30) · 3.01 秒
+- 强化学习 / 回报与价值函数　[[5.6]策略评估](https://www.bilibili.com/video/BV1M24y1x7mM/?p=34) · 3.01 秒
+- 强化学习 / Bellman方程　[[5.4]值迭代](https://www.bilibili.com/video/BV1M24y1x7mM/?p=32) · 3.03 秒
+- 强化学习 / 动态规划　[[5.7]策略迭代](https://www.bilibili.com/video/BV1M24y1x7mM/?p=35) · 3.01 秒
+- 强化学习 / 蒙特卡洛方法　[[6.3]策略评估 - 模型无关的强化学习 -  蒙特卡洛算法](https://www.bilibili.com/video/BV1M24y1x7mM/?p=38) · 3.09 秒
+- 强化学习 / 时序差分　[[6.4]策略评估 - 模型无关的强化学习 - 时序差分算法](https://www.bilibili.com/video/BV1M24y1x7mM/?p=39) · 3.0 秒
+- 自然语言处理 / 分词与规范化　[17 汉语的分词与频度统计（一）](https://www.bilibili.com/video/BV1CE411S7xf/?p=17) · 3.01 秒
+- 自然语言处理 / 语言模型　[31 n-gram语言模型（一）](https://www.bilibili.com/video/BV1CE411S7xf/?p=31) · 3.0 秒
+- 自然语言处理 / 词向量　[16.【第16课】词向量（word2vec)(Av63439164,P16)](https://www.bilibili.com/video/BV18h411r7Z7/?p=16) · 3.0 秒
+- 自然语言处理 / 句法分析基础　[43 句法分析技术（一）](https://www.bilibili.com/video/BV1CE411S7xf/?p=43) · 3.0 秒
+- 自然语言处理 / 注意力模型　[18.【第18课】seq2seq（编码器和解码器）和注意力机制(Av63439164,P18)](https://www.bilibili.com/video/BV18h411r7Z7/?p=18) · 3.01 秒
+- 分布式系统 / 通信与故障模型　[Lecture 1 - Introduction](https://www.bilibili.com/video/BV13ec1e3ETp/?p=1) · 3.01 秒
+- 分布式系统 / 复制　[Lecture 4 - Primary-Backup Replication](https://www.bilibili.com/video/BV13ec1e3ETp/?p=4) · 3.01 秒
+- 分布式系统 / 共识基础　[Lecture 5 - Fault Tolerance - Raft (1)](https://www.bilibili.com/video/BV13ec1e3ETp/?p=5) · 3.01 秒
+- 分布式系统 / 分布式事务　[Lecture 13 - Distributed Transactions](https://www.bilibili.com/video/BV13ec1e3ETp/?p=13) · 3.01 秒
+- 分布式系统 / 分布式存储　[Lecture 3 - GFS](https://www.bilibili.com/video/BV13ec1e3ETp/?p=3) · 3.01 秒
+- 云计算与大数据 / 虚拟化　[虚拟化详解-1.3 虚拟化概述](https://www.bilibili.com/video/BV1b64y127aF/?p=4) · 3.01 秒
+- 云计算与大数据 / 容器　[Docker-3.1 docker概述](https://www.bilibili.com/video/BV1b64y127aF/?p=30) · 3.01 秒
+- 云计算与大数据 / 云服务模型　[[2.1]--云计算概念](https://www.bilibili.com/video/BV1Gy4y187BM/?p=13) · 3.01 秒
+- 云计算与大数据 / 分布式文件系统　[Lecture 3 - GFS](https://www.bilibili.com/video/BV13ec1e3ETp/?p=3) · 3.01 秒
+- 计算机图形学 / 几何表示　[Lecture 10 Geometry 1 (Introduction)](https://www.bilibili.com/video/BV1X7411F744/?p=10) · 3.01 秒
+- 计算机图形学 / 坐标变换　[Lecture 03 Transformation](https://www.bilibili.com/video/BV1X7411F744/?p=3) · 3.01 秒
+- 计算机图形学 / 投影　[Lecture 04 Transformation Cont.](https://www.bilibili.com/video/BV1X7411F744/?p=4) · 3.01 秒
+- 计算机图形学 / 光栅化　[Lecture 05 Rasterization 1 (Triangles)](https://www.bilibili.com/video/BV1X7411F744/?p=5) · 3.01 秒
+- 计算机图形学 / 纹理映射　[Lecture 08 Shading 2 (Shading, Pipeline and Texture Mapping)](https://www.bilibili.com/video/BV1X7411F744/?p=8) · 3.01 秒
+- 计算机图形学 / 光照与着色　[Lecture 07 Shading 1 (Illumination, Shading and ](https://www.bilibili.com/video/BV1X7411F744/?p=7) · 3.01 秒
+- 计算机图形学 / 曲线与曲面　[Lecture 11 Geometry 2 (Curves and Surfaces)](https://www.bilibili.com/video/BV1X7411F744/?p=11) · 3.01 秒
+- 计算机图形学 / 光线追踪基础　[Lecture 13 Ray Tracing 1](https://www.bilibili.com/video/BV1X7411F744/?p=13) · 3.01 秒
+- 网络信息安全 / 安全目标与威胁建模　[信息安全概论](https://www.bilibili.com/video/BV1YV411W7aN/?p=1) · 3.01 秒
+- 网络信息安全 / 访问控制　[07-权限管理操作](https://www.bilibili.com/video/BV1y54y1i7ab/?p=19) · 3.01 秒
+- 网络信息安全 / 网络防护　[深入浅出计算机网络 - 7.8 防火墙访问控制与入侵检测系统](https://www.bilibili.com/video/BV1Gr4y1u7oe/?p=1) · 3.01 秒
+- 网络信息安全 / 入侵检测　[深入浅出计算机网络 - 7.8 防火墙访问控制与入侵检测系统](https://www.bilibili.com/video/BV1Gr4y1u7oe/?p=1) · 3.01 秒
+- 密码学 / 数字签名　[数字签名 使用Python脚本进行签名和验证](https://www.bilibili.com/video/BV1W5411W7j1/?p=1) · 3.01 秒
+- 多媒体技术 / 音频表示　[[2.1.1]--第2章 音频基础-1](https://www.bilibili.com/video/BV14z42197x9/?p=5) · 3.01 秒
+- 多媒体技术 / 图像表示　[[3.1.1]--3.1 图像处理基础](https://www.bilibili.com/video/BV14z42197x9/?p=11) · 3.53 秒
+- 多媒体技术 / 压缩编码基础　[[6.1.1]--6.1 多媒体数据压缩概述](https://www.bilibili.com/video/BV14z42197x9/?p=65) · 3.1 秒
+- 多媒体技术 / 视频编码　[[4.1.1]--4.1 视频处理基础](https://www.bilibili.com/video/BV14z42197x9/?p=23) · 3.03 秒
+- 人机交互 / 用户研究　[06 访谈](https://www.bilibili.com/video/BV1ry4y137QZ/?p=7) · 3.02 秒
+- 人机交互 / 原型设计　[02 原型的力量](https://www.bilibili.com/video/BV1ry4y137QZ/?p=2) · 3.01 秒
+- 人机交互 / 可用性测试　[03 评估设计](https://www.bilibili.com/video/BV1ry4y137QZ/?p=3) · 3.01 秒
+- 人机交互 / 交互评价　[03 评估设计](https://www.bilibili.com/video/BV1ry4y137QZ/?p=3) · 3.01 秒
+- 形式化方法 / 命题与时序逻辑　[1.2预备知识（命题逻辑）](https://www.bilibili.com/video/BV1BW411n7gw/?p=2) · 3.01 秒
+- 形式化方法 / 定理证明基础　[23.5推理形式](https://www.bilibili.com/video/BV1BW411n7gw/?p=98) · 3.01 秒
+- 形式化方法 / 工具验证　[20230630-清华大学贺飞-面向并发程序验证的SMT理论及其求解算法](https://www.bilibili.com/video/BV1Ss4y1F79a/?p=1) · 3.01 秒
+- 算法博弈论 / 博弈表示　[喵喵学长的博弈论公开课｜26 讲：从囚徒困境到重复博弈和讨价还价](https://www.bilibili.com/video/BV1eK4y1D7ku/?p=1) · 3.01 秒
+- 算法博弈论 / 占优策略　[02 迭代消除法求解严格占优策略](https://www.bilibili.com/video/BV1eK4y1D7ku/?p=2) · 3.01 秒
+- 算法博弈论 / Nash均衡　[《博弈论》第四讲-纳什均衡](https://www.bilibili.com/video/BV1C8411s7gj/?p=1) · 3.0 秒
+- 算法博弈论 / 混合策略　[04 混合策略纳什均衡](https://www.bilibili.com/video/BV1eK4y1D7ku/?p=4) · 3.01 秒
+- 算法博弈论 / 拍卖基础　[17 维克里拍卖](https://www.bilibili.com/video/BV1eK4y1D7ku/?p=17) · 3.01 秒
+- 算法博弈论 / 机制设计　[13 自我约束机制与承诺问题](https://www.bilibili.com/video/BV1eK4y1D7ku/?p=13) · 3.01 秒
+- 算法博弈论 / 均衡计算　[03 纯策略纳什均衡](https://www.bilibili.com/video/BV1eK4y1D7ku/?p=3) · 3.01 秒
+- 算法博弈论 / 学习与博弈　[12 博弈的阶段与惩罚策略](https://www.bilibili.com/video/BV1eK4y1D7ku/?p=12) · 3.01 秒
+- 卓越工程综合训练 / 工程问题定义　[[2.2.1]--选题原则.mp4](https://www.bilibili.com/video/BV1yh411J7P6/?p=6) · 3.01 秒
+- 卓越工程综合训练 / 需求与约束分析　[7.范围管理](https://www.bilibili.com/video/BV1r4411B7Cf/?p=7) · 3.05 秒
+- 卓越工程综合训练 / 团队分工与计划　[8.进度管理](https://www.bilibili.com/video/BV1r4411B7Cf/?p=8) · 3.01 秒
+- 卓越工程综合训练 / 系统设计　[[6.1.1]--结构化设计概念](https://www.bilibili.com/video/BV1qp4y1X7s2/?p=22) · 3.0 秒
+- 卓越工程综合训练 / 测试与质量证据　[11.质量计划](https://www.bilibili.com/video/BV1r4411B7Cf/?p=11) · 3.01 秒
+- 卓越工程综合训练 / 部署与运行　[Docker-3.2 docker部署](https://www.bilibili.com/video/BV1b64y127aF/?p=31) · 3.0 秒
+- 卓越工程综合训练 / 项目汇报与复盘　[[7.2.1]--论文答辩.mp4](https://www.bilibili.com/video/BV1yh411J7P6/?p=51) · 3.01 秒
+
+## 待补分集
+- 人工智能与计算科学A / 知识表示与推理
+- 人工智能与计算科学A / 训练集与测试集
+- 人工智能与计算科学A / 人工智能应用与伦理
+- 计算理论与算法分析设计 / 图灵机与可计算性
+- 计算理论与算法分析设计 / 复杂性类别
+- 计算理论与算法分析设计 / 归约与NP完全性
+- 程序设计方法与实践 / 程序契约与不变量
+- 程序设计方法与实践 / 代码风格
+- 程序设计方法与实践 / 重构
+- 程序设计方法与实践 / 协作开发
+- 程序设计方法与实践 / 工程交付
+- 本科毕业设计 / 研究或工程方案
+- 本科毕业设计 / 开题论证
+- 本科毕业设计 / 数据与结果分析
+- 本科毕业设计 / 可复现性
+- 人工智能基础 / 智能体
+- 人工智能基础 / AI伦理
+- 模式识别与计算机视觉 / 统计决策
+- 模式识别与计算机视觉 / 目标识别
+- 模式识别与计算机视觉 / 目标检测
+- 模式识别与计算机视觉 / 视觉系统误差分析
+- 组合数学 / 计数原理
+- 组合数学 / 生成函数
+- 组合数学 / 组合证明
+- 程序设计基础（C语言） / 递归基础
+- 程序设计基础（C语言） / 文件读写
+- 离散数学 / 数学归纳法
+- 面向对象程序设计（C++） / 异常处理
+- 面向对象程序设计（C++） / 资源管理与RAII
+- 软件工程基础 / 体系结构设计
+- 软件工程基础 / 维护与演化
+- 数字逻辑 / 逻辑门与真值表
+- 汇编语言程序设计 / 数据传送指令
+- 汇编语言程序设计 / 参数传递与调用约定
+- 汇编语言程序设计 / 数组及字符串访问
+- 汇编语言程序设计 / 汇编与高级语言对应
+- 汇编语言程序设计 / 调试与反汇编
+- 计算机体系结构 / 分支预测
+- 计算机体系结构 / 存储一致性
+- 计算机体系结构 / 缓存一致性
+- 计算机体系结构 / 多核与并行体系
+- 计算机体系结构 / 体系结构权衡
+- 嵌入式计算系统 / 存储映射
+- 嵌入式计算系统 / 通信接口
+- 嵌入式计算系统 / 嵌入式软件架构
+- 嵌入式计算系统 / 实时调度
+- 嵌入式计算系统 / 交叉编译与调试
+- 嵌入式计算系统 / 功耗与可靠性
+- 并行计算与高性能计算 / 消息传递
+- 并行计算与高性能计算 / 同步与通信
+- 并行计算与高性能计算 / 负载均衡
+- 并行计算与高性能计算 / 并行算法
+- 并行计算与高性能计算 / 性能测量
+- SoC设计 / 系统规格
+- SoC设计 / 片上互连
+- SoC设计 / 时钟与复位
+- SoC设计 / 综合与时序
+- SoC设计 / 面积功耗性能权衡
+- 深度学习 / 张量与自动微分
+- 深度学习 / 反向传播
+- 深度学习 / 迁移学习
+- 强化学习 / Q学习
+- 强化学习 / 策略梯度
+- 强化学习 / Actor-Critic
+- 强化学习 / 探索与离线评价
+- 自然语言处理 / 文本分类
+- 自然语言处理 / 序列标注
+- 自然语言处理 / 预训练与微调
+- 自然语言处理 / 生成与解码
+- 自然语言处理 / 任务评价与偏差
+- 分布式系统 / 逻辑时钟
+- 分布式系统 / 一致性模型
+- 分布式系统 / 故障恢复
+- 分布式系统 / 分区与容错
+- 分布式系统 / 系统可观测性
+- 云计算与大数据 / 资源调度
+- 云计算与大数据 / 批处理
+- 云计算与大数据 / 流处理
+- 云计算与大数据 / 数据分区
+- 云计算与大数据 / 数据治理
+- 云计算与大数据 / 成本与可靠性
+- 计算机图形学 / 裁剪
+- 计算机图形学 / 渲染评价
+- 网络信息安全 / 身份认证
+- 网络信息安全 / 协议安全
+- 网络信息安全 / Web安全
+- 网络信息安全 / 日志与事件响应
+- 网络信息安全 / 安全测试授权边界
+- 网络信息安全 / 隐私保护
+- 密码学 / 安全定义与攻击模型
+- 密码学 / 数论基础
+- 密码学 / 对称密码
+- 密码学 / 分组工作模式
+- 密码学 / 公钥密码
+- 密码学 / 哈希与MAC
+- 密码学 / 密钥交换
+- 密码学 / 密钥管理
+- 密码学 / 协议安全分析
+- 多媒体技术 / 媒体采样与量化
+- 多媒体技术 / 媒体同步
+- 多媒体技术 / 流媒体传输
+- 多媒体技术 / 媒体检索
+- 多媒体技术 / 交互媒体
+- 多媒体技术 / 媒体质量评价
+- 人机交互 / 以用户为中心设计
+- 人机交互 / 任务分析
+- 人机交互 / 交互模型
+- 人机交互 / 信息架构
+- 人机交互 / 无障碍设计
+- 人机交互 / 隐私与设计伦理
+- 形式化方法 / 形式规格
+- 形式化方法 / 转换系统
+- 形式化方法 / 不变量
+- 形式化方法 / 模型检测
+- 形式化方法 / 程序逻辑
+- 形式化方法 / 精化
+- 形式化方法 / 状态空间问题
+- 算法博弈论 / 激励相容
+- 算法博弈论 / 无政府价格
+- 卓越工程综合训练 / 技术选型
+- 卓越工程综合训练 / 集成实现
+- 卓越工程综合训练 / 工程伦理与安全

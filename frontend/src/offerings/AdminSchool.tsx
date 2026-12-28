@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import {Quality} from "./Companion";
 import { Professional } from "./Professional";
 import { api, ApiError } from '../api';
 import { Course, Draft, root, copyDraft } from './model';
@@ -349,6 +350,7 @@ export function AdminSchool() {
             </button>
           ))}
         </div>
+        <Quality />
         <Professional refresh={refreshAll} />
         <nav className="sg-row">
           {tabs.map((t, k) => (

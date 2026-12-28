@@ -216,6 +216,8 @@ def detail(db, obj, user):
                 else:
                     ref.update(title="资料已撤回、换版或不可用", unavailable=True)
                 lesson["resources"].append(ref)
+    from app.services.lesson_companion import attach
+    attach(db,obj)
     return obj
 
 

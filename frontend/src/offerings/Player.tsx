@@ -1,4 +1,5 @@
 import './student-study.css';
+import {Companion} from './Companion';
 import { RelatedMooc, matchedCourses } from '../VideoStudy';
 import { VideoDesk, Video } from './VideoDesk';
 import { PublicLinks } from './PublicLinks';
@@ -288,6 +289,7 @@ export function Player({
                 )}
               </p>
             )}
+            {lesson.companion && <Companion key={lesson.id} item={lesson.companion} oid={course.id} lid={lesson.id} feedback={canStudy || !!course.class_id}/>}
             {videos.length > 0 && (
               <VideoDesk
                 key={'video-' + lesson.id}
@@ -300,7 +302,7 @@ export function Player({
                 opened={() => void save(lesson, undefined, false, true)}
               />
             )}
-            {((!canStudy && !preview) || !videos.length) && reading}
+            {((!canStudy && !preview) || !videos.length) && (lesson.companion ? <details><summary>原始导读</summary>{reading}</details> : reading)}
             {canStudy && !!videos.length && !usable(lesson) && (
               <p>视频已下架，请联系教师更新资料。</p>
             )}

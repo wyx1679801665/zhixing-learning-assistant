@@ -28,12 +28,17 @@ def check_pending(db,user,cid,sid):
 
 def evidence(db,user,cid,sid,cloud=False):
     found=[]
-    for link in rows(db,'''SELECT m.id AS link_id,m.resource_id,m.resource_version_id,m.locator,r.title,r.cloud_allowed,v.body
+    for link in rows(db,'''SELECT m.id AS link_id,m.resource_id,m.resource_version_id,m.locator,r.title,r.cloud_allowed,v.body,v.extraction_json
         FROM learning_material_links m JOIN resources r ON r.id=m.resource_id JOIN resource_versions v ON v.id=m.resource_version_id
         WHERE m.course_id=:c AND m.skill_id=:s AND r.scope='school' AND r.status='published'
         AND r.current_version=v.id AND v.parse_status='ready' AND v.index_status='indexed' ORDER BY m.id''',c=cid,s=sid):
         resource_access(db,user,link['resource_id'])
         if cloud and not link['cloud_allowed']:continue
+        if not cloud and link['body'].strip():
+            from app.services.lesson_companion import find,switches
+            extra=find(cid,[sid],link['extraction_json'])
+            if extra and switches(db).get(cid,True):
+                link['body']+='\n'+extra['context']+'\n本节例题：'+extra['question']+'\n解析：'+extra['answer']+'\n实践：'+extra['task']
         if link['body'].strip():
             found.append({'id':link['link_id'],'resource_id':link['resource_id'],'version_id':link['resource_version_id'],
                 'title':link['title'],'location':link['locator'] or '正文开头（最多1800字）','excerpt':link['body'][:1800]})

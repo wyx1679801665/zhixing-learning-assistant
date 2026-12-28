@@ -24,6 +24,7 @@ export type Lesson = {
   resources: Asset[];
   required: boolean;
   skill_ids: string[];
+  companion?: import('./Companion').Notes;
   progress?: Progress;
 };
 export type Chapter = { id?: string; title: string; lessons: Lesson[] };

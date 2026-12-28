@@ -1,0 +1,3 @@
+72c3ceca8d957af7b285cef8e2cfcd39fda3bdbe7c38b2f9c358317ecf50459f  Zhixing-Complete-Setup-1.2.7.exe
+b8f0290a7b0b46cf9721f15c15d1df78486498e434c7fa17d54876fae3503698  Zhixing-1.2.7-Courses.zip
+f646fbd6bedaf32d67f1927a2e94dfe7d01592aaaeac309d39746b7c902742fa  Zhixing-1.2.7-Merge.zip

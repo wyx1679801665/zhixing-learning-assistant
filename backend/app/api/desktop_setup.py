@@ -73,6 +73,7 @@ def create(body: Setup, request: Request):
         insert(db, 'users', id=ident, username=body.username, name=body.name.strip(),
                role='admin', password_hash=encoded, must_change=0, created_at=now())
         audit(db, ident, 'desktop_initialized', ident)
+        audit(db, ident, 'setup_welcome', ident)
     return {'complete': True}
 
 
@@ -88,9 +89,13 @@ def page():
 <label><input style="display:inline;width:auto" type="checkbox" id="foundation" checked> 导入 Python 基础讲义与 36 道题</label>
 <label><input style="display:inline;width:auto" type="checkbox" id="samples"> 发布两门全校示例课，允许学生选课及教师引用</label>
 <button>创建管理员并进入登录</button></form><p id="message" role="status"></p>
-<script>const token=location.hash.slice(1);history.replaceState(null,'',location.pathname);
+<script>const slot='desktop-init';
+const token=location.hash.slice(1)||sessionStorage.getItem(slot)||'';
+if(token)sessionStorage.setItem(slot,token);
+history.replaceState(null,'',location.pathname);
+function forget(){sessionStorage.removeItem(slot)}
 const headers={'X-Desktop-Setup':token,'Content-Type':'application/json'};
-async function content(){document.querySelector('#setup').hidden=true;document.querySelector('#message').textContent='正在准备基础课程……';try{const r=await fetch('/api/v1/desktop-setup/content?foundation='+document.querySelector('#foundation').checked+'&samples='+document.querySelector('#samples').checked,{method:'POST',headers});if(!r.ok)throw Error();sessionStorage.setItem('quickAI','1');location.replace('/')}catch(e){document.querySelector('#message').textContent='基础课程准备失败，请检查安装内容后重新启动。';}}
-fetch('/api/v1/desktop-setup',{headers}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(x=>{if(x.complete)location.replace('/')}).catch(()=>{document.querySelector('#setup').hidden=true;document.querySelector('#message').textContent='初始化授权失效，请重新启动应用。'});
+async function content(){document.querySelector('#setup').hidden=true;document.querySelector('#message').textContent='正在准备基础课程……';try{const r=await fetch('/api/v1/desktop-setup/content?foundation='+document.querySelector('#foundation').checked+'&samples='+document.querySelector('#samples').checked,{method:'POST',headers});if(!r.ok)throw Error();forget();sessionStorage.setItem('quickAI','1');location.replace('/')}catch(e){document.querySelector('#message').textContent='管理员已创建。基础内容准备失败，请重新打开知行，登录后从部署与备份继续。';}}
+fetch('/api/v1/desktop-setup',{headers}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(x=>{if(x.complete){forget();location.replace('/')}else sessionStorage.setItem(slot,token)}).catch(()=>{forget();document.querySelector('#setup').hidden=true;document.querySelector('#message').textContent='请右键点击系统托盘里的知行图标，选择「打开知行」重新获取授权。'});
 document.querySelector('form').onsubmit=async e=>{e.preventDefault();const b=document.querySelector('button');b.disabled=true;
-try{const r=await fetch('/api/v1/desktop-setup',{method:'POST',headers,body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});if(r.ok)await content();else document.querySelector('#message').textContent='设置失败，请检查账号格式、密码是否一致，或重新启动应用。'}catch(e){document.querySelector('#message').textContent='连接失败，请重新启动应用。'}finally{b.disabled=false}};</script></html>''', headers={'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'})
+try{const r=await fetch('/api/v1/desktop-setup',{method:'POST',headers,body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});if(r.ok){forget();await content();}else document.querySelector('#message').textContent='设置失败，请检查账号格式、密码是否一致，或重新启动应用。'}catch(e){document.querySelector('#message').textContent='连接失败，请重新启动应用。'}finally{b.disabled=false}};</script></html>''', headers={'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'})

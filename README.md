@@ -1,5 +1,14 @@
 # 知行 · 智能学习规划助手
 
+## 当前版本 · 知行 1.2.8
+
+[下载安装程序](https://github.com/wyx1679801665/zhixing-learning-assistant/releases/download/v1.2.8/Zhixing-Complete-Setup-1.2.8.exe) · [更新说明](docs/v1.2.8/README.md) · [安装与备份](docs/v1.2.8/GUIDE.md) · [课程库和批量审核](docs/v1.2.8/COURSES.md) · [团队合并](docs/v1.2.8/MERGE.md)
+
+Windows x64 用户下载一个 EXE，安装后启动知行并创建管理员。首次设置可准备 37 门课程、380 个课时和 3000 道练习题。课程和练习题先保存为草稿，管理员核对后再开放。公开课视频需要联网。升级前请先备份并退出托盘服务。
+
+本版整合 AI 服务配置与管理员试用、全校课程库、课时预览和 BANK-01 跨页批量审核。已有源码的队友在干净 main 上执行 `git pull --ff-only origin main`，无需叠加历史补丁。
+
+
 ## 三端课程卡片与学生学习页更新
 
 [卡片改动](docs/student-study/CARDS.md) · [学习页五阶段与合并步骤](docs/student-study/README.md) · [测试记录](docs/student-study/TESTS.md) · [合并包](delivery/student-study/README.md)

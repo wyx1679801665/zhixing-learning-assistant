@@ -60,9 +60,10 @@ def inspect_pack(db,batch):
         if (q['course_id'],q['skill_id']) not in known:
             err.append('缺少课程或知识点关联')
         if err:
-            errors.append(dict(id=q['id'],reason='、'.join(err)))
+            errors.append(dict(code="waiting" if err==["缺少课程或知识点关联"] else "invalid",id=q['id'],reason='、'.join(err)))
         else:ready.append(q)
-    return dict(counts=counts,ready=len(ready),skipped=skipped,errors=errors),ready
+    waiting=sum(x['code']=='waiting' for x in errors)
+    return dict(waiting=waiting,invalid=len(errors)-waiting,counts=counts,ready=len(ready),skipped=skipped,errors=errors),ready
 
 
 @router.get('/preview')
@@ -92,19 +93,23 @@ def load(body:Import,user=Depends(current_user)):
 
 
 @router.get('')
-def listing(batch:str='',kind:str='',status:str='',search:str='',page:int=Query(1,ge=1),user=Depends(current_user)):
+def listing(batch:str='',kind:str='',status:str='',search:str='',page:int=Query(1,ge=1),user=Depends(current_user),course:str="",selection:bool=False):
     role(user,'teacher','admin')
     with transaction() as db:
         allowed=None if user['role']=='admin' else {r['course_id'] for r in rows(db,'SELECT course_id FROM course_reviewers WHERE teacher_id=:u',u=user['id'])}
-        found=[];ops=Counter()
+        found=[];ops=Counter();groups=Counter()
         for row in rows(db,'SELECT payload,status FROM question_review_candidates WHERE pack_id=:p ORDER BY id',p=PACK):
             q=json.loads(row['payload'])
             if allowed is not None and q['course_id'] not in allowed:continue
             if row['status']=='draft' and q['revision']==1:ops[q['operation']]+=1
             if (batch and batch!=q['batch']) or (kind and kind!=q['kind']) or (status and status!=row['status']):continue
+            groups[q['course']]+=1
+            if course and q['course']!=course:continue
             if search.lower() not in ' '.join(q[k] for k in ('id','course','skill_name','prompt','course_id')).lower():continue
             found.append({**q,'status':row['status']})
-        return dict(total=len(found),items=found[10*(page-1):10*page],operations=ops if allowed is None else {})
+        if selection:
+            return dict(refs=[dict(id=q['id'],revision=q['revision']) for q in found])
+        return dict(groups=groups,total=len(found),items=found[10*(page-1):10*page],operations=ops if allowed is None else {})
 
 
 @router.post('/rollback/{operation}')

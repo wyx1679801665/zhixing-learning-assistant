@@ -100,3 +100,57 @@ def test_alert(clients):
     finally:
         rt.actor.reset(token)
     assert clients['admin'].get(A).json()['near']==['student']
+
+
+def test_admin_trial_and_preconditions(clients,monkeypatch):
+    c=clients['admin']
+    key=c.post(A,json=cloud).json()['id']
+    trial=dict(id=key,scene='answer',confirmed=True)
+    assert c.post(A+'/preview',json=dict(trial,confirmed=False)).status_code==409
+    for role in ('student','teacher'):
+        assert clients[role].post(A+'/preview',json=trial).status_code==403
+    assert c.post(A+'/preview',json=dict(trial,scene='unknown')).status_code==422
+    assert c.post(A+'/preview',json=dict(trial,id='missing')).status_code==409
+    def sample(cfg,prompt,**kw):
+        assert kw['probe']
+        rt.finish(rt.reserve('deepseek','deepseek-flash',True),{'total_tokens':42},True)
+        return dict(text='先进先出',answer='A,BCD' if '队列' in prompt else 12)
+    monkeypatch.setattr(models,'call_model',sample)
+    for scene in ('answer','quiz','plan'):
+        r=c.post(A+'/preview',json=dict(trial,scene=scene)).json()
+        assert r['matched'] and r['usage']==dict(tokens=42,requests=1,complete=True)
+    assert rt.meter.get() is None
+    state=c.get(A).json()
+    assert state['active'] is None and any(x['id']==key for x in state['candidates'])
+    path=P+'/admin/model-configs/'+key
+    r=c.post(path+'/quality-v5-pilot',json={'topic':'functions','scenario':'low_budget'})
+    assert r.status_code==200 and not r.json()['report']['model_called']
+    assert c.post(path+'/activate',json={}).status_code==409
+    c.put(A+'/safety',json={'paused':True})
+    assert c.post(A+'/preview',json=trial).status_code==409
+
+
+def test_start_wait_and_errors(monkeypatch):
+    from app.api import quick_ai
+    checks=iter([None,None,['qwen3:0.6b']])
+    starts=[]
+    monkeypatch.setattr(ai_setup,'tags',lambda:next(checks))
+    monkeypatch.setattr(ai_setup,'local_service',lambda op,user:starts.append(op))
+    quick_ai.ensure_local('qwen3:0.6b',{})
+    assert starts==['start']
+    monkeypatch.setattr(ai_setup,'tags',lambda:[])
+    with pytest.raises(HTTPException) as err:
+        quick_ai.ensure_local('missing',{})
+    assert err.value.status_code==409
+
+
+def test_key_change_and_mismatch(clients,monkeypatch):
+    c=clients['admin']
+    assert c.post(A,json=cloud).is_success
+    monkeypatch.setattr(models,'call_model',lambda *a,**kw:dict(ok=True,question='1+1',answer=2))
+    assert c.post(A,json=dict(cloud,key='changed',replace_key=True)).is_success
+    assert rt.secret('DEEPSEEK_API_KEY')=='changed'
+    key=c.get(A).json()['candidates'][0]['id']
+    r=c.post(A+'/preview',json=dict(id=key,scene='answer',confirmed=True))
+    assert not r.json()['matched']
+    assert c.post(A+'/'+key+'/disable').status_code==409

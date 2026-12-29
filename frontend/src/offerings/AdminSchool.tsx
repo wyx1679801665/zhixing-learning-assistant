@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import {LessonPreview} from './LessonPreview';
 import {Quality} from "./Companion";
 import { Professional } from "./Professional";
 import { api, ApiError } from '../api';
@@ -71,19 +72,24 @@ export function AdminSchool() {
   const v = panel?.v,
     i = panel?.i,
     title = panel?.title;
+  const [built, toggleBuilt] = useState(false);
+  const [extra, toggleExtra] = useState(false);
+  const [catalog, setCatalog] = useState<string[]>([]);
   const groups = group(rows),
     pending = requests.filter((r) => r.state === 'pending');
   const count = (test: (v: Version) => boolean) =>
     Array.from(groups.values()).filter((g) => g.some(test)).length;
   const counts = [
     groups.size,
-    count((v) => v.status === 'published' && !!v.selectable),
+    count((v) => v.status === 'published' ),
+    count(v=>v.status==='draft'),
     pending.length,
     count(flagged),
   ];
   useEffect(() => {
     let live = true;
     load(true);
+    api<{oid:string}[]>('/professional').then(items=>{if(live)setCatalog(items.map(x=>x.oid))}).catch(()=>{if(live)setCatalog([])});
     Promise.all([library(() => live), api<RequestRow[]>(base + '/submissions')])
       .then(([r, q]) => {
         if (!live) return;
@@ -187,6 +193,7 @@ export function AdminSchool() {
   const [statisticsVisited, visited] = useState(false);
   function change(n: number) {
     if (n === 3) visited(true);
+    toggleBuilt(false);
     go(n);
     copyMode(false);
     modal();
@@ -202,6 +209,7 @@ export function AdminSchool() {
       return;
     }
     if (a === '处理资源') {
+      toggleExtra(!flagged(x) && !!x.course_id && x.series.startsWith('professional-'));
       scope({ ...resourceDefault, id: x.id, type: flagged(x) ? '待处理' : '全部课时' });
       change(2);
       window.scrollTo(0, 0);
@@ -327,36 +335,39 @@ export function AdminSchool() {
       <fieldset disabled={busy || loading}>
         <div className="sg-row">
           <h2 className="sg-fill">全校课程库</h2>
+          <button aria-expanded={built} onClick={()=>toggleBuilt(!built)}>{built?"收起内置课程":"内置课程"}</button>
           <button onClick={refreshAll}>刷新</button>
           <button className="primary" onClick={() => modal({ title: '创建课程' })}>
             ＋ 创建课程
           </button>
         </div>
         <div className="sg-overview">
-          {['全部课程', '开放选课', '待审核申请', '资源待处理'].map((name, k) => (
+          {['全部课程', '已发布', '草稿', '待审核申请', '链接或资料异常'].map((name, k) => (
             <button
               key={k}
-              className={k > 1 && counts[k] ? 'sg-attention' : ''}
+              className={k > 2 && counts[k] ? 'sg-attention' : ''}
               onClick={() => {
-                change([0, 0, 1, 2][k]);
-                if (k < 2) filter({ ...filters, open: k ? '1' : '' });
-                if (k === 2) screen(reviewDefault);
-                if (k === 3) scope(resourceDefault);
+                change([0, 0, 0, 1, 2][k]);
+                if (k < 3) filter({ ...filters, status: ['', 'published','draft'][k] });
+                if (k === 3) screen(reviewDefault);
+                if (k === 4) {toggleExtra(false);scope(resourceDefault);}
               }}
             >
               <span>{name}</span>
               <strong>{loading ? '…' : counts[k]}</strong>
-              <small>{k === 2 ? '份' : '门'}　↗</small>
+              <small>{k === 3 ? '份' : '门'}　↗</small>
             </button>
           ))}
         </div>
-        <Quality />
-        <Professional refresh={refreshAll} />
+        {!loading && !built && tab===0 && (catalog.some(id=>!rows.some(x=>x.id===id)) ?
+          <button onClick={()=>toggleBuilt(true)}>有内置课程尚未导入，查看准备清单 →</button> :
+          counts[2]>0 && !f.status && <button onClick={()=>filter({...filters,status:'draft'})}>还有 {counts[2]} 门草稿，核对后可批量发布 →</button>)}
+        {built && <Professional refresh={refreshAll} />}
         <nav className="sg-row">
           {tabs.map((t, k) => (
             <button key={t} aria-pressed={k === tab} onClick={() => change(k)}>
               {t}
-              {k === 1 ? ' · ' + counts[2] : k === 2 ? ' · ' + counts[3] : ''}
+              {k === 1 ? ' · ' + counts[3] : k === 2 ? ' · ' + counts[4] : ''}
             </button>
           ))}
         </nav>
@@ -375,11 +386,19 @@ export function AdminSchool() {
                 <button onClick={() => copyMode(false)}>取消复制</button>
               </p>
             )}
-            <CourseList groups={groups} f={f} set={filter} act={action} copy={copy} />
+            <CourseList refresh={refreshAll} busy={busy} wait={wait} groups={groups} f={f} set={filter} act={action} copy={copy} />
           </>
         )}
         {tab === 1 && <ReviewList rows={requests} f={review} set={screen} open={reviewRequest} />}
-        {tab === 2 && <Resources rows={rows} f={resource} set={scope} act={action} />}
+        {tab === 2 && <>
+          <div className="sg-row">
+            <button aria-pressed={!extra} onClick={()=>toggleExtra(false)}>链接与资料</button>
+            <button aria-pressed={extra} onClick={()=>{toggleExtra(true)}}>课时讲义、视频与反馈</button>
+            {resource.id && <button onClick={()=>scope(resourceDefault)}>查看所有课程</button>}
+          </div>
+          {extra ? <Quality key={resource.id} cid={rows.find(r=>r.id===resource.id)?.course_id} refresh={refreshAll}/> :
+            <Resources rows={rows} f={resource} set={scope} act={action} />}
+        </>}
         <div hidden={tab !== 3}>{statisticsVisited && <SchoolStatistics refresh={refresh} />}</div>
       </fieldset>
       {panel && (
@@ -466,7 +485,9 @@ export function AdminSchool() {
                 {title === '预览' && data && (
                   <>
                     {i !== undefined && <p>{v.checks[i]?.title}</p>}
-                    <Outline data={data} focus={i} />
+                    <LessonPreview data={data} initial={i}/>
+                    <details><summary>完整大纲与修改记录</summary><Outline data={data} focus={i} /></details>
+                    {v.status!=='draft' && <button onClick={()=>action('查看学情',v)}>查看学情</button>}
                     {data.blocking.map((t, k) => (
                       <p key={k} className="sg-warn">
                         {t}

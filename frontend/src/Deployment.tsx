@@ -1,3 +1,4 @@
+import {SetupGuide} from './SetupGuide'
 import {useEffect,useState} from 'react';
 import {api} from './api';
 import './deployment.css';
@@ -56,7 +57,7 @@ export function Deployment(){
       }}/>
     </label>;
   }
-  return <section className="ops">
+  return <section className="ops"><SetupGuide entry="deployment"/>
     <div className="ops-row"><h2>服务管理</h2>
       <button disabled={busy} onClick={()=>{fail('');void load()}}>刷新状态</button></div>
     {d&&<div className="ops-strip">

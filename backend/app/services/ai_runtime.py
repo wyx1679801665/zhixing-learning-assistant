@@ -133,10 +133,20 @@ def reserve(p, model, probe=False):
                           (today,who,role,p,model)).lastrowid
 
 
+# Request-local counters include provider retries without reading other users' calls.
+meter = ContextVar('ai_setup_usage', default=None)
+
+
 def finish(ticket, usage=None, ok=False):
     usage = usage or {}
     tokens = usage.get('total_tokens',0) or (usage.get('prompt_tokens',0)+usage.get('completion_tokens',0))
     with store() as db:
+        counts = meter.get()
+        if counts is not None:
+            counts['requests'] += 1
+            counts['tokens'] += tokens
+            if not tokens:
+                counts['complete'] = False
         row = db.execute('SELECT provider,model FROM calls WHERE rowid=?',(ticket,)).fetchone()
         price = get('rate:'+row[0]+':'+row[1])
         cost = tokens * price / 1000000 if price is not None and tokens else None

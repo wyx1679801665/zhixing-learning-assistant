@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
-import { root, Course, Draft } from './model';
+import { root, Course } from './model';
 import { problem } from './teacherTools';
 import {
   base,
@@ -13,7 +13,7 @@ import {
   broken,
   files,
   dateText,
-  Snapshot,
+
 } from './schoolTools';
 
 export type Action =
@@ -31,6 +31,7 @@ export type Action =
   | '修复课时';
 export type Command = (a: Action, v: Version, i?: number) => void;
 export const filters = {
+  origin: '',
   q: '',
   subject: '',
   status: '',
@@ -42,27 +43,27 @@ export const filters = {
 };
 export type Filters = typeof filters;
 export type Groups = Map<string, Version[]>;
-export function Pager({ n, page, set }: { n: number; page: number; set: (p: number) => void }) {
-  return n > 9 ? (
+export function Pager({ n, page, set, size=9 }: { size?:number; n: number; page: number; set: (p: number) => void }) {
+  return n > size ? (
     <div className="sg-row">
       <button disabled={page === 1} onClick={() => set(page - 1)}>
         上一页
       </button>
-      {page} / {Math.ceil(n / 9)}
-      <button disabled={page * 9 >= n} onClick={() => set(page + 1)}>
+      {page} / {Math.ceil(n / size)}
+      <button disabled={page * size >= n} onClick={() => set(page + 1)}>
         下一页
       </button>
     </div>
   ) : null;
 }
 export function CourseList({
-  groups,
+  groups, refresh, busy, wait,
   f,
   set,
   copy,
   act,
 }: {
-  groups: Groups;
+  groups: Groups; refresh:()=>void; busy:boolean; wait:(value:boolean)=>void;
   f: Filters;
   set: (f: Filters) => void;
   copy: boolean;
@@ -81,9 +82,10 @@ export function CourseList({
       const matches = list.filter(
         (x) =>
           (!copy || x.mine) &&
+          (!f.origin || (x.series.startsWith('professional-')?'built':'other')===f.origin) &&
           (!f.status || (f.status === 'mine' ? x.mine : x.status === f.status)) &&
-          (!f.open || (x.status === 'published' && String(x.selectable) === f.open)) &&
-          (!f.reuse || (x.status === 'published' && String(x.reusable) === f.reuse)) &&
+          (!f.open || (x.status === 'published' && String(Number(x.selectable)) === f.open)) &&
+          (!f.reuse || (x.status === 'published' && String(Number(x.reusable)) === f.reuse)) &&
           (!f.risk || Number(flagged(x)).toString() === f.risk) &&
           [x.title, x.teacher_name].some((v) =>
             v.toLowerCase().includes(f.q.trim().toLowerCase()),
@@ -100,7 +102,35 @@ export function CourseList({
           ? b.enrolled_count - a.enrolled_count
           : b.updated_at.localeCompare(a.updated_at),
     );
-  const page = Math.min(f.page, Math.ceil(rows.length / 9) || 1);
+  const page = Math.min(f.page, Math.ceil(rows.length / 12) || 1);
+  const current=rows.slice((page-1)*12,page*12)
+  const [ids,pick]=useState<string[]>([]), [result,message]=useState('')
+  const [mode,modeSet]=useState(''), [student,S]=useState(false), [teacher,T]=useState(false)
+  useEffect(()=>{pick([])},[JSON.stringify({...f,page:0}),mode,copy,Array.from(groups.values()).map(g=>g.map(v=>v.id+'@'+v.revision).join(',')).join('|')])
+  const valid=(v:Version,m=mode)=>v.mine && !!m && v.status===(m==='发布'?'draft':'published') &&
+    (m!=='发布'||!flagged(v)) && (m==='发布'||groups.get(v.series)?.find(x=>x.status!=='draft')?.id===v.id)
+  const selected=rows.filter(v=>valid(v)&&ids.includes(v.id))
+  async function apply(m:string,items:Version[]){
+    if(busy || !items.length)return
+    const hint=m==='归档'?'学生将无法继续学习，已有记录保留。':m==='发布'?
+      '沿用各草稿的开放设置。学生可选 '+items.filter(x=>x.selectable).length+' 门，教师可引用 '+items.filter(x=>x.reusable).length+' 门。新版发布会关闭旧版新增选课和引用。':
+      '覆盖所选课程的开放设置。学生自选'+(student?'开启':'关闭')+'，教师引用'+(teacher?'开启':'关闭')+'。'
+    if(!confirm('确认'+m+' '+items.length+' 门课程？'+hint+'\n'+items.map(x=>x.title).join('、')))return
+    wait(true)
+    let n=0
+    try{
+      for(const x of items){
+        message('正在'+m+' '+(n+1)+' / '+items.length)
+        const revision=x.revision
+        if(m==='设置权限')await api(base+'/'+x.id+'/availability','PUT',{revision,subject:x.subject,selectable:student,reusable:teacher})
+        else await api(root+'/'+x.id+(m==='归档'?'/archive':'/publish'),'POST',{revision})
+        n++
+      }
+      message('已完成'+m+' '+n+' 门')
+    }catch(e){
+      message('已确认成功 '+n+' 门，在《'+items[n].title+'》处停止。'+(e as Error).message+'。其余 '+(items.length-n-1)+' 门未执行，请核对最新状态。')
+    }finally{pick([]);wait(false);refresh()}
+  }
   return (
     <>
       <div className="sg-row">
@@ -119,7 +149,7 @@ export function CourseList({
         <button onClick={() => set(filters)}>重置</button>
       </div>
       <details>
-        <summary>更多筛选 {f.open || f.reuse || f.risk || f.sort ? '· 已设置' : ''}</summary>
+        <summary>更多筛选 {f.open || f.reuse || f.risk || f.origin || f.sort ? '· 已设置' : ''}</summary>
         <div className="sg-row">
           {(
             [
@@ -139,6 +169,9 @@ export function CourseList({
               <option value="0">{off}</option>
             </select>
           ))}
+          <select aria-label="课程来源" value={f.origin} onChange={e=>update({origin:e.target.value})}>
+            <option value="">全部来源</option><option value="built">内置课程</option><option value="other">其他课程</option>
+          </select>
           <select
             aria-label="课程排序"
             value={f.sort}
@@ -158,23 +191,42 @@ export function CourseList({
         ))}
         <small>共 {rows.length} 门 · 同一课程合并展示</small>
       </div>
+      {!copy && <div className="sg-row sg-batch">
+        <select aria-label="课程批量操作" value={mode} onChange={e=>{modeSet(e.target.value);pick([]);message('')}}>
+          <option value="">批量操作</option><option value="发布">发布草稿</option><option value="设置权限">设置已发布课程权限</option><option value="归档">归档已发布课程</option>
+        </select>
+        {mode && <>
+          <button onClick={()=>pick([...new Set([...ids,...current.filter(x=>valid(x)).map(x=>x.id)])])}>全选本页</button>
+          <button onClick={()=>pick(rows.filter(x=>valid(x)).map(x=>x.id))}>全选筛选结果（{rows.filter(x=>valid(x)).length}）</button>
+          <button onClick={()=>pick([])}>清空选择</button>
+          {mode==='设置权限'&&<>
+            <label><input type="checkbox" checked={student} onChange={e=>S(e.target.checked)}/>学生可选</label>
+            <label><input type="checkbox" checked={teacher} onChange={e=>T(e.target.checked)}/>教师可引用</label>
+          </>}
+          <button className="primary" disabled={!selected.length} onClick={()=>apply(mode,selected)}>{mode}（{selected.length}）</button>
+          <small>仅限我负责且状态允许的课程。{mode==='发布'?'沿用草稿权限，跳过资源异常。请先筛选草稿以包含新版。':'仅限最新发布且未归档的课程。'}</small>
+        </>}
+        {result&&<span role="status">{result}</span>}
+      </div>}
       {!rows.length && <p>没有符合条件的课程</p>}
       <div className="sg-grid">
-        {rows.slice((page - 1) * 9, page * 9).map((v) => (
-          <CourseCard key={v.id} v={v} versions={groups.get(v.series)!} act={act} copy={copy} />
+        {current.map((v) => (
+          <CourseCard controls={<>
+            {mode&&!copy&&<input type="checkbox" aria-label={'选择'+v.title} disabled={!valid(v)} checked={ids.includes(v.id)} onChange={e=>pick(e.target.checked?[...ids,v.id]:ids.filter(id=>id!==v.id))}/>}
+          </>} publish={!copy&&valid(v,'发布')?<button onClick={()=>apply('发布',[v])}>发布</button>:null} key={v.id} v={v} versions={groups.get(v.series)!} act={act} copy={copy} />
         ))}
       </div>
-      <Pager page={page} n={rows.length} set={(page) => update({ page })} />
+      <Pager size={12} page={page} n={rows.length} set={(page) => update({ page })} />
     </>
   );
 }
-function CourseCard({
+function CourseCard({ controls,publish,
   v,
   versions,
   act,
   copy,
 }: {
-  v: Version;
+  controls:React.ReactNode;publish:React.ReactNode;v: Version;
   versions: Version[];
   act: Command;
   copy: boolean;
@@ -231,10 +283,13 @@ function CourseCard({
   return (
     <article className="sg-box sg-course">
       <div className="sg-row">
-        <span className="sg-tag">{states[v.status]}</span>
+        {controls}<span className="sg-tag">{states[v.status]}</span>
         {versions[0].number > v.number && <small>{draft ? '有新版草稿' : '历史版本'}</small>}
       </div>
       <h3>{v.title}</h3>
+      <div className="sg-desc" title={v.description}>{v.description||'暂无课程简介'}</div>
+      <small>视频入口覆盖 {v.checks.filter(x=>x.has_video).length} / {v.checks.length} 节
+      </small>
       <small>
         {v.subject || '未分类'} · {v.checks.length} 课时 · {v.mine ? '我负责' : v.teacher_name}
       </small>
@@ -242,8 +297,8 @@ function CourseCard({
       {done !== undefined && (
         <progress aria-label="课时完善进度" value={done} max={v.checks.length || 1} />
       )}
-      {v.status === 'published' && (
-        <small>
+      {v.status !== 'archived' && (
+        <small>{v.status==='draft'?'发布后 · ':''}
           {v.selectable ? '学生可选课' : '停止选课'} · {v.reusable ? '教师可引用' : '未开放引用'}
         </small>
       )}
@@ -252,7 +307,7 @@ function CourseCard({
         <button className="primary" onClick={() => act(main, v)}>
           {main}
         </button>
-        <button onClick={() => act('预览', v)}>预览</button>
+        {publish}<button onClick={() => act('预览', v)}>预览</button>
         {v.mine && v.status === 'published' && (
           <button onClick={() => act('设置开放范围', v)}>设置开放范围</button>
         )}
@@ -294,48 +349,16 @@ export function Resources({
   act: Command;
 }) {
   const update = (patch: Partial<ResourceFilter>) => set({ ...f, page: 1, ...patch });
-  const [outlines, store] = useState<Record<string, Draft>>({});
-  const [incomplete, warn] = useState(false);
-  useEffect(() => {
-    let live = true;
-    store({});
-    warn(false);
-    async function index() {
-      const selected = rows.filter((x) => !f.id || x.id === f.id);
-      for (let j = 0; j < selected.length && live; j += 3) {
-        await Promise.all(
-          selected.slice(j, j + 3).map(async (x) => {
-            try {
-              const d = x.mine
-                ? await api<Course>(root + '/' + x.id)
-                : (await api<Snapshot>(base + '/' + x.id + '/preview')).snapshot;
-              if (live) store((old) => ({ ...old, [x.id]: d }));
-            } catch {
-              if (live) warn(true);
-            }
-          }),
-        );
-      }
-    }
-    void index();
-    return () => {
-      live = false;
-    };
-  }, [rows, f.id]);
   const all = rows
     .filter((v) => !f.id || f.id === v.id)
     .flatMap((v) => {
-      const outline = outlines[v.id],
-        details = outline ? lessons(outline) : [];
       return v.checks.map((c, i) => {
-        const detail = details[i]?.lesson.title === c.title ? details[i] : undefined;
-        const l = detail?.lesson;
         const tips = [
           c.issues.includes('未关联知识点') ? '可关联知识点' : '',
-          l && !l.extensions?.length ? '可补充拓展阅读' : '',
-          l?.videos?.some((v) => !v.duration_seconds) ? '可填写视频时长' : '',
+          c.has_extensions===false ? '可补充拓展阅读' : '',
+          c.missing_duration ? '可填写视频时长' : '',
         ].filter(Boolean);
-        return { v, c, i, detail, tips };
+        return { v, c, i, tips };
       });
     });
   const tests: Record<string, (c: Check, d: (typeof all)[number]) => boolean> = {
@@ -343,14 +366,14 @@ export function Resources({
     资料不可用: (c) => !!files(c).length,
     链接待修复: (c) => c.state === 'broken',
     链接与资料: (c, d) =>
-      !!c.links.length || !!files(c).length || !!d.detail?.lesson.resources.length,
+      !!c.links.length || !!files(c).length || !!c.materials?.length || !!c.has_video,
     优化建议: (_, d) => !!d.tips.length,
     全部课时: () => true,
   };
   const list = all.filter(
     (entry) =>
       tests[f.type](entry.c, entry) &&
-      [entry.c.title, entry.v.title, entry.detail?.chapter || ''].some((t) =>
+      [entry.c.title, entry.v.title, entry.c.chapter || ''].some((t) =>
         t.toLowerCase().includes(f.q.trim().toLowerCase()),
       ),
   );
@@ -375,30 +398,20 @@ export function Resources({
         ))}
       </div>
       <small>按课时计数，包含历史版本。链接需人工复核，未关联知识点不影响学习。</small>
-      {incomplete && <p role="alert">部分课时详情读取失败，请刷新后重试。</p>}
+
       {!list.length && (
         <p>{f.type === '待处理' ? '当前范围内没有待处理的资源问题。' : '没有符合条件的课时'}</p>
       )}
-      {list.slice((page - 1) * 9, page * 9).map(({ v, c, i, detail, tips }) => (
+      {list.slice((page - 1) * 9, page * 9).map(({ v, c, i, tips }) => (
         <article className="sg-box" key={v.id + c.id}>
           <small>
             {v.title} · {states[v.status]} · {v.teacher_name}
           </small>
           <h3>
-            {detail && detail.chapter + ' / '}
+            {c.chapter && c.chapter + ' / '}
             {c.title}
           </h3>
-          {detail && (
-            <small>
-              {[
-                ...(detail.lesson.videos || []).map((x) => x.title),
-                ...detail.lesson.resources
-                  .filter((x) => x.title && !x.unavailable && x.kind !== 'video')
-                  .map((x) => x.title),
-                ...(detail.lesson.public_links || []).map((x) => x.title),
-              ].join(' · ')}
-            </small>
-          )}
+          <small>{c.materials?.join(' · ')}</small>
           {files(c).length > 0 && (
             <p className="sg-warn">{files(c).length} 份资料已撤回、换版或不可用</p>
           )}

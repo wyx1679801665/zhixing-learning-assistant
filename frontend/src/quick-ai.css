@@ -14,3 +14,13 @@
 .quick input,.quick select{max-width:100%}
 .quick .qgrid b{font-size:1.1rem}
 @media(max-width:520px){.quick .qgrid>*{flex-basis:120px}.quick .qgrid button{padding:10px}}
+
+.quick .qgrid button{align-self:stretch;align-content:start;font-size:1.12rem;gap:9px}
+.quick .qgrid button span,.quick .qgrid button strong{padding:0;background:none;font-size:.92rem;font-weight:400;line-height:1.5}
+.quick .qgrid button strong{color:#176451;font-weight:600}
+.quick .trialBox{border-top:1px solid #d5e5dc;border-bottom:1px solid #d5e5dc;margin:18px 0;padding:10px 0}
+.quick .trialBox .qrow{justify-content:flex-start}
+.quick article{background:#f4f8f6;border-left:3px solid #267361;padding:16px;white-space:pre-wrap}
+.quick progress{accent-color:#216851;width:100%}
+.quick .trialBox fieldset{padding:12px;border-bottom:1px solid #d5e5dc}
+@media(max-width:540px){.quick .qgrid button{flex-basis:100%}}

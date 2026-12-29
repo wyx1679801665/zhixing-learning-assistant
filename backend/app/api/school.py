@@ -94,9 +94,9 @@ def supersede(db, obj, user):
         change(db, old, user, "supersede", obj["id"])
 
 
-def outline(db, obj, user):
+def outline(db, obj, user, *, source=None):
     # Whitelist draft fields only. Never retain learner data or source node IDs.
-    data = svc.Draft.model_validate(svc.detail(db, dict(obj), user))
+    data = svc.Draft.model_validate(source if source is not None else svc.detail(db, dict(obj), user))
     data.id = data.revision = data.class_id = None
     data.mode = "school_optional"
     for chapter in data.chapters:
@@ -142,6 +142,15 @@ def risks(db, obj, user):
                 dict(
                     id=lesson["id"],
                     title=lesson["title"],
+                    chapter=ch["title"],
+                    materials=[v["title"] for v in lesson["videos"]] + [
+                        r["title"] for r in lesson["resources"]
+                        if not r.get("unavailable") and r.get("kind") != "video"
+                    ] + [r["title"] for r in lesson["public_links"]],
+                    has_extensions=bool(lesson["extensions"]),
+                    missing_duration=any(not v.get("duration_seconds") for v in lesson["videos"]),
+                    has_video=bool(lesson["videos"] or lesson.get("companion", {}).get("video")),
+                    pending_video=bool((lesson.get("companion", {}).get("video") or {}).get("pending")),
                     issues=problems,
                     links=links,
                     state=check.get("state"),
@@ -223,7 +232,8 @@ def library(
 def preview(oid: str, user=auth):
     with transaction() as db:
         obj = version(db, oid, user, preview_only=True)
-        data = outline(db, obj, user)
+        source = svc.detail(db, dict(obj), user)
+        data = outline(db, obj, user, source=source)
         changes = []
         if user["role"] == "admin":
             old = one(
@@ -253,7 +263,16 @@ def preview(oid: str, user=auth):
             for i in range(max(len(before.chapters), len(data.chapters))):
                 if before.chapters[i : i + 1] != data.chapters[i : i + 1]:
                     changes.append(f"第 {i + 1} 章")
-        return dict(snapshot=data, changes=changes, previous=old and old["number"])
+        result = dict(snapshot=data, changes=changes, previous=old and old["number"])
+        if user["role"] == "admin":
+            snapshot = data.model_dump()
+            # Only expose supplements attached to authorized, unchanged guides.
+            for ch, original in zip(snapshot["chapters"], source["chapters"], strict=True):
+                for lesson, ref in zip(ch["lessons"], original["lessons"], strict=True):
+                    if ref.get("companion"):
+                        lesson["companion"] = ref["companion"]
+            result["snapshot"] = snapshot
+        return result
 
 
 @router.post("/{oid}/transfer")

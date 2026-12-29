@@ -49,7 +49,7 @@ def start():
         _process=subprocess.Popen([str(EXE),'serve'],cwd=ROOT,env=env,stdin=subprocess.DEVNULL,
                                   stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
                                   creationflags=subprocess.CREATE_NO_WINDOW)
-        for _ in range(40):
+        for _ in range(120):
             if not running():
                 break
             with socket.socket() as sock:

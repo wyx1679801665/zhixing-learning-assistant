@@ -19,6 +19,16 @@ def test_pack(clients,monkeypatch):
     assert a.post(P+'/import',json={'confirm':True}).json()['skipped']==3000
     assert t.get(P).json()['total']==0
     assert not a.get('/api/v1/admin/question-candidates').json()['items']
+    params=dict(selection=True,status='draft')
+    assert t.get(P,params=params).json()=={'refs':[]}
+    assert s.get(P,params=params).status_code==403
+    all_refs=a.get(P,params=params).json()['refs']
+    assert len({r['id'] for r in all_refs})==len(all_refs)==3000
+    assert all(set(r)=={'id','revision'} for r in all_refs)
+    filt=dict(course='操作系统',kind='单选题',search='进程调度',batch='B01',status='draft')
+    page=a.get(P,params=filt).json()
+    assert page['total']>0 and all(q['course']=='操作系统' for q in page['items'])
+    assert len(a.get(P,params=dict(filt,selection=True)).json()['refs'])==page['total']
     refs=[]
     for kind in ['单选题','填空题','主观题']:
         item=a.get(P,params={'kind':kind}).json()['items'][0]
@@ -135,3 +145,22 @@ def test_imported_fill_tutor_and_planning(clients):
     response=ask('after')
     assert response.is_success,response.text
     assert response.json()['citations'] and not response.json()['model_called']
+
+
+def test_cross_page_review(clients):
+    a = clients['admin']
+    import_pack()
+    import_catalog()
+    a.post(P+'/import', json={'confirm':True}).raise_for_status()
+    def refs(status):
+        return a.get(P,params=dict(selection=True,status=status)).json()['refs']
+    def approve(items):
+        return a.post(P+'/review',json=dict(action='approve',items=items,confirmed=True,comment='隔离库测试'))
+    items=refs('draft')
+    assert approve(items[:21]).status_code==422
+    assert approve([items[0],dict(items[1],revision=999)]).status_code==409
+    assert len(refs('draft'))==3000
+    for i in range(0,len(items),20):
+        assert approve(items[i:i+20]).json()['count']==20
+    assert not refs('draft') and not refs('published')
+    assert len(refs('approved'))==3000

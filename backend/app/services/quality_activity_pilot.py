@@ -76,8 +76,8 @@ def run_pilot(config_id,topic,actor,scenario='default',material_version='v1'):
     if material_version not in ('v1','v2','v3') or (material_version in ('v2','v3') and topic not in DOMAINS):
         fail(422,'该主题不支持所选素材版本')
     with transaction() as db:
-        config=one(db,"SELECT * FROM model_configs WHERE id=:i AND status='active'",i=config_id)
-        if not config:fail(404,'启用的模型配置不存在')
+        config=one(db,"SELECT * FROM model_configs WHERE id=:i AND status IN ('active','approved')",i=config_id)
+        if not config:fail(404,'请先选择服务并完成基础测试，再运行单场景试评')
     sample=(domain_case(topic) if topic in DOMAINS else
             next(case for case in cases() if case['skill_id']==topic and request(case)['status']=='candidate'))
     if material_version=='v2':

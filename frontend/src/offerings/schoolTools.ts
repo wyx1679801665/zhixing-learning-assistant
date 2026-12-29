@@ -5,6 +5,8 @@ import type { PublicLink } from './PublicLinks';
 
 export const base = '/school-courses';
 export type Check = {
+  chapter?:string; materials?:string[]; has_extensions?:boolean; missing_duration?:boolean;
+  has_video?: boolean; pending_video?: boolean;
   id: string;
   title: string;
   issues: string[];
@@ -13,6 +15,7 @@ export type Check = {
   note: string;
 };
 export type Version = {
+  description?: string; course_id?: string;
   id: string;
   title: string;
   number: number;
@@ -70,7 +73,7 @@ export function overview(d: Draft) {
   return [
     d.chapters.length + ' 章',
     rows.length + ' 课时',
-    rows.reduce((n, { lesson: l }) => n + (l.videos?.length || 0), 0) + ' 个视频',
+    rows.filter(({lesson:l}) => l.companion?.video || l.videos?.length).length + ' 节有视频入口',
     rows.reduce(
       (n, { lesson: l }) =>
         n + l.resources.filter((r) => !l.videos?.some((v) => v.version_id === r.version_id)).length,
@@ -104,7 +107,7 @@ export function group(rows: Version[]) {
 export const primary = (list: Version[]) =>
   list.find((x) => x.status === 'published') || list.find((x) => x.status === 'draft') || list[0];
 export type Snapshot = { snapshot: Draft; changes?: string[]; previous?: number };
-export type Checked = Snapshot & { blocking: string[]; tips: string[] };
+export type Checked = Snapshot & { practice?: Record<string, number>; blocking: string[]; tips: string[] };
 export async function inspectSnapshot(data: Snapshot): Promise<Checked> {
   const d = data.snapshot;
   const rows = lessons(d);
@@ -174,7 +177,8 @@ export async function inspectSnapshot(data: Snapshot): Promise<Checked> {
     if (issue.text.includes('有资料失效')) continue;
     (issue.tip ? tips : blocking).push((title ? title + ' · ' : '') + issue.text);
   }
-  return { ...data, blocking, tips };
+  const practice = support?.known ? Object.fromEntries(support.skills.map(s=>[s.id,s.practice || 0])) : undefined;
+  return { ...data, blocking, tips, practice };
 }
 export function safe(url: string) {
   try {

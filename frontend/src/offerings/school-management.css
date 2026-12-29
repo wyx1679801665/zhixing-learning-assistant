@@ -305,3 +305,16 @@
 .sg .sg-overview button {
   padding: 14px 18px;
 }
+
+@media(min-width:1100px){.sg .sg-overview{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.sg .sg-desc{color:#48635e;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.55}
+.sg .sg-batch{background:#edf5f1;border-radius:12px;padding:10px}
+.sg .sg-batch label{display:flex;align-items:center;gap:6px}
+.sg .te-dialog[aria-label='预览']{width:min(1160px,96vw)}
+.sg-reader{display:grid;grid-template-columns:minmax(175px,24%) minmax(0,1fr);gap:18px;margin:16px 0}
+.sg-directory,.sg-reading{max-height:55vh;overflow:auto;min-width:0;padding:12px}
+.sg-directory{background:#eff7f4;border-radius:14px}
+.sg-directory button{width:100%;text-align:left;margin-bottom:5px;white-space:normal}
+.sg-directory button[aria-pressed=true]{background:#206b59;color:white}
+.sg iframe:not(:fullscreen),.sg video:not(:fullscreen){max-height:45vh}
+@media(max-width:720px){.sg-reader{display:block}.sg-directory{max-height:18vh}.sg-reading{max-height:none}.sg .sg-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
